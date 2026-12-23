@@ -1,0 +1,94 @@
+/* Quick Maths: a big sum on a paper card, the keypad under it, and a score with combo pips above. */
+
+.qm { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 0.55em; padding: 0 0.8em 0.8em; }
+
+.qm-hud { display: flex; flex-direction: column; align-items: center; gap: 0.2em; flex: none; padding-top: 0.2em; }
+.qm-score { display: flex; align-items: baseline; justify-content: center; gap: 0.3em; }
+.qm-score b { display: inline-block; font-family: var(--display); font-weight: 400; font-size: 2.6em; line-height: 1; color: var(--sun); transition: color 0.2s; }
+.qm-score b.qm-safe { color: var(--mint); }
+.qm-score span { color: var(--soft); }
+.qm-pips { display: flex; gap: 0.4em; }
+.qm-pips i { display: block; width: 0.8em; height: 0.8em; border-radius: 50%; background: var(--panel-2); box-shadow: 0 0 0 0.13em var(--ink); }
+.qm-pips i.on { background: var(--hot); }
+.qm-pips.qm-full i { background: var(--sun); animation: qm-pip 0.5s var(--snap) both; }
+.qm-pips.qm-full i:nth-child(2) { animation-delay: 0.04s; }
+.qm-pips.qm-full i:nth-child(3) { animation-delay: 0.08s; }
+.qm-pips.qm-full i:nth-child(4) { animation-delay: 0.12s; }
+.qm-pips.qm-full i:nth-child(5) { animation-delay: 0.16s; }
+@keyframes qm-pip { 40% { transform: translateY(-0.4em) scale(1.7); } }
+
+.qm-card {
+  position: relative;
+  flex: 1;
+  min-height: 6em;
+  container-type: size;
+  border-radius: 1em;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 0 0 0.2em var(--ink), 0 0.45em 0 var(--ink);
+  transition: background-color 0.2s;
+}
+.qm-card.qm-bad { background: #ffd9dd; }
+.qm-card.qm-pulse { animation: qm-pulse 0.32s var(--snap); }
+@keyframes qm-pulse { 40% { transform: scale(1.04) rotate(-1deg); box-shadow: 0 0 0 0.4em var(--mint), 0 0.45em 0 var(--ink); } }
+
+.qm-sum {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.16em;
+  font-family: var(--display);
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+  font-size: min(calc(90cqw / var(--ems, 6)), 40cqh, 6.5rem);
+}
+.qm-sum.qm-ready { font-size: min(16cqw, 30cqh); color: var(--panel-2); animation: blink 1s steps(2) infinite; }
+.qm-op { color: var(--hot); }
+.qm-ans {
+  display: inline-grid;
+  place-items: center;
+  min-width: calc(var(--digits, 2) * 0.66em + 0.3em);
+  padding: 0.1em 0.15em 0.04em;
+  border-radius: 0.22em;
+  background: #f1e6d2;
+  box-shadow: inset 0 0 0 0.06em var(--ink);
+  color: rgba(21, 18, 43, 0.35);
+}
+.qm-ans.qm-typed { background: var(--sun); color: var(--ink); }
+.qm-ans.qm-yes { background: var(--mint); color: var(--ink); }
+.qm-ans.qm-no { background: var(--bad); color: #fff; text-decoration: line-through; text-decoration-thickness: 0.08em; }
+.qm-in { animation: qm-in 0.32s var(--snap) both; }
+.qm-out { animation: qm-out 0.45s ease-in forwards; pointer-events: none; }
+@keyframes qm-in { from { transform: translateX(110%) rotate(10deg) scale(0.7); opacity: 0; } }
+@keyframes qm-out {
+  25% { transform: scale(1.08) rotate(-2deg); opacity: 1; }
+  to { transform: translate(-115%, -30%) rotate(-16deg) scale(0.7); opacity: 0; }
+}
+
+.qm-lock { position: absolute; left: 30%; right: 30%; bottom: 0.8em; height: 0.4em; border-radius: 99em; background: rgba(21, 18, 43, 0.15); opacity: 0; }
+.qm-lock i { display: block; height: 100%; border-radius: inherit; background: var(--bad); transform-origin: left; }
+.qm-lock.qm-run { opacity: 1; }
+.qm-lock.qm-run i { animation: drain var(--lock) linear forwards; }
+
+.qm-pad { flex: none; }
+
+.qm.qm-over .qm-card, .qm.qm-over .qm-pad, .qm.qm-over .qm-pips { filter: grayscale(0.85) brightness(0.7); }
+.qm-final { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.qm-final[hidden] { display: none; }
+.qm-final-box {
+  display: grid;
+  justify-items: center;
+  padding: 0.4em 1.4em 0.7em;
+  border-radius: 0.9em;
+  background: var(--panel);
+  box-shadow: 0 0 0 0.2em var(--ink), 0 0.45em 0 var(--ink);
+}
+.qm-final-box b { font-family: var(--display); font-weight: 400; font-size: 5em; line-height: 1; color: var(--sun); }
+.qm-final-box span { font-weight: 800; font-size: 1.3em; }
+.qm-final-box small { color: var(--soft); font-weight: 800; }
+.qm-final-box.qm-win b { color: var(--mint); }
+.qm-final-box.qm-lose b { color: var(--bad); }

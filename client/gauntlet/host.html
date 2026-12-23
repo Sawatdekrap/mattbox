@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#15122b">
+  <title>Gauntlet: big screen</title>
+  <link rel="icon" href="data:,">
+  <!-- Hidden until the styles and fonts are in (see common.ts), so it never flashes unstyled. -->
+  <style>html { background: #15122b; } body { opacity: 0; } html.ready body { opacity: 1; transition: opacity 0.15s; }</style>
+</head>
+<body class="host">
+  <div id="conn" class="conn" hidden>Lost the game server. Reconnecting…</div>
+  <div id="ended" class="ended" hidden>
+    <p id="endedText">This game has ended.</p>
+    <a class="btn" href="../">Back to the lobby</a>
+  </div>
+  <button id="soundGate" class="sound-gate" type="button" hidden>Click anywhere to turn on music and sound</button>
+  <div class="corner">
+    <span class="corner-logo">Gauntlet</span>
+    <span class="corner-code">Code <b id="cornerCode"></b></span>
+    <button id="soundBtn" class="sound-btn" type="button"></button>
+    <button class="corner-btn to-lobby" type="button">Stop match</button>
+  </div>
+
+  <section id="h-lobby" class="screen">
+    <div class="lobby-join">
+      <h1 class="logo">Gauntlet</h1>
+      <p class="tagline">Ten-second minigames on your phone. Miss the bar and lose a life. Last one standing wins.</p>
+      <div class="join-card">
+        <img id="qr" alt="QR code that opens the game on your phone" width="220" height="220">
+        <div>
+          <p class="join-lead">Scan to join with code</p>
+          <p class="code" id="joinCode"></p>
+        </div>
+        <p class="join-or">Or go to <b id="joinUrl"></b> and enter the code.</p>
+      </div>
+    </div>
+    <div class="lobby-main">
+      <div class="players-head"><h2>Players</h2><span id="playerCount" class="count"></span></div>
+      <div id="lobbyPlayers" class="lobby-players"></div>
+      <p id="lobbyEmpty" class="lobby-empty">Nobody's here yet. Scan the code to be first in.</p>
+      <div class="picker">
+        <div class="players-head"><h2>Games</h2><span id="gameCount" class="count"></span><button id="allGames" class="btn ghost small" type="button">Pick all</button></div>
+        <div id="gamePicks" class="game-picks"></div>
+        <button id="tutorialsBtn" class="switch" type="button" role="switch"><i></i><b>Tutorials</b><span>Phones show how to play a game the first time it comes up</span></button>
+      </div>
+      <ul class="rules">
+        <li>Everyone starts with <b>3 lives</b>.</li>
+        <li>Each round is a ten-second minigame, played on your phone.</li>
+        <li>Miss the bar and lose a life. The bar rises every round.</li>
+        <li>Out? Keep playing. Come first in a round to get a life back.</li>
+        <li>After seven rounds the games get harder.</li>
+      </ul>
+      <div class="start-row">
+        <button id="startBtn" class="btn huge start-match" type="button">Start match</button>
+        <p id="startHint" class="start-hint"></p>
+        <button class="btn ghost end-game" type="button">End game</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="h-tutorial" class="screen">
+    <div id="tutShow" class="tut-show"></div>
+    <h2 class="tut-look">Look at your phone!</h2>
+    <p class="tut-game">How to play <b id="tutGame"></b></p>
+    <div class="timebar big"><i id="tutFill"></i></div>
+  </section>
+
+  <section id="h-intro" class="screen">
+    <div class="intro-main">
+      <p id="introRound" class="eyebrow"></p>
+      <div id="introIcon" class="intro-icon"></div>
+      <h2 id="introTitle" class="intro-title"></h2>
+      <p id="introHard" class="hard-tag" hidden>Hard mode</p>
+      <p id="introText" class="intro-text"></p>
+      <p id="introBar" class="chip big"></p>
+      <div id="introCount" class="intro-count"></div>
+    </div>
+    <div id="introRoster" class="roster"></div>
+  </section>
+
+  <section id="h-play" class="screen">
+    <header class="play-head">
+      <div id="playIcon" class="play-icon"></div>
+      <div>
+        <h2 id="playTitle" class="play-title"></h2>
+        <p class="play-sub">Survive: <b id="playBar"></b></p>
+      </div>
+      <div id="playClock" class="play-clock"></div>
+    </header>
+    <div class="timebar big"><i id="playFill"></i></div>
+    <p class="eyes">Play on your phone!</p>
+    <div id="playRoster" class="roster"></div>
+  </section>
+
+  <section id="h-results" class="screen">
+    <h2 id="resTitle" class="res-title"></h2>
+    <div id="resViz" class="res-viz" hidden></div>
+    <ol id="resList" class="res-list"></ol>
+    <p id="resSummary" class="res-summary"></p>
+  </section>
+
+  <section id="h-winner" class="screen">
+    <div id="winAvatar"></div>
+    <h2 id="winTitle" class="win-title"></h2>
+    <p id="winText" class="win-text"></p>
+    <div class="start-row">
+      <button class="btn huge start-match" type="button">Play again</button>
+      <button class="btn ghost to-lobby" type="button">Back to the lobby</button>
+      <button class="btn ghost end-game" type="button">End game</button>
+    </div>
+  </section>
+
+  <script type="module" src="./host.ts"></script>
+</body>
+</html>

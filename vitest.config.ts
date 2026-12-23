@@ -1,0 +1,10 @@
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  test: {
+    environment: 'node',
+    globals: true,
+    env: { LOG_LEVEL: 'fatal' },
+    include: ['src/**/*.test.ts', 'client/**/*.test.ts'],
+  },
+});

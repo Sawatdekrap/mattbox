@@ -1,0 +1,44 @@
+import { describe, expect, it, vi } from 'vitest';
+import { GauntletGame } from './gauntlet/game';
+import { createPartyGame } from './partyGames';
+import { leaseWobbleDictionary } from './wobble/dictionary';
+import { WobbleGame } from './wobble/game';
+
+describe('createPartyGame', () => {
+  it('creates Wobble with the shared dictionary, reporting player changes', () => {
+    const onPlayersChanged = vi.fn();
+    const game = createPartyGame('wobble', { code: 'BCDF', onPlayersChanged });
+    const phone = { role: 'player' as const, send: vi.fn() };
+    game.connect(phone);
+    game.handle(phone, { t: 'join', name: 'Ada' });
+
+    expect(game).toBeInstanceOf(WobbleGame);
+    expect(game.playerCount).toBe(1);
+    expect(onPlayersChanged).toHaveBeenCalledOnce();
+    game.stop();
+  });
+
+  it('releases the Wobble dictionary when the game stops', () => {
+    const game = createPartyGame('wobble', { code: 'BCDF', onPlayersChanged: vi.fn() });
+    const probe = leaseWobbleDictionary();
+    probe.release();
+    game.stop();
+
+    const after = leaseWobbleDictionary();
+    expect(after.dictionary).not.toBe(probe.dictionary);
+    after.release();
+  });
+
+  it('creates Gauntlet, reporting player changes', () => {
+    const onPlayersChanged = vi.fn();
+    const game = createPartyGame('gauntlet', { code: 'BCDF', onPlayersChanged });
+    const phone = { role: 'player' as const, send: vi.fn() };
+    game.connect(phone);
+    game.handle(phone, { t: 'join', name: 'Ada' });
+
+    expect(game).toBeInstanceOf(GauntletGame);
+    expect(game.playerCount).toBe(1);
+    expect(onPlayersChanged).toHaveBeenCalledOnce();
+    game.stop();
+  });
+});

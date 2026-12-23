@@ -1,0 +1,93 @@
+/* Whack-a-Mole: a garden with six holes behind a picket fence, and a mallet. */
+.wm { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.wm-hud { display: flex; align-items: baseline; justify-content: center; gap: 0.3em; padding: 0.2em; flex: none; }
+.wm-hud b { font-family: var(--display); font-weight: 400; font-size: 2.6em; line-height: 1; color: var(--sun); display: inline-block; }
+.wm-hud span { color: var(--soft); }
+.wm-wrap { position: relative; flex: 1; min-height: 0; margin: 0 0.6em 0.8em; cursor: pointer; }
+.wm-wrap.over { filter: grayscale(0.7) brightness(0.8); }
+.wm-board { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
+
+.wm-edge { fill: none; stroke: var(--ink); stroke-width: 1.2; }
+.wm-garden .sky { fill: #8fdcff; }
+.wm-garden .sun { fill: #ffe27a; }
+.wm-garden .cloud { fill: rgba(255, 248, 236, 0.92); }
+.wm-garden .hill { fill: #6fca67; }
+.wm-garden .hill.far { fill: #9adf8c; }
+.wm-garden .grass { fill: #5cc15a; }
+.wm-garden .shade { fill: #4aa84a; }
+.wm-garden .rail, .wm-garden .picket { fill: var(--paper); stroke: var(--ink); stroke-width: 0.6; stroke-linejoin: round; }
+.wm-garden .flower circle { fill: var(--paper); }
+.wm-garden .flower .middle { fill: var(--sun); }
+.wm-garden .tuft { fill: none; stroke: #3f9a43; stroke-width: 0.8; stroke-linecap: round; stroke-linejoin: round; }
+.wm-hole .mound { fill: #a26a43; stroke: var(--ink); stroke-width: 1; }
+.wm-hole .pit { fill: #2a1a14; }
+.wm-hole .lip { fill: #a26a43; }
+.wm-hole .rim { fill: none; stroke: var(--ink); stroke-width: 1; }
+
+/* What pops up. Strokes are in the art's own units, about 100 across. */
+.wm-pop .art * { stroke: var(--ink); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
+.wm-pop .squish { transform-box: fill-box; transform-origin: 50% 100%; }
+.wm-pop .squish.bonk { animation: wm-bonk 0.26s ease-out; }
+.wm-pop .ink { fill: var(--ink); stroke: none; }
+.wm-pop .glint { fill: var(--paper); stroke: none; }
+.wm-pop .eye { fill: var(--ink); stroke: none; }
+.wm-pop .x-eye, .wm-pop .shut { fill: none; stroke-width: 5; }
+.wm-pop .whisk, .wm-pop .mouth, .wm-pop .claw { fill: none; stroke-width: 2.5; }
+.wm-pop .stars { animation: wm-spin 0.6s linear infinite; transform-box: fill-box; transform-origin: center; }
+.wm-pop .star { fill: var(--sun); stroke-width: 2.5; }
+
+.wm-pop.mole .fur { fill: #7a4b33; }
+.wm-pop.mole .face { fill: #c48d68; }
+.wm-pop.mole .nose { fill: #ff7fa8; }
+.wm-pop.mole .paw { fill: #ffb3c8; }
+.wm-pop.mole .tooth { fill: var(--paper); stroke-width: 2.5; }
+.wm-pop.mole .lump { fill: #ff7fa8; }
+.wm-pop.mole .tongue { fill: var(--hot); stroke-width: 2.5; }
+
+.wm-pop.bunny .fur, .wm-pop.bunny .paw { fill: var(--paper); }
+.wm-pop.bunny .inner { fill: #ffb3c8; stroke: none; }
+.wm-pop.bunny .cheek { fill: #ffb3c8; stroke: none; opacity: 0.8; }
+.wm-pop.bunny .nose { fill: var(--hot); stroke-width: 2; }
+.wm-pop.bunny .tear { fill: var(--sky); stroke-width: 2; }
+.wm-pop.bunny .wail { fill: var(--ink); }
+
+.wm-pop.gnome .coat { fill: #3b6fd8; }
+.wm-pop.gnome .beard { fill: var(--paper); }
+.wm-pop.gnome .skin { fill: #f6c7a1; }
+.wm-pop.gnome .nose { fill: #f39a86; }
+.wm-pop.gnome .hat { fill: #e8333d; }
+.wm-pop.gnome .band { fill: var(--sun); stroke-width: 2.5; }
+
+.wm-pop .mask .felt { fill: #7a4b33; }
+.wm-pop .mask .seam { fill: none; stroke: #d9b48f; stroke-width: 2.5; stroke-dasharray: 5 4; }
+.wm-pop .mask .button { fill: var(--paper); }
+.wm-pop .mask .thread { fill: none; stroke-width: 2.5; }
+.wm-pop .mask .pompom { fill: #ff7fa8; }
+
+.wm-pop.bomb .shell { fill: #2b2440; }
+.wm-pop.bomb .shine { fill: rgba(255, 248, 236, 0.35); stroke: none; }
+.wm-pop.bomb .cap { fill: #6b6585; }
+.wm-pop.bomb .fuse { fill: none; stroke: #c9a36a; stroke-width: 5; }
+.wm-pop.bomb .spark path { fill: var(--sun); stroke: #ff8a3d; stroke-width: 2; }
+.wm-pop.bomb .spark { animation: wm-fizz 0.12s linear infinite alternate; transform-box: fill-box; transform-origin: center; }
+.wm-pop.bomb .brow { fill: none; stroke: var(--paper); stroke-width: 5; }
+.wm-pop.bomb .eye-w { fill: var(--paper); stroke: none; }
+.wm-pop.bomb .boom { fill: #ff8a3d; }
+.wm-pop.bomb .boom-core { fill: var(--sun); stroke: none; }
+
+/* The mallet swings down onto the hole, then fades. */
+.wm-mallet { pointer-events: none; }
+.wm-mallet .arm { animation: wm-swing 0.26s ease-in forwards; }
+.wm-mallet .handle { fill: #c98a4b; stroke: var(--ink); stroke-width: 0.8; }
+.wm-mallet .head { fill: var(--hot); stroke: var(--ink); stroke-width: 0.9; }
+.wm-mallet .band { fill: var(--sun); }
+
+@keyframes wm-bonk { from { transform: scale(1.25, 0.6); } 60% { transform: scale(0.92, 1.08); } }
+@keyframes wm-spin { to { transform: rotate(360deg); } }
+@keyframes wm-fizz { from { transform: scale(0.8) rotate(-10deg); } to { transform: scale(1.15) rotate(10deg); } }
+@keyframes wm-swing {
+  from { transform: rotate(60deg); opacity: 1; }
+  35% { transform: rotate(-6deg); opacity: 1; }
+  50% { transform: rotate(0deg); }
+  to { transform: rotate(0deg); opacity: 0; }
+}

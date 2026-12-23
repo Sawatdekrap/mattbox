@@ -1,0 +1,157 @@
+/* Balloon Pump: a town at night, two chunky plunger pumps, and one balloon that will not stop growing. */
+.bp { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.bp-scene { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.bp-scene * { vector-effect: non-scaling-stroke; }
+
+/* The sky and the world the camera pulls back from */
+.bp-sky { fill: var(--bg-2); }
+.bp-star { fill: var(--paper); animation: bp-twinkle 1.6s ease-in-out infinite alternate; }
+.bp-star:nth-child(3n) { animation-delay: -0.8s; }
+.bp-star:nth-child(3n + 1) { animation-duration: 2.3s; }
+.bp-moon { fill: var(--sun); stroke: var(--ink); stroke-width: 2.5; }
+.bp-crater { fill: #e0b52e; }
+.bp-cloud { fill: #3d3580; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
+.bp-plane { fill: var(--paper); stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+.bp-mtn { fill: #3a3170; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
+.bp-snow { fill: var(--paper); }
+.bp-tower { fill: var(--panel); stroke: var(--ink); stroke-width: 2.5; }
+.bp-win { fill: var(--sun); opacity: 0.8; }
+.bp-ground { fill: #1c4250; stroke: var(--ink); stroke-width: 3; }
+.bp-wall { fill: var(--lilac); stroke: var(--ink); stroke-width: 2.5; }
+.bp-roof { fill: var(--hot); stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
+.bp-door { fill: var(--ink); }
+.bp-window { fill: var(--sun); stroke: var(--ink); stroke-width: 2; }
+.bp-trunk { fill: #8a4a26; stroke: var(--ink); stroke-width: 2.5; }
+.bp-leaves { fill: var(--mint); stroke: var(--ink); stroke-width: 2.5; }
+.bp-post { fill: none; stroke: #8d8aa8; stroke-width: 4; stroke-linecap: round; }
+.bp-lamp { fill: var(--sun); stroke: var(--ink); stroke-width: 2; }
+.bp-head { fill: #eba574; stroke: var(--ink); stroke-width: 2; }
+.bp-limbs { fill: none; stroke: var(--paper); stroke-width: 3; stroke-linecap: round; }
+.bp-tuft { fill: none; stroke: var(--mint); stroke-width: 2.5; stroke-linejoin: round; }
+
+/* The balloon */
+.bp-body { transform-box: fill-box; transform-origin: 50% 100%; }
+.bp-body.bp-boing { animation: bp-boing 0.45s var(--snap); }
+.bp-body.bp-sputter { animation: bp-sputter 0.45s linear; }
+.bp.lost .bp-body { animation: bp-droop 1.4s var(--out) forwards; }
+.bp.won .bp-body { animation: bp-cheer 0.6s var(--snap) 2; }
+.bp-skin { fill: var(--c); stroke: var(--ink); stroke-width: 4.5; stroke-linejoin: round; }
+.bp-tie { fill: var(--c); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
+.bp-marks { fill: none; stroke: rgba(21, 18, 43, 0.4); stroke-width: 2.5; stroke-linecap: round; opacity: 0; transition: opacity 0.3s; }
+.bp.s2 .bp-marks, .bp.s3 .bp-marks { opacity: 1; }
+.bp-shine { fill: rgba(255, 255, 255, 0.7); transform-box: fill-box; transform-origin: 70% 70%; transition: transform 0.45s var(--snap); }
+.bp.s1 .bp-shine { transform: scale(1.15, 1.35) rotate(-4deg); }
+.bp.s2 .bp-shine { transform: scale(1.3, 1.75) rotate(-8deg); }
+.bp.s3 .bp-shine { transform: scale(1.45, 2.2) rotate(-12deg); }
+.bp-patch { display: none; fill: none; stroke: #c9c6e0; stroke-width: 7; stroke-linecap: round; }
+.bp.leaky .bp-patch { display: inline; }
+.bp-face { display: none; }
+.bp.s0 .bp-f0, .bp.s1 .bp-f1, .bp.s2 .bp-f2, .bp.s3 .bp-f3 { display: inline; }
+.bp.won .bp-face { display: none; }
+.bp.won .bp-f1 { display: inline; }
+.bp-eye { fill: var(--ink); }
+.bp-white { fill: var(--paper); stroke: var(--ink); stroke-width: 2.5; }
+.bp-line { fill: none; stroke: var(--ink); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.bp-mouth { fill: var(--ink); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
+.bp-teeth { fill: var(--paper); stroke: var(--ink); stroke-width: 3; }
+.bp-cheek { fill: #ff6b9a; opacity: 0.55; }
+.bp-sweat { fill: var(--sky); stroke: var(--ink); stroke-width: 2; animation: bp-drip 0.9s ease-in infinite; }
+.bp-puff { fill: rgba(255, 248, 236, 0.85); transform-box: fill-box; transform-origin: center; animation: bp-puff 0.65s var(--out) forwards; }
+
+/* The string tethering it to its peg, pulled tighter as it grows */
+.bp-string { fill: none; stroke: var(--paper); stroke-width: 2.5; stroke-linecap: round; transition: stroke 0.3s; }
+.bp.taut .bp-string { stroke: #ffb0c4; stroke-width: 2; }
+.bp-peg { fill: #8a4a26; stroke: var(--ink); stroke-width: 2.5; stroke-linejoin: round; }
+
+/* Hoses: a bulge of air shoots up the one just pumped */
+.bp-hose-ink { fill: none; stroke: var(--ink); stroke-width: 17; stroke-linecap: round; }
+.bp-hose { fill: none; stroke: #4b4380; stroke-width: 11; stroke-linecap: round; }
+.bp-hose-hi { fill: none; stroke: rgba(255, 255, 255, 0.2); stroke-width: 3; stroke-linecap: round; transform: translate(-2px, -2px); }
+.bp-gulp-ink, .bp-gulp { fill: none; stroke-linecap: round; stroke-dasharray: 6 200; stroke-dashoffset: 6; opacity: 0; }
+.bp-gulp-ink { stroke: var(--ink); stroke-width: 27; }
+.bp-gulp { stroke-width: 20; }
+.bp-gulp.L { stroke: var(--hot); }
+.bp-gulp.R { stroke: var(--sky); }
+.bp-go { animation: bp-gulp 0.26s ease-in; }
+.bp-nozzle { fill: #8d8aa8; stroke: var(--ink); stroke-width: 3; }
+
+/* The pumps */
+.bp-pump.L { --pc: var(--hot); }
+.bp-pump.R { --pc: var(--sky); }
+.bp-pump { transition: filter 0.15s; }
+.bp-pump.bp-jam { animation: bp-jam 0.35s linear; }
+.bp-pshadow { fill: rgba(21, 18, 43, 0.45); }
+.bp-tube { fill: var(--pc); stroke: var(--ink); stroke-width: 4; }
+.bp-band { fill: rgba(21, 18, 43, 0.28); }
+.bp-cap, .bp-nub { fill: #8d8aa8; stroke: var(--ink); stroke-width: 3; }
+.bp-rod { fill: #c9c6e0; stroke: var(--ink); stroke-width: 3; }
+.bp-handle { fill: var(--sun); stroke: var(--ink); stroke-width: 4; }
+.bp-grip { fill: none; stroke: rgba(21, 18, 43, 0.35); stroke-width: 3; stroke-linecap: round; }
+.bp-base { fill: #4b4380; stroke: var(--ink); stroke-width: 4; }
+.bp-letter { font-family: var(--display); font-size: 44px; fill: var(--paper); stroke: var(--ink); stroke-width: 4; paint-order: stroke fill; text-anchor: middle; dominant-baseline: central; }
+.bp-plunger.bp-down { animation: bp-plunge 0.24s linear; }
+.bp-barrel { transform-box: fill-box; transform-origin: 50% 100%; }
+.bp-barrel.bp-squish { animation: bp-squish 0.26s var(--snap); }
+.bp-arrow { display: none; fill: var(--sun); stroke: var(--ink); stroke-width: 3.5; stroke-linejoin: round; animation: bp-point 0.42s ease-in-out infinite alternate; }
+.bp.next-any .bp-arrow, .bp.next-L .bp-pump.L .bp-arrow, .bp.next-R .bp-pump.R .bp-arrow { display: inline; }
+.bp.next-L .bp-pump.R, .bp.next-R .bp-pump.L { filter: brightness(0.72); }
+.bp.stalled .bp-pump { filter: grayscale(1) brightness(0.5); }
+
+/* Words over the scene */
+.bp-hud { position: absolute; top: 0.1em; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.bp-count {
+  display: block;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 5.2em;
+  line-height: 1;
+  color: var(--sun);
+  -webkit-text-stroke: 0.04em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 0.06em 0 var(--hot), 0 0.11em 0 var(--ink);
+  font-variant-numeric: tabular-nums;
+  transition: color 0.2s;
+}
+.bp-count.safe { color: var(--mint); }
+.bp-count.bp-drop { animation: bp-drop 0.35s ease-out; }
+.bp-sub { display: flex; align-items: center; gap: 0.4em; margin-top: 0.15em; font-weight: 800; }
+.bp-sub > span { padding: 0.05em 0.6em; border-radius: 99em; background: rgba(21, 18, 43, 0.65); color: var(--paper); }
+.bp-sub > .bp-need.safe { background: var(--mint); color: var(--ink); }
+.bp-sub > .bp-leak { background: var(--bad); color: var(--ink); animation: blink 0.8s steps(2) infinite; }
+.bp-sub > [hidden] { display: none; }
+.bp-stall { position: absolute; left: 0; right: 0; bottom: 40%; width: max-content; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 0.2em; pointer-events: none; }
+.bp-stall[hidden] { display: none; }
+.bp-stall b {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 3.6em;
+  line-height: 1;
+  color: var(--bad);
+  -webkit-text-stroke: 0.05em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 0.08em 0 var(--ink);
+}
+.bp-stall i { display: block; width: 8em; height: 0.6em; border-radius: 99em; background: var(--bad); box-shadow: 0 0 0 0.15em var(--ink); transform: scaleX(var(--left, 1)); transform-origin: left; }
+.bp-ready { position: absolute; inset: 0 0 40%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.3em; pointer-events: none; }
+.bp-ready[hidden] { display: none; }
+.bp-ready b { font-family: var(--display); font-weight: 400; font-size: 2.8em; line-height: 1; color: var(--sun); text-shadow: 0.05em 0.05em 0 var(--hot), 0.1em 0.1em 0 var(--ink); animation: blink 0.9s steps(2) infinite; }
+.bp-ready span { padding: 0.1em 0.8em; border-radius: 99em; background: rgba(21, 18, 43, 0.65); color: var(--paper); font-weight: 800; font-size: 1.2em; }
+.bp-verdict { position: absolute; left: 0; right: 0; top: 38%; width: max-content; max-width: 92%; margin: 0 auto; padding: 0.15em 0.8em 0.2em; border-radius: 0.6em; background: var(--ink); font-family: var(--display); font-weight: 400; font-size: 2.2em; line-height: 1.1; text-align: center; pointer-events: none; }
+.bp-verdict:empty { display: none; }
+.bp-verdict.good { color: var(--mint); box-shadow: 0 0 0 0.1em var(--mint); }
+.bp-verdict.bad { color: var(--bad); box-shadow: 0 0 0 0.1em var(--bad); }
+.fx-big.bp-word span { font-size: min(15vw, 22vh); }
+
+@keyframes bp-twinkle { from { opacity: 0.25; } to { opacity: 1; } }
+@keyframes bp-boing { 35% { transform: scale(1.12, 0.9); } 65% { transform: scale(0.95, 1.06); } }
+@keyframes bp-sputter { 15% { transform: rotate(-5deg) scale(0.94); } 35% { transform: rotate(4deg) scale(0.97); } 55% { transform: rotate(-3deg); } 75% { transform: rotate(2deg); } }
+@keyframes bp-droop { to { transform: rotate(9deg) scale(0.96, 0.9); } }
+@keyframes bp-cheer { 40% { transform: scale(1.08, 0.94) rotate(-3deg); } 70% { transform: scale(0.97, 1.05) rotate(2deg); } }
+@keyframes bp-drip { from { transform: translateY(-4px); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(18px); opacity: 0; } }
+@keyframes bp-puff { from { transform: scale(0.4); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(2.4); opacity: 0; } }
+@keyframes bp-gulp { from { stroke-dashoffset: 6; opacity: 1; } 85% { opacity: 1; } to { stroke-dashoffset: -100; opacity: 0; } }
+@keyframes bp-plunge { from { transform: none; animation-timing-function: cubic-bezier(0.5, 0, 1, 1); } 32% { transform: translateY(54px); animation-timing-function: var(--snap); } to { transform: none; } }
+@keyframes bp-squish { 30% { transform: scale(1.1, 0.9); } 60% { transform: scale(0.96, 1.04); } }
+@keyframes bp-jam { 20% { transform: translateX(-6px) rotate(-1.5deg); } 40% { transform: translateX(6px) rotate(1.5deg); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+@keyframes bp-point { from { transform: translateY(-6px); } to { transform: translateY(4px); } }
+@keyframes bp-drop { 30% { color: var(--bad); transform: translateY(0.06em) scale(0.9); } }

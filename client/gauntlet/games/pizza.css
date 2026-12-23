@@ -1,0 +1,165 @@
+/* Pizza Maker: order tickets on a rail, a pizza on a wooden peel, and a steel tray of toppings. */
+.pz { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.pz svg * { vector-effect: non-scaling-stroke; }
+
+/* The score, top left, with the bar beside it */
+.pz-hud { flex: none; display: flex; align-items: center; gap: 0.5em; padding: 0.25em 0.7em 0; pointer-events: none; }
+.pz-count {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 2.9em;
+  line-height: 1;
+  color: var(--sun);
+  -webkit-text-stroke: 0.04em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 0.06em 0 var(--hot), 0 0.11em 0 var(--ink);
+  font-variant-numeric: tabular-nums;
+  transition: color 0.2s;
+}
+.pz-count.safe { color: var(--mint); }
+.pz-count.bump { animation: bump 0.3s var(--out); }
+.pz-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em; font-weight: 800; }
+.pz-sub > span { padding: 0.05em 0.6em; border-radius: 99em; background: rgba(21, 18, 43, 0.65); color: var(--paper); }
+.pz-sub > .pz-need.safe { background: var(--mint); color: var(--ink); }
+.pz-sub > .pz-read { background: var(--hot); color: var(--ink); animation: blink 0.8s steps(2) infinite; }
+.pz-sub > [hidden] { display: none; }
+
+/* The ticket rail: a steel bar, the order up now hanging from it, the next one peeking in behind */
+.pz-rail { position: relative; flex: none; min-height: calc(4.4em + var(--rows, 2) * 1.75em); margin: 0.3em 0 0; padding-top: 0.55em; }
+.pz-rail::before { content: ''; position: absolute; left: -1em; right: -1em; top: 0; height: 0.55em; border-radius: 99em; background: linear-gradient(#e9e6f7, #9e9ab8); box-shadow: 0 0.15em 0 var(--ink); }
+.pz-ticket {
+  position: absolute;
+  top: 0.3em;
+  padding: 0.55em 0.7em 0.75em;
+  background: var(--paper);
+  color: var(--ink);
+  border: 0.16em solid var(--ink);
+  border-top: none;
+  border-radius: 0 0 0.3em 0.3em;
+  box-shadow: 0.25em 0.3em 0 rgba(0, 0, 0, 0.35);
+  transform-origin: 50% 0;
+  transform: rotate(var(--tilt, 0deg));
+  /* A torn, zigzag bottom edge */
+  -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 0.45em) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 0.9em 0.45em repeat-x;
+  mask: linear-gradient(#000 0 0) top / 100% calc(100% - 0.45em) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 0.9em 0.45em repeat-x;
+}
+.pz-ticket::before { content: ''; position: absolute; left: 50%; top: -0.35em; width: 2.2em; height: 0.9em; margin-left: -1.1em; border-radius: 0.2em; background: var(--hot); border: 0.14em solid var(--ink); }
+.pz-ticket.now { left: 0.7em; width: 64%; z-index: 2; }
+.pz-ticket.next { right: -2.6em; width: 38%; font-size: 0.78em; opacity: 0.7; filter: saturate(0.6); z-index: 1; }
+.pz-head { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 0.2em; margin-bottom: 0.25em; border-bottom: 0.12em dashed rgba(21, 18, 43, 0.35); font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.85em; }
+.pz-head b { font-family: var(--display); font-weight: 400; letter-spacing: 0; font-size: 1.25em; color: var(--hot); }
+.pz-ticket ul { text-align: left; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.05em; }
+.pz-line { display: flex; align-items: center; gap: 0.35em; min-height: 1.5em; font-weight: 800; font-size: 1.08em; line-height: 1.1; transform-origin: 0 50%; }
+.pz-ticket.next .pz-line { font-size: 1em; }
+.pz-ticket.next .pz-tally { display: none; }
+.pz-icon { flex: none; width: 1.45em; height: 1.45em; overflow: visible; }
+.pz-label { flex: 1; min-width: 0; }
+.pz-tally { flex: none; min-width: 1.9em; padding: 0 0.3em; border-radius: 99em; text-align: center; font-variant-numeric: tabular-nums; }
+.pz-tally:empty { visibility: hidden; }
+.pz-line.some .pz-tally { background: var(--sun); box-shadow: 0 0 0 0.1em var(--ink); }
+.pz-line.done { color: rgba(21, 18, 43, 0.45); }
+.pz-line.done .pz-label { text-decoration: line-through 0.14em var(--hot); }
+.pz-line.done .pz-tally { visibility: visible; background: var(--mint); color: var(--ink); box-shadow: 0 0 0 0.1em var(--ink); }
+.pz-line.tick { animation: pz-tick 0.3s var(--out); }
+.pz-ticket.slide { animation: pz-slide 0.42s var(--snap) backwards; }
+.pz-ticket.next.peek { animation: pz-peek 0.5s var(--out) 0.12s backwards; }
+.pz-ticket.shake { animation: jolt 0.3s ease-out; }
+.pz-ticket.paid::after { content: 'PAID'; position: absolute; right: 0.3em; bottom: 0.7em; padding: 0 0.3em; border: 0.14em solid var(--mint); border-radius: 0.2em; color: var(--mint); font-family: var(--display); font-size: 1.6em; line-height: 1; transform: rotate(-12deg); animation: stamp 0.3s var(--out); background: rgba(255, 248, 236, 0.8); }
+.pz-ticket.gone { animation: pz-gone 0.45s ease-in forwards; }
+
+/* The pizza on its wooden peel */
+.pz-board { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; z-index: 3; pointer-events: none; }
+.pz-board::before { content: ''; position: absolute; width: min(94%, calc(100% * 1)); aspect-ratio: 1; max-height: 104%; border-radius: 50%; background: radial-gradient(circle, rgba(255, 210, 63, 0.16), transparent 68%); }
+.pz-pizza { position: relative; display: block; height: 100%; max-width: 90%; aspect-ratio: 1; overflow: visible; }
+.pz-pie, .pz-piece { transform-origin: 0 0; }
+.pz-shadow { fill: rgba(21, 18, 43, 0.5); }
+.pz-crust { fill: #e8a24b; stroke: var(--ink); stroke-width: 3.5px; }
+.pz-crust-hi { fill: none; stroke: #f7c97a; stroke-width: 3px; stroke-dasharray: 18 14; stroke-linecap: round; }
+.pz-sauce { fill: #d8342c; stroke: var(--ink); stroke-width: 2px; stroke-linejoin: round; }
+.pz-cheese { fill: #ffe28a; }
+.pz-melt { fill: none; stroke: #fff3c4; stroke-width: 3px; stroke-linecap: round; }
+.pz-cut { fill: none; stroke: rgba(21, 18, 43, 0.55); stroke-width: 2.5px; stroke-linecap: round; stroke-dasharray: 190; animation: pz-cut 0.2s ease-out backwards; }
+.pz-o { stroke: var(--ink); stroke-width: 1.6px; stroke-linejoin: round; }
+.pz-hi { fill: none; stroke: rgba(255, 255, 255, 0.55); stroke-width: 1.5px; stroke-linecap: round; }
+.pz-mark { fill: none; stroke: rgba(21, 18, 43, 0.5); stroke-width: 1.3px; stroke-linecap: round; }
+.pz-piece { animation: pz-fly 0.3s cubic-bezier(0.3, 0, 0.6, 1) var(--d) backwards; }
+.pz-pie.arrive { animation: pz-arrive 0.28s var(--out); }
+.pz-pie.served { animation: pz-served 0.62s cubic-bezier(0.5, -0.3, 0.8, 0.6) forwards; }
+.pz-pie.binned { animation: pz-binned 0.5s cubic-bezier(0.4, -0.4, 0.8, 0.5) forwards; }
+
+/* The bin lock: what's left of it, as a bar */
+.pz-lock { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.2em; pointer-events: none; }
+.pz-lock[hidden] { display: none; }
+.pz-lock b { font-family: var(--display); font-weight: 400; font-size: 3.2em; line-height: 1; color: var(--bad); -webkit-text-stroke: 0.05em var(--ink); paint-order: stroke fill; text-shadow: 0 0.08em 0 var(--ink); transform: rotate(-6deg); }
+.pz-lock i { display: block; width: 8em; height: 0.6em; border-radius: 99em; background: var(--bad); box-shadow: 0 0 0 0.15em var(--ink); transform: scaleX(var(--left, 1)); transform-origin: left; }
+.pz-lock.slam { animation: slam 0.35s var(--out); }
+.pz-lock.jolt { animation: jolt 0.25s ease-out; }
+
+/* The tray: steel bins of toppings, big enough for thumbs */
+.pz-tray { flex: none; display: grid; grid-template-columns: repeat(var(--cols, 3), 1fr); gap: 0.45em; padding: 0.5em 0.6em 0.7em; background: linear-gradient(#3b3370, #2b2458); border-top: 0.2em solid var(--ink); box-shadow: inset 0 0.2em 0 rgba(255, 255, 255, 0.12); position: relative; z-index: 1; }
+.pz-bin {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.05em;
+  min-height: 5.3em;
+  padding: 0.25em 0.15em 0.3em;
+  border: 0.16em solid var(--ink);
+  border-radius: 0.7em;
+  background: linear-gradient(#f1effa, #b9b5d3);
+  box-shadow: 0 0.3em 0 var(--ink), inset 0 -0.35em 0 rgba(21, 18, 43, 0.12);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.pz.hard .pz-bin { min-height: 4.9em; }
+.pz-heap { display: block; width: 88%; max-width: 5.2em; height: auto; aspect-ratio: 52 / 34; overflow: visible; pointer-events: none; }
+.pz-name { font-weight: 800; font-size: 0.82em; line-height: 1; white-space: nowrap; pointer-events: none; }
+.pz.hard .pz-name { font-size: 0.72em; }
+.pz-bin.press { animation: pz-press 0.18s ease-out; }
+.pz-bin.wrong { animation: pz-wrong 0.5s ease-out; }
+.pz-bin.dud { animation: jolt 0.2s ease-out; }
+.pz-bin.deal { animation: pop-in 0.34s var(--snap) backwards; }
+/* A bin whose topping just changed: it glows and wears a tag until the next order. */
+.pz-bin.fresh { position: relative; box-shadow: 0 0 0 0.18em var(--sun), 0 0.3em 0 var(--ink), inset 0 -0.35em 0 rgba(21, 18, 43, 0.12); }
+.pz-new { position: absolute; top: -0.45em; right: -0.3em; padding: 0 0.45em; border-radius: 99em; background: var(--sun); color: var(--ink); font-style: normal; font-weight: 800; font-size: 0.75em; box-shadow: 0 0 0 0.12em var(--ink); transform: rotate(8deg); animation: pop-in 0.34s var(--snap) 0.15s backwards, blink 0.8s steps(2) 0.5s 3; pointer-events: none; }
+
+/* Words over the scene */
+.pz-ready { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.3em; pointer-events: none; }
+.pz-ready[hidden] { display: none; }
+.pz-ready b { font-family: var(--display); font-weight: 400; font-size: 2.8em; line-height: 1; color: var(--sun); text-shadow: 0.05em 0.05em 0 var(--hot), 0.1em 0.1em 0 var(--ink); animation: blink 0.9s steps(2) infinite; }
+.pz-ready span { padding: 0.1em 0.8em; border-radius: 99em; background: rgba(21, 18, 43, 0.8); color: var(--paper); font-weight: 800; font-size: 1.1em; }
+.pz-verdict { position: absolute; left: 0; right: 0; top: 44%; z-index: 5; width: max-content; max-width: 92%; margin: 0 auto; padding: 0.15em 0.8em 0.2em; border-radius: 0.6em; background: var(--ink); font-family: var(--display); font-weight: 400; font-size: 2.2em; line-height: 1.1; text-align: center; pointer-events: none; }
+.pz-verdict:empty { display: none; }
+.pz-verdict.good { color: var(--mint); box-shadow: 0 0 0 0.1em var(--mint); }
+.pz-verdict.bad { color: var(--bad); box-shadow: 0 0 0 0.1em var(--bad); }
+.pz.won .pz-pie, .pz.lost .pz-pie { animation: none; }
+/* On the pizza's <svg>, not its <g>: Safari ignores CSS filters on SVG children. */
+.pz.lost .pz-pizza { filter: grayscale(0.7) brightness(0.7); }
+.pz:not(.live) .pz-tray { filter: saturate(0.5) brightness(0.8); }
+
+@keyframes pz-fly {
+  from { transform: translate(var(--fx), var(--fy)) scale(1.5) rotate(-160deg); opacity: 0.4; }
+  20% { opacity: 1; }
+  80% { transform: translate(0, -6px) scale(1.25) rotate(-10deg); }
+  90% { transform: scale(0.8, 1.15); }
+}
+@keyframes pz-tick { 40% { transform: scale(1.12) rotate(-2deg); } }
+@keyframes pz-slide { from { transform: translateX(70%) rotate(8deg) scale(0.8); opacity: 0; } 70% { transform: translateX(-3%) rotate(calc(var(--tilt) - 3deg)); opacity: 1; } }
+@keyframes pz-peek { from { transform: translateX(120%) rotate(10deg); opacity: 0; } }
+@keyframes pz-gone { 25% { transform: translateY(-0.3em) rotate(-4deg); } to { transform: translate(-130%, 0.5em) rotate(-24deg); opacity: 0; } }
+@keyframes pz-arrive { from { transform: translateX(-150%) rotate(-200deg) scale(0.7); } 75% { transform: translateX(3%) rotate(8deg) scale(1.04); } }
+@keyframes pz-served { 20% { transform: scale(1.08); } to { transform: translateX(190%) rotate(160deg) scale(0.6); opacity: 0.6; } }
+@keyframes pz-binned { 18% { transform: scale(1.1) rotate(-12deg); } to { transform: translate(-40%, 220%) rotate(-280deg) scale(0.35); opacity: 0; } }
+@keyframes pz-cut { from { stroke-dashoffset: 190; } }
+@keyframes pz-press { 40% { transform: translateY(0.25em) scale(0.94); box-shadow: 0 0.05em 0 var(--ink); } }
+@keyframes pz-wrong {
+  from, 70% { background: linear-gradient(#ffb3ba, #ff4d5e); }
+  20% { transform: translateX(-0.3em) rotate(-4deg); }
+  45% { transform: translateX(0.3em) rotate(4deg); }
+  70% { transform: translateX(-0.15em); }
+}

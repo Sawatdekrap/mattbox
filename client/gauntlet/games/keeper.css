@@ -1,0 +1,172 @@
+/* Goalkeeper: a floodlit pitch seen from inside the goal, cartoon strikers, a chunky keeper and a bulging net. */
+.kp { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.kp-scene { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
+.kp-scene * { vector-effect: non-scaling-stroke; }
+
+/* The stands, the grass and its lines */
+.kp-stand { fill: #2b2458; }
+.kp-fan { opacity: 0.55; }
+.kp-board { fill: var(--hot); stroke: var(--ink); stroke-width: 2px; }
+.kp-grass.a { fill: #3cb44b; }
+.kp-grass.b { fill: #33a143; }
+.kp.hard .kp-grass.a { fill: #38a948; }
+.kp-inside { fill: #23743a; }
+.kp-line { fill: none; stroke: rgba(255, 248, 236, 0.85); stroke-width: 2px; stroke-linejoin: round; }
+.kp-spot { fill: rgba(255, 248, 236, 0.85); }
+.kp-slot { stroke: var(--paper); stroke-width: 4px; stroke-linecap: round; opacity: 0.7; }
+
+/* The goal frame and its netting */
+.kp-post { fill: var(--paper); stroke: var(--ink); stroke-width: 2.5px; }
+.kp-mesh { fill: none; stroke: rgba(255, 248, 236, 0.5); stroke-width: 1px; }
+.kp-net { opacity: 0.55; stroke: rgba(255, 248, 236, 0.35); stroke-width: 1.5px; }
+.kp-net.roof { opacity: 0.35; }
+.kp-net.floor { opacity: 0.4; }
+
+/* Strikers: they bob on the spot, then lean back and swing a leg through the ball */
+.kp-striker .kp-s-body, .kp-s-kick, .kp-s-pow { transform-box: view-box; }
+.kp-s-shadow { fill: rgba(21, 18, 43, 0.35); }
+.kp-s-leg { fill: #f2b48a; stroke: var(--ink); stroke-width: 1.2px; }
+.kp-s-boot { fill: var(--ink); }
+.kp-s-shorts { fill: var(--paper); stroke: var(--ink); stroke-width: 1.2px; }
+.kp-s-arm { fill: none; stroke: #f2b48a; stroke-width: 3px; stroke-linecap: round; }
+.kp-s-shirt { fill: var(--kit); stroke: var(--ink); stroke-width: 1.4px; stroke-linejoin: round; }
+.kp-s-head { fill: #f2b48a; stroke: var(--ink); stroke-width: 1.2px; }
+.kp-s-hair { fill: var(--ink); }
+.kp-s-eye { fill: var(--ink); }
+.kp-s-mouth { fill: none; stroke: var(--ink); stroke-width: 1px; }
+.kp-s-pow { fill: var(--sun); stroke: var(--ink); stroke-width: 1px; opacity: 0; }
+.kp-s-body { transform-origin: 0 -14px; }
+.kp-s-kick { transform-origin: -3.3px -15px; }
+.kp.live .kp-s-body { animation: kp-shuffle 0.7s ease-in-out infinite alternate; }
+.kp-striker:nth-child(2) .kp-s-body { animation-delay: -0.25s; }
+.kp-striker:nth-child(3) .kp-s-body { animation-delay: -0.5s; }
+.kp-striker.kick .kp-s-body { animation: kp-lean 0.5s ease-in-out; }
+.kp-striker.kick .kp-s-kick { animation: kp-kick 0.5s ease-in-out; }
+.kp-striker.kick .kp-s-pow { animation: kp-pow 0.5s linear; }
+
+/* Balls, their shadows on the grass, the streak behind them and the landing marker */
+.kp-leather { fill: var(--paper); }
+.kp-patch { fill: var(--ink); }
+.kp-seam { fill: none; stroke: rgba(21, 18, 43, 0.55); stroke-width: 1px; }
+.kp-gleam { fill: none; stroke: #fff; stroke-width: 2px; stroke-linecap: round; opacity: 0.9; }
+.kp-rim { fill: none; stroke: var(--ink); stroke-width: 2px; }
+.kp-shadow { fill: var(--ink); }
+.kp-trail { fill: none; stroke: rgba(255, 248, 236, 0.28); stroke-linecap: round; stroke-linejoin: round; }
+.kp-trail.bent { stroke: rgba(255, 61, 127, 0.6); }
+.kp-marker { fill: rgba(255, 210, 63, 0.18); stroke: var(--sun); stroke-width: 2px; stroke-dasharray: 4 3; animation: kp-marker 0.5s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+
+/* The keeper */
+.kp-tilt, .kp-bob, .kp-body { transform-origin: 0 -12px; }
+.kp-tilt.dive-l { animation: kp-dive-l 0.3s var(--out); }
+.kp-tilt.dive-r { animation: kp-dive-r 0.3s var(--out); }
+.kp.live .kp-bob { animation: kp-bob 0.45s ease-in-out infinite alternate; }
+.kp-k-shadow { fill: rgba(21, 18, 43, 0.4); }
+.kp-k-sock { fill: var(--sun); stroke: var(--ink); stroke-width: 2px; }
+.kp-k-sockband { stroke: var(--hot); stroke-width: 2.5px; }
+.kp-k-boot { fill: var(--ink); }
+.kp-k-shorts { fill: #2b2458; stroke: var(--ink); stroke-width: 2px; stroke-linejoin: round; }
+.kp-k-sleeve { fill: none; stroke: var(--sun); stroke-width: 9px; stroke-linecap: round; }
+.kp-arm { paint-order: stroke; }
+.kp-glove rect:first-child { fill: var(--hot); stroke: var(--ink); stroke-width: 2.5px; }
+.kp-glove path { fill: none; stroke: rgba(21, 18, 43, 0.6); stroke-width: 1.5px; stroke-linecap: round; }
+.kp-cuff { fill: var(--paper); stroke: var(--ink); stroke-width: 2px; }
+.kp-k-shirt { fill: var(--sun); stroke: var(--ink); stroke-width: 2.5px; stroke-linejoin: round; }
+.kp-k-stripe { stroke: var(--hot); stroke-width: 3px; }
+.kp-k-num { font-family: var(--display); font-size: 15px; text-anchor: middle; fill: var(--hot); stroke: var(--ink); stroke-width: 1.5px; paint-order: stroke fill; }
+.kp-k-skin, .kp-k-ear { fill: #f2b48a; stroke: var(--ink); stroke-width: 1.5px; }
+.kp-k-hair { fill: #3a2416; stroke: var(--ink); stroke-width: 2px; }
+.kp-k-hairline { fill: none; stroke: rgba(255, 255, 255, 0.25); stroke-width: 1.5px; stroke-linecap: round; }
+.kp-body.punch { animation: kp-punch 0.26s var(--out); }
+.kp-body.beaten { animation: kp-beaten 0.6s var(--out); }
+.kp-body.bonk-l { animation: kp-bonk-l 0.22s ease-out; }
+.kp-body.bonk-r { animation: kp-bonk-r 0.22s ease-out; }
+.kp-body.cheer { animation: kp-cheer 0.45s ease-in-out 3; }
+/* On the whole scene, not the keeper's <g>: Safari ignores CSS filters on SVG children. */
+.kp.lost .kp-scene { filter: grayscale(0.5) brightness(0.85); transition: filter 0.6s; }
+
+/* A punched ball flies up and away; a scored one comes on at us and the net bulges round it */
+.kp-punched { animation: kp-punched 0.8s cubic-bezier(0.2, 0.6, 0.4, 1) forwards; }
+.kp-scored { animation: kp-scored 1s var(--out) forwards; }
+.kp-bulge { animation: kp-bulge 1s var(--out) forwards; }
+.kp-bulge circle:first-child { opacity: 0.9; }
+.kp-bulge-ring { fill: none; stroke: rgba(255, 248, 236, 0.7); stroke-width: 2px; }
+
+/* The two halves of the screen, each a big tap zone with an arrow at the bottom */
+.kp-zone { position: absolute; top: 0; bottom: 0; width: 50%; pointer-events: none; }
+.kp-zone.l { left: 0; background: linear-gradient(to right, rgba(255, 248, 236, 0.06), transparent 70%); }
+.kp-zone.r { right: 0; background: linear-gradient(to left, rgba(255, 248, 236, 0.06), transparent 70%); }
+.kp-zone::after { content: ''; position: absolute; inset: 0; background: rgba(255, 248, 236, 0.16); opacity: 0; }
+.kp-zone.hit::after { animation: kp-zone 0.25s ease-out; }
+.kp-arrow { position: absolute; bottom: 0.7em; width: 3.4em; height: 3.4em; border-radius: 50%; background: rgba(21, 18, 43, 0.6); box-shadow: 0 0 0 0.16em var(--paper), 0 0.2em 0 0.16em var(--ink); overflow: visible; }
+.kp-zone.l .kp-arrow { left: 0.8em; }
+.kp-zone.r .kp-arrow { right: 0.8em; }
+.kp-arrow path { fill: none; stroke: var(--paper); stroke-width: 5px; stroke-linecap: round; stroke-linejoin: round; }
+.kp-zone.hit .kp-arrow { animation: jolt 0.2s ease-out; }
+.kp-zone.hit .kp-arrow path { stroke: var(--sun); }
+
+/* Words over the scene */
+.kp-hud { position: absolute; top: 0.1em; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.kp-count {
+  display: block;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 4em;
+  line-height: 1;
+  color: var(--sun);
+  -webkit-text-stroke: 0.04em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 0.06em 0 var(--hot), 0 0.11em 0 var(--ink);
+  font-variant-numeric: tabular-nums;
+  transition: color 0.2s;
+}
+.kp-count.safe { color: var(--mint); }
+.kp-sub { display: flex; align-items: center; gap: 0.4em; margin-top: 0.15em; font-weight: 800; }
+.kp-sub > span { padding: 0.05em 0.6em; border-radius: 99em; background: rgba(21, 18, 43, 0.75); color: var(--paper); }
+.kp-sub > .kp-need.safe { background: var(--mint); color: var(--ink); }
+.kp-sub > .kp-swerve { background: var(--hot); color: var(--ink); animation: blink 0.8s steps(2) infinite; }
+.kp-sub > [hidden] { display: none; }
+.kp-pips { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.22em; max-width: 92%; margin-top: 0.35em; }
+.kp-pips i { display: block; width: 0.62em; height: 0.62em; border-radius: 50%; background: rgba(255, 248, 236, 0.6); box-shadow: 0 0 0 0.11em var(--ink); }
+.kp-pips i.save { background: var(--mint); }
+.kp-pips i.goal { background: var(--bad); }
+
+.kp-ready { position: absolute; inset: 0 0 34%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0.3em; pointer-events: none; }
+.kp-ready[hidden] { display: none; }
+.kp-ready b { font-family: var(--display); font-weight: 400; font-size: 2.8em; line-height: 1; color: var(--sun); text-shadow: 0.05em 0.05em 0 var(--hot), 0.1em 0.1em 0 var(--ink); animation: blink 0.9s steps(2) infinite; }
+.kp-ready span { padding: 0.1em 0.8em; border-radius: 99em; background: rgba(21, 18, 43, 0.75); color: var(--paper); font-weight: 800; font-size: 1.2em; }
+.kp-verdict { position: absolute; left: 0; right: 0; top: 40%; width: max-content; max-width: 92%; margin: 0 auto; padding: 0.15em 0.8em 0.2em; border-radius: 0.6em; background: var(--ink); font-family: var(--display); font-weight: 400; font-size: 2.2em; line-height: 1.1; text-align: center; pointer-events: none; }
+.kp-verdict:empty { display: none; }
+.kp-verdict.good { color: var(--mint); box-shadow: 0 0 0 0.1em var(--mint); }
+.kp-verdict.bad { color: var(--bad); box-shadow: 0 0 0 0.1em var(--bad); }
+
+@keyframes kp-shuffle { from { transform: translateY(0); } to { transform: translateY(-1.5px); } }
+@keyframes kp-lean { 40% { transform: rotate(-10deg) translateY(-1px); } 55% { transform: rotate(8deg); } }
+@keyframes kp-kick { 45% { transform: rotate(38deg); } 55% { transform: rotate(-55deg); } 75% { transform: rotate(-30deg); } }
+@keyframes kp-pow { 50% { opacity: 0; transform: translate(-6px, -2px) scale(0.4); } 56% { opacity: 1; transform: translate(-6px, -2px) scale(1.6); } 80% { opacity: 0; transform: translate(-6px, -2px) scale(2); } }
+@keyframes kp-marker { from { opacity: 0.45; transform: scale(0.9); } to { opacity: 1; transform: scale(1.05); } }
+@keyframes kp-bob { from { transform: translateY(0) scaleY(1); } to { transform: translateY(0.6px) scaleY(0.97); } }
+@keyframes kp-dive-l { 35% { transform: translateX(-3px) rotate(-24deg) scaleX(1.1); } }
+@keyframes kp-dive-r { 35% { transform: translateX(3px) rotate(24deg) scaleX(1.1); } }
+@keyframes kp-punch { 40% { transform: translateY(-4px) scale(1.12, 1.16); } }
+@keyframes kp-beaten { 25% { transform: rotate(-8deg) translateY(2px) scaleY(0.88); } 60% { transform: rotate(5deg) scaleY(0.92); } }
+@keyframes kp-bonk-l { 35% { transform: translateX(-2px) rotate(-6deg); } 70% { transform: translateX(1px); } }
+@keyframes kp-bonk-r { 35% { transform: translateX(2px) rotate(6deg); } 70% { transform: translateX(-1px); } }
+@keyframes kp-cheer { 50% { transform: translateY(-6px) scale(1.05); } }
+@keyframes kp-punched {
+  from { transform: none; opacity: 1; }
+  to { transform: translate(var(--dx), var(--dy)) scale(0.35) rotate(720deg); opacity: 0; }
+}
+@keyframes kp-scored {
+  from { transform: none; }
+  25% { transform: translate(var(--dx), var(--dy)) scale(2); }
+  40% { transform: translate(var(--dx), calc(var(--dy) - 2px)) scale(2.15); }
+  85% { transform: translate(var(--dx), calc(var(--dy) + 4px)) scale(1.9); opacity: 1; }
+  to { transform: translate(var(--dx), calc(var(--dy) + 6px)) scale(1.9); opacity: 0; }
+}
+@keyframes kp-bulge {
+  from { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
+  25% { transform: translate(var(--dx), var(--dy)) scale(1.5); opacity: 1; }
+  45% { transform: translate(var(--dx), var(--dy)) scale(1.2); }
+  to { transform: translate(var(--dx), var(--dy)) scale(1.3); opacity: 0; }
+}
+@keyframes kp-zone { from { opacity: 1; } to { opacity: 0; } }

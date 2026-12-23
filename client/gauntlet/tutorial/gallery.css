@@ -1,0 +1,20 @@
+/* The dev-only gallery of tutorial hands. */
+.tut-gallery { padding: 1.2em; }
+.tut-gallery header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6em; max-width: 1080px; margin: 0 auto 1em; }
+.tut-gallery h1 { margin: 0 auto 0 0; font-family: var(--display); font-weight: 400; color: var(--sun); }
+.tut-gallery .btn.small { margin: 0; }
+.tut-gallery main { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1em; max-width: 1080px; margin: 0 auto; }
+.tut-gallery article { padding: 0.8em; border-radius: 1em; background: var(--panel); }
+.tut-gallery article > svg { display: block; width: 100%; border-radius: 0.7em; background: #5cc15a; overflow: hidden; }
+.tut-gallery h2 { margin: 0.5em 0 0; }
+.tut-gallery p { margin: 0; }
+.tut-gallery small { color: var(--soft); }
+.p-key { fill: var(--panel-2); stroke: var(--ink); stroke-width: 5; }
+.p-key.lit { fill: var(--sky); }
+.p-half { fill: rgba(21, 18, 43, 0.18); stroke: var(--ink); stroke-width: 4; stroke-dasharray: 10 8; }
+.p-half.lit { fill: rgba(77, 216, 255, 0.75); }
+.p-box { fill: var(--sky); stroke: var(--ink); stroke-width: 5; }
+.p-slot { fill: none; stroke: var(--ink); stroke-width: 4; stroke-dasharray: 9 7; }
+.p-path { fill: none; stroke: var(--ink); stroke-width: 5; stroke-dasharray: 9 9; opacity: 0.6; }
+.p-sun { fill: var(--sun); }
+.p-hill { fill: var(--mint); stroke: var(--ink); stroke-width: 4; }

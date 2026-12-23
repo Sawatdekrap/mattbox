@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#3046e8">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Wobble</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./common.css">
+  <link rel="stylesheet" href="./phone.css">
+</head>
+<body class="phone">
+  <div id="conn" class="conn" hidden>Reconnecting…</div>
+
+  <!-- Join -->
+  <section id="s-join" class="screen">
+    <h1 class="logo" id="joinLogo" aria-label="Wobble"></h1>
+    <p class="lede">Find words by dragging across the dice.</p>
+    <form id="joinForm" class="join-form" autocomplete="off">
+      <div id="codeField" class="code-field" hidden>
+        <label for="code">Game code</label>
+        <input id="code" maxlength="4" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="ABCD" pattern="[A-Za-z]{4}" inputmode="text">
+        <p class="fine">It's on the big screen.</p>
+      </div>
+      <label for="name">Your name</label>
+      <input id="name" maxlength="16" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Type a name" required>
+      <p class="label" id="avatarLabel">Pick a buddy</p>
+      <div id="avatars" class="avatar-grid" role="radiogroup" aria-labelledby="avatarLabel"></div>
+      <p id="joinNote" class="note" hidden></p>
+      <button class="btn big" type="submit">Join the game</button>
+    </form>
+    <a class="link back" href="../">Back to the lobby</a>
+  </section>
+
+  <!-- Lobby -->
+  <section id="s-lobby" class="screen">
+    <div class="me-card">
+      <div id="lobbyAvatar"></div>
+      <h2 id="lobbyName"></h2>
+      <button id="editMe" class="link" type="button">Change name or buddy</button>
+    </div>
+    <p class="game-code">Game <b id="lobbyCode"></b></p>
+    <p class="status" id="lobbyStatus">You're in. The host will start the round.</p>
+    <ul id="lobbyRules" class="rules" aria-label="Round settings"></ul>
+    <div id="lobbyPlayers" class="mini-players"></div>
+    <div id="vipBox" class="vip" hidden>
+      <p>You joined first, so you can start the round from here too.</p>
+      <button id="vipStart" class="btn big" type="button">Start round</button>
+    </div>
+  </section>
+
+  <!-- Countdown + play -->
+  <section id="s-play" class="screen">
+    <div class="timebar" aria-hidden="true"><i id="timeFill"></i></div>
+    <header class="hud">
+      <div class="hud-me"><span id="hudAvatar"></span><b id="hudScore">0</b><span class="unit">pts</span></div>
+      <div class="hud-clock" id="hudClock" role="timer">0:00</div>
+      <div class="hud-count"><b id="hudCount">0</b><span class="unit" id="hudCountUnit">words</span></div>
+    </header>
+    <div class="current" id="current" aria-live="polite">
+      <div class="cur-word" id="curWord"></div>
+      <div class="cur-msg" id="curMsg"></div>
+    </div>
+    <div class="board-wrap" id="boardWrap">
+      <div class="board" id="board"></div>
+    </div>
+    <div class="play-foot">
+      <div class="foot-side">
+        <span class="hint" id="hint"></span>
+        <button id="zoomReset" class="zoom-reset" type="button" hidden>Zoom out</button>
+      </div>
+      <button id="wordsBtn" class="words-btn" type="button" aria-expanded="false" aria-controls="foundSheet">
+        <span id="wordsBtnLabel">My words</span><b id="wordsBtnCount">0</b>
+      </button>
+      <div class="found-sheet" id="foundSheet" role="region" aria-label="Words you found">
+        <div class="found" id="found"></div>
+      </div>
+    </div>
+    <div class="overlay" id="overlay" aria-live="assertive"></div>
+  </section>
+
+  <!-- Reveal -->
+  <section id="s-reveal" class="screen">
+    <p class="eyes">Eyes on the big screen</p>
+    <div class="rv-card" id="rvCard">
+      <div class="rv-group" id="rvGroup"></div>
+      <div class="rv-word" id="rvWord"></div>
+      <div class="rv-verdict" id="rvVerdict"></div>
+    </div>
+    <div class="rv-me">
+      <div id="rvAvatar"></div>
+      <div><b id="rvScore">0</b> <span>points so far</span></div>
+      <div class="rv-rank" id="rvRank"></div>
+    </div>
+  </section>
+
+  <!-- Results -->
+  <section id="s-results" class="screen">
+    <div id="resAvatar" class="res-avatar"></div>
+    <h2 class="res-place" id="resPlace"></h2>
+    <p class="res-score" id="resScore"></p>
+    <p class="res-best" id="resBest"></p>
+    <div id="resVip" class="vip" hidden>
+      <button id="vipAgain" class="btn big" type="button">Play again</button>
+      <button id="vipLobby" class="btn ghost" type="button">Change settings</button>
+    </div>
+    <p class="status" id="resWait">The host will start the next round.</p>
+  </section>
+
+  <script type="module" src="./play.js"></script>
+</body>
+</html>

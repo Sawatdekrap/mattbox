@@ -1,0 +1,64 @@
+/* Every tutorial's look: the dimmed screen, spotlights, the hand and the card of words. */
+.tut { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; text-align: center; }
+.tut .timebar { width: 100%; }
+/* Keeps anything a minigame lifts up, such as a dragged box, under the hands and the card. */
+.tut .stage { isolation: isolate; }
+.tut-tag { padding: 0.05em 0.7em 0.1em; border-radius: 99em; background: var(--sun); color: var(--ink); font-weight: 800; }
+#s-tutorial { padding: 0; }
+
+.tut-overlay { position: absolute; inset: 0; z-index: 10; overflow: hidden; touch-action: none; }
+.tut-shade { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tut-shade .dim { fill: #000; opacity: 0.72; }
+.tut-shade .ring { fill: none; stroke: var(--sun); stroke-width: 5; }
+.tut-shade .ring.dont { stroke: var(--bad); }
+
+.tut-cross { overflow: visible; }
+.tut-cross circle { fill: var(--bad); stroke: var(--ink); stroke-width: 3; }
+.tut-cross path { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; }
+
+.tut-card {
+  position: absolute;
+  left: 1em;
+  right: 1em;
+  margin: 0 auto;
+  max-width: 20em;
+  padding: 0.6em 1em 0.7em;
+  border-radius: 1em;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 0 0 4px var(--ink), 0 0.45em 0 4px var(--hot);
+}
+.tut-card b { display: block; font-family: var(--display); font-weight: 400; font-size: 1.7em; line-height: 1.1; }
+.tut-card span { display: block; margin-top: 0.15em; font-size: 1.05em; line-height: 1.25; }
+.tut-dots { display: flex; justify-content: center; gap: 0.4em; margin-top: 0.5em; }
+.tut-dots i { width: 0.5em; height: 0.5em; border-radius: 50%; background: rgba(21, 18, 43, 0.2); }
+.tut-dots i.on { background: var(--hot); }
+
+/* How the hands themselves look is in gestures.css. */
+.tut-hands { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+
+/* The big screen's hand. Its fingertip sits at its top left corner. */
+.tut-hand { position: absolute; width: 0; height: 0; }
+.tut-hand-art { display: block; width: 10px; height: 10px; overflow: visible; transform-origin: 0 0; filter: drop-shadow(0 5px 0 rgba(0, 0, 0, 0.35)); }
+.tut-hand-art .glove { fill: var(--paper); stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; }
+.tut-hand-art .crease { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
+.tut-hand-art .cuff { fill: var(--hot); stroke: var(--ink); stroke-width: 5; }
+@keyframes tut-press { from { transform: scale(1); } 30% { transform: scale(0.8); } to { transform: scale(1); } }
+
+@keyframes tut-ripple { from { transform: scale(0.2); opacity: 1; } to { transform: scale(1); opacity: 0; } }
+
+/* The big screen, while everyone watches their phone. */
+#h-tutorial { flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 0.6em; }
+.tut-look { margin: 0; font-family: var(--display); font-weight: 400; font-size: 7em; line-height: 1; color: var(--sun); text-shadow: 0.05em 0.05em 0 var(--hot); }
+.tut-game { margin: 0; font-size: 2em; }
+.tut-game b { color: var(--mint); }
+.tut-show { position: relative; width: 16em; height: 19em; margin-bottom: 1em; animation: tut-tilt 1.6s ease-in-out infinite alternate; }
+.tut-phone { width: 100%; height: 100%; }
+.tut-phone .body { fill: var(--panel-2); stroke: var(--ink); stroke-width: 6; }
+.tut-phone .glass { fill: var(--sky); stroke: var(--ink); stroke-width: 4; }
+.tut-phone .dot { fill: var(--hot); stroke: var(--ink); stroke-width: 4; }
+.tut-phone .ring { fill: none; stroke: var(--paper); stroke-width: 5; transform-box: fill-box; transform-origin: center; animation: tut-ripple 1s var(--out) infinite; }
+.tut-show .tut-hand { left: 45%; top: 45%; transform: scale(1.5); }
+.tut-show .tut-hand-art { animation: tut-press 1s ease-out infinite; }
+#h-tutorial .timebar { max-width: 40em; margin-top: 1em; }
+@keyframes tut-tilt { from { transform: rotate(-5deg); } to { transform: rotate(4deg); } }

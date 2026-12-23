@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#3046e8">
+  <title>Wobble: big screen</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./common.css">
+  <link rel="stylesheet" href="./host.css">
+</head>
+<body class="host">
+  <div id="conn" class="conn" hidden>Lost the game server. Reconnecting…</div>
+  <div id="ended" class="ended" hidden>
+    <p id="endedText">This game has ended.</p>
+    <a class="btn" href="../">Back to the lobby</a>
+  </div>
+  <button id="soundBtn" class="sound-btn" type="button"></button>
+
+  <!-- Lobby -->
+  <section id="h-lobby" class="screen">
+    <div class="lobby-join">
+      <h1 class="logo" id="logo" aria-label="Wobble"></h1>
+      <p class="tagline">Drag across the dice on your phone to spell words. Longer words score more.</p>
+      <div class="join-card">
+        <img id="qr" alt="QR code that opens the game on your phone" width="240" height="240">
+        <p class="join-lead">Scan with your phone camera, or go to this address and enter the code</p>
+        <p class="url" id="joinUrl"></p>
+        <p class="code" id="joinCode" aria-label="Game code"></p>
+        <p class="fine" id="joinFine">You can also play on a laptop with the mouse.</p>
+      </div>
+    </div>
+
+    <div class="lobby-main">
+      <div class="players-head">
+        <h2>Players</h2>
+        <span id="playerCount"></span>
+      </div>
+      <div class="lobby-players" id="lobbyPlayers">
+        <p id="lobbyEmpty" class="lobby-empty">Nobody's here yet. Scan the code to be first in.</p>
+      </div>
+
+      <div class="settings">
+        <div class="setting">
+          <span class="s-label" id="sizeLabel">Board size</span>
+          <div class="size-ctl">
+            <button class="step" type="button" data-size="-1" aria-label="Smaller board">−</button>
+            <b id="sizeVal"></b>
+            <button class="step" type="button" data-size="1" aria-label="Bigger board">+</button>
+            <input type="range" id="sizeRange" min="3" max="10" step="1" aria-labelledby="sizeLabel">
+          </div>
+        </div>
+        <div class="setting">
+          <span class="s-label">Timer</span>
+          <div class="chips" id="timeChips" role="radiogroup" aria-label="Timer"></div>
+        </div>
+        <div class="setting">
+          <span class="s-label">Shortest word</span>
+          <div class="chips" id="lenChips" role="radiogroup" aria-label="Shortest word"></div>
+        </div>
+        <div class="setting">
+          <span class="s-label">Shared words</span>
+          <div class="chips" id="scoreChips" role="radiogroup" aria-label="Shared words"></div>
+          <p class="s-help" id="scoreHelp"></p>
+        </div>
+      </div>
+
+      <div class="start-row">
+        <button id="startBtn" class="btn huge" type="button">Start round</button>
+        <p id="startHint" class="start-hint"></p>
+        <button class="btn ghost end-game" type="button">End game</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Countdown, play, time's up -->
+  <section id="h-play" class="screen">
+    <div class="play-stage" id="playStage">
+      <div class="board" id="hBoard"></div>
+      <div class="overlay" id="hOverlay" aria-live="assertive"></div>
+    </div>
+    <aside class="play-side">
+      <div class="clock" id="hClock" role="timer">0:00</div>
+      <div class="timebar"><i id="hTimeFill"></i></div>
+      <div class="race" id="liveRace"></div>
+      <div class="hype" id="hype" aria-live="polite"></div>
+      <p class="play-code">Join late with code <b id="playCode"></b></p>
+      <button id="endBtn" class="btn ghost" type="button">End round now</button>
+    </aside>
+  </section>
+
+  <!-- Reveal -->
+  <section id="h-reveal" class="screen">
+    <div class="rv-board-wrap" id="rvBoardWrap"><div class="board" id="rBoard"></div></div>
+    <div class="rv-center" id="rvCenter">
+      <div class="rv-stage" id="rvStage"></div>
+      <div class="rv-finders" id="rvFinders"></div>
+      <p class="rv-note" id="rvNote"></p>
+    </div>
+    <aside class="rv-side">
+      <div class="race" id="scoreRace"></div>
+    </aside>
+    <footer class="rv-foot">
+      <div class="rv-progress"><i id="rvProgress"></i></div>
+      <span id="rvCount" class="rv-count"></span>
+      <button id="pauseBtn" class="btn ghost" type="button">Pause</button>
+      <button id="speedBtn" class="btn ghost" type="button">Speed 1×</button>
+      <button id="skipBtn" class="btn ghost" type="button">Skip to results</button>
+    </footer>
+  </section>
+
+  <!-- Results -->
+  <section id="h-results" class="screen">
+    <div class="res-main">
+      <h2 class="res-title" id="resTitle"></h2>
+      <div class="podium" id="podium"></div>
+      <ol class="res-rest" id="resRest"></ol>
+    </div>
+    <aside class="res-side">
+      <p class="res-stat" id="resStat"></p>
+      <div class="missed" id="missedBox">
+        <h3>The ones that got away</h3>
+        <div class="missed-board"><div class="board" id="mBoard"></div></div>
+        <p class="missed-word" id="missedWord"></p>
+      </div>
+      <div class="res-actions">
+        <button id="againBtn" class="btn huge" type="button">Play again</button>
+        <button id="lobbyBtn" class="btn ghost" type="button">Change settings</button>
+        <button class="btn ghost end-game" type="button">End game</button>
+      </div>
+    </aside>
+  </section>
+
+  <script type="module" src="./host.js"></script>
+</body>
+</html>

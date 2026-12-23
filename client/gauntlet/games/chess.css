@@ -1,0 +1,102 @@
+/* Chess Sweep: a big lilac-and-cream board in a chunky frame, a cream hero and inky black pieces. */
+
+.chs { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+
+/* The scoreboard: boards cleared, a pip for each piece on this board, and the goal. */
+.chs-hud { display: flex; align-items: center; gap: 0.6em; padding: 0.35em 0.7em 0.1em; flex: none; pointer-events: none; }
+.chs-score { display: flex; align-items: baseline; gap: 0.25em; flex: none; }
+.chs-count {
+  display: inline-block;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 2.5em;
+  line-height: 1;
+  color: var(--sun);
+  -webkit-text-stroke: 0.04em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 0.06em 0 var(--hot), 0 0.1em 0 var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.chs-count.safe { color: var(--mint); text-shadow: 0 0.06em 0 #1fb884, 0 0.1em 0 var(--ink); }
+.chs-score span { color: var(--soft); font-weight: 800; font-size: 0.85em; }
+.chs-pips { flex: 1; display: flex; justify-content: center; gap: 0.3em; }
+.chs-pips i { width: 0.85em; height: 0.85em; border-radius: 50%; background: var(--panel); box-shadow: inset 0 0 0 2px var(--ink); }
+.chs-pips i.on { background: var(--mint); box-shadow: inset 0 0 0 2px var(--ink), 0 0 0 2px var(--ink); animation: pop-in 0.35s var(--snap); }
+.chs-need { flex: none; padding: 0.2em 0.7em; border-radius: 99em; background: var(--ink); color: var(--soft); font-weight: 800; font-size: 0.9em; }
+.chs-need.safe { color: var(--ink); background: var(--mint); box-shadow: 0 0 0 2px var(--ink), 0 0.15em 0 var(--ink); }
+
+/* What the hero is on this board. */
+.chs-tag { align-self: center; display: flex; align-items: baseline; gap: 0.35em; margin: 0.1em 0 0.3em; padding: 0.05em 0.9em 0.1em; border-radius: 99em; background: rgba(21, 18, 43, 0.6); color: var(--soft); font-weight: 800; pointer-events: none; }
+.chs-tag b { font-family: var(--display); font-weight: 400; font-size: 1.35em; color: var(--paper); }
+.chs-tag.bump { animation: bump 0.3s var(--snap); }
+.chs-tag.slam { animation: slam 0.45s var(--snap); }
+/* How the hero moves, beside its name: its square in white, the squares it reaches in gold. */
+.chs-tagmoves { align-self: center; width: 1.5em; height: 1.5em; border-radius: 0.15em; overflow: hidden; box-shadow: 0 0 0 0.1em var(--ink); }
+.chs-tagmoves .light { fill: #e9dfc9; }
+.chs-tagmoves .dark { fill: #b89f7d; }
+.chs-tagmoves .reach { fill: var(--sun); }
+.chs-tagmoves .me { fill: var(--paper); stroke: var(--ink); stroke-width: 0.12; }
+
+/* The board fills the width; its SVG keeps it square and centred in whatever height is left. */
+.chs-area { position: relative; flex: 1; min-height: 0; margin: 0 0.35em max(0.6em, env(safe-area-inset-bottom)); }
+.chs-board { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
+.chs-board.chs-in { animation: chs-slide-in 0.42s var(--snap); }
+.chs-board.chs-first { animation: pop-in 0.5s var(--snap); }
+.chs-board.chs-out { animation: chs-slide-out 0.42s cubic-bezier(0.5, 0, 0.9, 0.5) forwards; pointer-events: none; }
+.chs.over .chs-board { filter: saturate(0.5) brightness(0.8); transition: filter 0.4s; }
+
+.chs-rim { fill: var(--panel); stroke: var(--ink); stroke-width: 6; }
+.chs-sq.light { fill: #fff1dc; }
+.chs-sq.dark { fill: #9b7fe6; }
+.chs-board.chs-stuck .chs-sq.dark { fill: #b8647f; transition: fill 0.2s; }
+.chs-flash { fill: var(--bad); opacity: 0; pointer-events: none; }
+.chs-flash.on { animation: chs-flash 0.35s ease-out; }
+
+/* Captures the hero can make: a marching mint ring, and the piece on it trembles. */
+.chs-ring { fill: rgba(46, 230, 166, 0.22); stroke: var(--mint); stroke-width: 7; stroke-dasharray: 18 10; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+.chs-board.hints .chs-ring.can { opacity: 1; animation: chs-march 0.6s linear infinite; }
+.chs-board.hints .chs-pc.can .chs-inner { animation: chs-nervous 0.32s ease-in-out infinite alternate; }
+
+/* Pieces: flat colour and a thick ink outline. */
+.chs-pc { pointer-events: none; }
+.chs-pc.black { --pc: #3b3363; --pc-line: #8d7fd0; }
+.chs-pc.white { --pc: var(--paper); --pc-line: #d9c6a3; }
+.chs-pc .pc-body { fill: var(--pc); stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; }
+.chs-pc .pc-line { fill: none; stroke: var(--pc-line); stroke-width: 4; stroke-linecap: round; }
+.chs-pc .pc-shine { fill: none; stroke: var(--paper); stroke-width: 4; stroke-linecap: round; opacity: 0.45; }
+.chs-pc.white .pc-shine { stroke: #fff; opacity: 0.9; }
+.chs-pc .pc-eye { fill: var(--ink); }
+.chs-pc.black .pc-eye { fill: var(--lilac); }
+.chs-pc .pc-cross-ink { fill: none; stroke: var(--ink); stroke-width: 15; stroke-linecap: round; }
+.chs-pc .pc-cross { fill: none; stroke: var(--pc); stroke-width: 5; stroke-linecap: round; }
+.chs-shadow { fill: rgba(21, 18, 43, 0.35); }
+.chs-pc.white .chs-shadow { fill: var(--sun); opacity: 0.75; }
+
+.chs-art, .chs-inner { transform-box: fill-box; transform-origin: 50% 100%; }
+.chs-in .black .chs-art, .chs-first .black .chs-art, .chs-reset .black .chs-art { animation: chs-drop 0.4s var(--snap) backwards; animation-delay: var(--d); }
+.chs-pc.taken .chs-art { animation: chs-fly 0.55s cubic-bezier(0.3, 0, 0.8, 0.6) forwards; }
+.chs-pc.chs-no .chs-inner { animation: chs-no 0.3s ease-out; }
+.chs-inner.chs-land { animation: chs-land 0.28s var(--snap); }
+.chs-inner.chs-sulk { animation: chs-no 0.4s ease-out; }
+/* At a dead end the pieces left standing jiggle with laughter. */
+.chs-board.chs-stuck .black .chs-inner { animation: chs-laugh 0.14s ease-in-out infinite alternate; }
+
+.chs-ready { position: absolute; inset: 0 0 30%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.3em; pointer-events: none; }
+.chs-ready[hidden] { display: none; }
+.chs-ready b { font-family: var(--display); font-weight: 400; font-size: 2.8em; line-height: 1; color: var(--sun); text-shadow: 0.05em 0.05em 0 var(--hot), 0.1em 0.1em 0 var(--ink); animation: blink 0.9s steps(2) infinite; }
+.chs-ready span { padding: 0.1em 0.8em; border-radius: 99em; background: rgba(21, 18, 43, 0.75); color: var(--paper); font-weight: 800; font-size: 1.2em; }
+.chs-verdict { position: absolute; left: 0; right: 0; top: 40%; width: max-content; max-width: 92%; margin: 0 auto; padding: 0.15em 0.8em 0.2em; border-radius: 0.6em; background: var(--ink); font-family: var(--display); font-weight: 400; font-size: 2.2em; line-height: 1.1; text-align: center; pointer-events: none; }
+.chs-verdict:empty { display: none; }
+.chs-verdict.good { color: var(--mint); box-shadow: 0 0 0 0.1em var(--mint); }
+.chs-verdict.bad { color: var(--bad); box-shadow: 0 0 0 0.1em var(--bad); }
+
+@keyframes chs-slide-in { from { transform: translateX(115%) rotate(8deg) scale(0.8); } }
+@keyframes chs-slide-out { to { transform: translateX(-125%) rotate(-12deg) scale(0.8); opacity: 0.4; } }
+@keyframes chs-flash { from { opacity: 0.75; } to { opacity: 0; } }
+@keyframes chs-march { to { stroke-dashoffset: -28; } }
+@keyframes chs-nervous { from { transform: rotate(-4deg); } to { transform: rotate(4deg) scale(1.03, 0.97); } }
+@keyframes chs-drop { from { transform: translateY(-60px) scale(0.6, 1.3); opacity: 0; } 60% { transform: translateY(0) scale(1.2, 0.8); opacity: 1; } 80% { transform: scale(0.95, 1.06); } }
+@keyframes chs-fly { 20% { transform: translate(calc(var(--dx) * 0.2), -40px) rotate(calc(var(--spin) * 0.2)) scale(1.1); opacity: 1; } to { transform: translate(var(--dx), 60px) rotate(var(--spin)) scale(0.5); opacity: 0; } }
+@keyframes chs-no { 20% { transform: translateX(-9px) rotate(-6deg); } 45% { transform: translateX(8px) rotate(5deg); } 70% { transform: translateX(-4px); } }
+@keyframes chs-land { 35% { transform: scale(1.25, 0.75); } 70% { transform: scale(0.92, 1.1); } }
+@keyframes chs-laugh { from { transform: translateY(0) rotate(-3deg); } to { transform: translateY(-6px) rotate(3deg); } }

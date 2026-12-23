@@ -1,0 +1,18 @@
+/* The hands and the marks they make. One look for every gesture: see gestures.ts. */
+.tut-glove { filter: drop-shadow(0 5px 0 rgba(0, 0, 0, 0.35)); }
+.tut-glove .glove { fill: var(--paper); stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; }
+.tut-glove .crease { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
+.tut-glove .cuff { fill: var(--hot); stroke: var(--ink); stroke-width: 5; }
+.tut-glove .outline * { fill: var(--ink); stroke: var(--ink); stroke-width: 9; }
+.tut-glove .fill * { fill: var(--paper); stroke: none; }
+.tut-glove .outline .digit { fill: none; stroke-width: 30; stroke-linecap: round; }
+.tut-glove .fill .digit { fill: none; stroke: var(--paper); stroke-width: 21; stroke-linecap: round; }
+
+.tut-touch .disc { fill: var(--sun); stroke: var(--ink); stroke-width: 4; }
+.tut-touch .held-track { fill: none; stroke: var(--ink); stroke-width: 15; opacity: 0.55; }
+.tut-touch .held { fill: none; stroke: var(--sun); stroke-width: 8; }
+.tut-tap { fill: none; stroke: var(--paper); stroke-width: 6; }
+.tut-trail path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.tut-trail .edge { stroke: var(--ink); stroke-width: 18; }
+.tut-trail .core { stroke: var(--sun); stroke-width: 10; }
+.tut-trail .head { fill: var(--sun); stroke: var(--ink); stroke-width: 4; }

@@ -1,0 +1,71 @@
+/* Head Count: shapes flash up on a board, then the keypad slides in for the guess. */
+
+.hc { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; }
+.hc-top { flex: none; display: flex; flex-direction: column; align-items: center; width: 100%; }
+.hc-boardwrap { position: relative; flex: 1; min-height: 0; width: 100%; padding: 0.4em 0.6em 0.8em; }
+.hc.reveal .hc-boardwrap { padding-bottom: 5.6em; }
+.hc-board { display: block; width: 100%; height: 100%; overflow: visible; }
+.hc-bg { fill: var(--panel); stroke: var(--ink); stroke-width: 4px; vector-effect: non-scaling-stroke; }
+
+/* Shapes: flat colour, chunky ink outline, a hard ink shadow. */
+.hc-face > * { stroke: var(--ink); stroke-width: 3px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.hc-shadow > * { fill: var(--ink); opacity: 0.55; }
+.hc-body { animation: hc-pop 0.3s var(--snap) backwards; animation-delay: var(--d); }
+.hc-board.poof .hc-body { animation: hc-poof 0.26s ease-in forwards; animation-delay: calc(var(--d) * 0.3); }
+.hc-board.back .hc-body { opacity: 0.3; animation: hc-pop 0.3s var(--snap) backwards; animation-delay: calc(var(--d) * 0.5); }
+.hc-board.back .hc-body.counted { opacity: 1; animation: hc-tick 0.3s var(--snap); }
+@keyframes hc-pop { from { transform: scale(0) rotate(-40deg); } 60% { transform: scale(1.25) rotate(6deg); } }
+@keyframes hc-poof { 35% { transform: scale(1.2); opacity: 1; } to { transform: scale(0) rotate(90deg); opacity: 0; } }
+@keyframes hc-tick { 40% { transform: scale(1.5) rotate(-8deg); } 70% { transform: scale(0.9); } }
+
+/* Before the start. */
+.hc-ready { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.3em; pointer-events: none; }
+.hc-ready b { font-family: var(--display); font-weight: 400; font-size: 2.8em; line-height: 1; color: var(--sun); text-shadow: 0.05em 0.05em 0 var(--hot), 0.1em 0.1em 0 var(--ink); animation: blink 0.9s steps(2) infinite; }
+.hc-ready span { color: var(--soft); font-size: 1.2em; }
+
+/* The flash: a fuse burns down while the shapes are up. */
+.hc-fuse { display: flex; align-items: center; gap: 0.5em; width: calc(100% - 1.2em); padding: 0.3em 0 0; }
+.hc-fuse span { font-family: var(--display); font-size: 1.4em; line-height: 1; color: var(--sun); }
+.hc-fuse i { flex: 1; height: 0.6em; border-radius: 99em; background: var(--hot); box-shadow: 0 0 0 0.15em var(--ink); transform-origin: left; }
+.hc-fuse.hc-burn i { animation: hc-burn var(--ms) linear forwards; }
+@keyframes hc-burn { from { transform: scaleX(1); background: var(--mint); } 60% { background: var(--sun); } to { transform: scaleX(0); background: var(--hot); } }
+
+/* The guess. */
+.hc-entry { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0.3em; padding: 0.4em 0.8em 1em; }
+.hc-entry.hc-slide { animation: hc-slide 0.42s var(--snap); }
+@keyframes hc-slide { from { transform: translateY(70%); opacity: 0; } 60% { opacity: 1; } }
+.hc-ask { font-family: var(--display); font-size: 1.8em; line-height: 1; color: var(--lilac); }
+.hc-readout {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 1em;
+  max-height: 2.2em;
+  font-family: var(--display);
+  font-size: 6.4em;
+  line-height: 1;
+  color: var(--sun);
+  -webkit-text-stroke: 0.035em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 0.06em 0 var(--hot), 0 0.1em 0 var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.hc-readout.empty { color: var(--panel-2); text-shadow: 0 0.06em 0 var(--ink); }
+.hc-hint { color: var(--soft); font-size: 0.9em; }
+
+/* The reveal. */
+.hc-tally {
+  font-family: var(--display);
+  font-size: 4.4em;
+  line-height: 1.05;
+  color: var(--sun);
+  -webkit-text-stroke: 0.035em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 0.06em 0 var(--hot), 0 0.1em 0 var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.hc-tally:empty, .hc-verdict:empty { display: none; }
+.hc-verdict { margin: 0.1em 0.6em 0; padding: 0.2em 0.8em 0.25em; border-radius: 0.6em; background: var(--ink); font-size: 1.35em; font-weight: 800; }
+.hc-verdict.good { color: var(--mint); box-shadow: 0 0 0 0.15em var(--mint); }
+.hc-verdict.bad { color: var(--bad); box-shadow: 0 0 0 0.15em var(--bad); }
+.hc-verdict.exact { color: var(--ink); background: var(--sun); box-shadow: 0 0 0 0.15em var(--ink), 0 0.2em 0 var(--hot); }

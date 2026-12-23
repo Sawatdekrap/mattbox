@@ -1,0 +1,116 @@
+/* Dart Wheel: a painted wooden wheel under a spotlight, chunky darts, metal pins and splinters. */
+.dw { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; }
+.dw-scene { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
+.dw-scene * { vector-effect: non-scaling-stroke; }
+
+/* The spotlight behind the wheel and the line darts fly along */
+.dw-glow { fill: rgba(255, 248, 236, 0.07); }
+.dw.hard .dw-glow { fill: rgba(255, 61, 127, 0.1); }
+.dw-guide { fill: none; stroke: rgba(255, 248, 236, 0.22); stroke-width: 2.5px; stroke-dasharray: 3 7; stroke-linecap: round; }
+.dw.live .dw-guide { animation: dw-march 0.5s linear infinite; }
+.dw.stunned .dw-guide { stroke: rgba(255, 77, 94, 0.4); }
+
+/* The wheel. Its parts spin and scale round its middle. */
+.dw-knock, .dw-wheel, .dw-fling, .dw-dart, .dw-loaded { transform-origin: 0 0; }
+.dw-knock.hit { animation: dw-knock 0.16s ease-out; }
+.dw-wheel.arrive { animation: dw-arrive 0.36s var(--snap) backwards; }
+.dw-wheel.turn { animation: dw-turn 0.25s ease-out; }
+.dw-shadow { fill: rgba(21, 18, 43, 0.5); }
+.dw-rim { fill: #5a3418; stroke: var(--ink); stroke-width: 3.5px; }
+.dw-stud { fill: var(--sun); opacity: 0.85; }
+.dw-wa, .dw-wb { stroke: var(--ink); stroke-width: 1.6px; stroke-linejoin: round; }
+.dw-wa { fill: var(--a); }
+.dw-wb { fill: var(--b); }
+.dw-ring { fill: var(--paper); stroke: var(--ink); stroke-width: 2.5px; }
+.dw-bull { fill: var(--c); stroke: var(--ink); stroke-width: 2.5px; }
+.dw-eye { fill: var(--ink); }
+.dw-gleam { fill: none; stroke: rgba(255, 255, 255, 0.55); stroke-width: 3px; stroke-linecap: round; }
+.dw-pin { fill: #c9c6e0; stroke: var(--ink); stroke-width: 2.5px; }
+.dw-pin-hi { fill: var(--paper); }
+
+/* A dart: steel tip, bright barrel, pale shaft and sky-blue flights */
+.dw-needle { fill: #c9c6e0; stroke: var(--ink); stroke-width: 1.5px; stroke-linejoin: round; }
+.dw-barrel { fill: var(--hot); stroke: var(--ink); stroke-width: 2px; }
+.dw-grip { fill: none; stroke: rgba(21, 18, 43, 0.5); stroke-width: 1.5px; }
+.dw-shaft { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5px; }
+.dw-flight { fill: var(--sky); stroke: var(--ink); stroke-width: 2px; stroke-linejoin: round; }
+.dw-dart.thwack { animation: dw-thwack 0.32s ease-out; }
+
+/* The dart in hand: it bobs while ready, ducks away in flight and greys out when stunned */
+.dw-loaded { transition: opacity 0.1s, filter 0.2s; }
+.dw.live .dw-loaded { animation: dw-ready 0.8s ease-in-out infinite alternate; }
+.dw-loaded.reload { animation: dw-reload 0.18s var(--out); }
+.dw-loaded.gone { opacity: 0; }
+.dw.stunned .dw-loaded { filter: grayscale(1) brightness(0.55); animation: dw-dizzy 0.3s linear infinite; }
+.dw-flying { filter: drop-shadow(0 2px 0 rgba(21, 18, 43, 0.6)); }
+
+/* Bits flying off: a bounced dart, the darts of a burst wheel and its splinters */
+.dw-fling { animation: dw-fling 0.9s cubic-bezier(0.2, 0.6, 0.4, 1) forwards; }
+.dw-fling.shard { animation-duration: 0.75s; }
+
+/* Words over the scene */
+.dw-hud { position: absolute; top: 0.1em; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.dw-count {
+  display: block;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 4.4em;
+  line-height: 1;
+  color: var(--sun);
+  -webkit-text-stroke: 0.04em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 0.06em 0 var(--hot), 0 0.11em 0 var(--ink);
+  font-variant-numeric: tabular-nums;
+  transition: color 0.2s;
+}
+.dw-count.safe { color: var(--mint); }
+.dw-sub { display: flex; align-items: center; gap: 0.4em; margin-top: 0.15em; font-weight: 800; }
+.dw-sub > span { padding: 0.05em 0.6em; border-radius: 99em; background: rgba(21, 18, 43, 0.65); color: var(--paper); }
+.dw-sub > .dw-need.safe { background: var(--mint); color: var(--ink); }
+.dw-sub > .dw-wild { background: var(--hot); color: var(--ink); animation: blink 0.8s steps(2) infinite; }
+.dw-sub > [hidden] { display: none; }
+
+/* The darts the wheel still needs, stacked bottom left */
+.dw-ammo { position: absolute; left: 0.6em; bottom: 0.6em; display: flex; flex-direction: column-reverse; gap: 0.15em; pointer-events: none; }
+.dw-shot { display: block; width: 1.1em; height: 2.4em; overflow: visible; animation: pop-in 0.28s var(--snap) backwards; animation-delay: var(--d); }
+.dw-shot * { vector-effect: non-scaling-stroke; }
+.dw-shot.used { animation: dw-spent 0.25s ease-out forwards; }
+
+.dw-stun { position: absolute; left: 0; right: 0; bottom: 30%; width: max-content; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 0.2em; pointer-events: none; }
+.dw-stun[hidden] { display: none; }
+.dw-stun b {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 3.2em;
+  line-height: 1;
+  color: var(--bad);
+  -webkit-text-stroke: 0.05em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 0.08em 0 var(--ink);
+}
+.dw-stun i { display: block; width: 8em; height: 0.6em; border-radius: 99em; background: var(--bad); box-shadow: 0 0 0 0.15em var(--ink); transform: scaleX(var(--left, 1)); transform-origin: left; }
+.dw-ready { position: absolute; inset: 0 0 30%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0.3em; pointer-events: none; }
+.dw-ready[hidden] { display: none; }
+.dw-ready b { font-family: var(--display); font-weight: 400; font-size: 2.8em; line-height: 1; color: var(--sun); text-shadow: 0.05em 0.05em 0 var(--hot), 0.1em 0.1em 0 var(--ink); animation: blink 0.9s steps(2) infinite; }
+.dw-ready span { padding: 0.1em 0.8em; border-radius: 99em; background: rgba(21, 18, 43, 0.65); color: var(--paper); font-weight: 800; font-size: 1.2em; }
+.dw-verdict { position: absolute; left: 0; right: 0; top: 42%; width: max-content; max-width: 92%; margin: 0 auto; padding: 0.15em 0.8em 0.2em; border-radius: 0.6em; background: var(--ink); font-family: var(--display); font-weight: 400; font-size: 2.2em; line-height: 1.1; text-align: center; pointer-events: none; }
+.dw-verdict:empty { display: none; }
+.dw-verdict.good { color: var(--mint); box-shadow: 0 0 0 0.1em var(--mint); }
+.dw-verdict.bad { color: var(--bad); box-shadow: 0 0 0 0.1em var(--bad); }
+.dw.lost .dw-wheel { animation: dw-sulk 1.2s var(--out) forwards; }
+
+@keyframes dw-march { to { stroke-dashoffset: -10; } }
+@keyframes dw-knock { 35% { transform: translateY(-2.2px) scale(1.03, 0.97); } }
+@keyframes dw-arrive { from { transform: translateY(-60px) scale(0.2) rotate(-90deg); opacity: 0; } 60% { transform: scale(1.12, 0.9); opacity: 1; } 80% { transform: scale(0.97, 1.03); } }
+@keyframes dw-turn { 40% { transform: scale(1.05) rotate(var(--kick, 3deg)); } }
+@keyframes dw-thwack { 20% { transform: rotate(9deg); } 45% { transform: rotate(-6deg); } 70% { transform: rotate(3deg); } }
+@keyframes dw-ready { from { transform: translateY(0); } to { transform: translateY(-1.5px); } }
+@keyframes dw-reload { from { transform: translateY(12px); opacity: 0; } }
+@keyframes dw-dizzy { 25% { transform: rotate(-7deg); } 75% { transform: rotate(7deg); } }
+@keyframes dw-fling {
+  from { transform: none; opacity: 1; }
+  30% { transform: translate(calc(var(--dx) * 0.5), calc(var(--dy) * 0.5 - 6px)) rotate(calc(var(--spin) * 0.35)); opacity: 1; }
+  to { transform: translate(var(--dx), calc(var(--dy) + 90px)) rotate(var(--spin)); opacity: 0; }
+}
+@keyframes dw-spent { 40% { transform: scale(1.4) rotate(-12deg); } to { transform: scale(0.8); opacity: 0.18; filter: grayscale(1); } }
+@keyframes dw-sulk { to { transform: translateY(4px) scale(0.94); filter: grayscale(0.7) brightness(0.7); } }

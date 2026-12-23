@@ -1,0 +1,91 @@
+/* Trace It: a dotted square, a glowing shape to remember, and a neon marker to draw it back. */
+
+.tr { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; touch-action: none; user-select: none; -webkit-user-select: none; }
+.tr-top { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15em; width: 100%; height: 9.4em; padding: 0.3em 0.6em 0; text-align: center; pointer-events: none; }
+.tr-cue {
+  font-family: var(--display);
+  font-size: 2.8em;
+  line-height: 1.05;
+  color: var(--sun);
+  -webkit-text-stroke: 0.035em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 0.06em 0 var(--hot), 0 0.1em 0 var(--ink);
+}
+.tr-cue[hidden], .tr-score[hidden] { display: none; }
+.tr.wait .tr-cue { color: var(--paper); text-shadow: 0 0.08em 0 var(--ink); animation: blink 0.9s steps(2) infinite; }
+.tr.draw .tr-cue { color: var(--sky); }
+.tr-sub { color: var(--soft); font-size: 1.2em; font-weight: 800; }
+.tr-sub:empty { display: none; }
+
+/* The score, huge, and what it means. */
+.tr-score { font-family: var(--display); line-height: 1; white-space: nowrap; color: var(--sun); -webkit-text-stroke: 0.035em var(--ink); paint-order: stroke fill; text-shadow: 0 0.06em 0 var(--hot), 0 0.1em 0 var(--ink); }
+.tr-score b { font-weight: 400; font-size: 4.6em; font-variant-numeric: tabular-nums; }
+.tr-score span { font-size: 2em; color: var(--paper); }
+.tr.good .tr-score { color: var(--mint); }
+.tr.bad .tr-score { color: var(--bad); text-shadow: 0 0.06em 0 var(--paper), 0 0.1em 0 var(--ink); }
+.tr-verdict { padding: 0.15em 0.8em 0.2em; border-radius: 0.6em; background: var(--ink); font-size: 1.3em; font-weight: 800; }
+.tr-verdict:empty { display: none; }
+.tr-verdict.good { color: var(--mint); box-shadow: 0 0 0 0.15em var(--mint); }
+.tr-verdict.bad { color: var(--bad); box-shadow: 0 0 0 0.15em var(--bad); }
+.tr-verdict.perfect { color: var(--ink); background: var(--sun); box-shadow: 0 0 0 0.15em var(--ink), 0 0.2em 0 var(--hot); font-family: var(--display); font-weight: 400; font-size: 1.8em; }
+
+/*
+ * The board: it fills what's left, and the square sits in the middle. Touches anywhere on it draw.
+ * It's placed absolutely, so its size never depends on the flex item's height resolving: phone
+ * browsers that don't resolve it give an SVG its small default height instead.
+ */
+.tr-boardwrap { position: relative; flex: 1; min-height: 0; width: 100%; }
+.tr-board { position: absolute; left: 0.3em; top: 0.2em; width: calc(100% - 0.6em); height: calc(100% - 0.6em); display: block; overflow: visible; cursor: crosshair; }
+.tr-bg { fill: var(--panel); stroke: var(--ink); stroke-width: 4px; vector-effect: non-scaling-stroke; transition: stroke 0.2s, filter 0.2s; }
+.tr-grid { pointer-events: none; }
+.tr-dot { fill: var(--panel-2); }
+.tr.draw .tr-bg { stroke: var(--sky); }
+.tr.good .tr-bg { stroke: var(--mint); }
+.tr.bad .tr-bg { stroke: var(--bad); }
+
+/* The shape: a fat yellow outline with marching ants, drawn on with a flourish. */
+.tr-shape-g { opacity: 0; pointer-events: none; transform-box: fill-box; transform-origin: center; }
+.tr-shape-glow, .tr-shape-under, .tr-shape, .tr-ants { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.tr-shape-glow { stroke: var(--sun); stroke-width: 8; opacity: 0.18; }
+.tr-shape-under { stroke: var(--ink); stroke-width: 5; }
+.tr-shape { stroke: var(--sun); stroke-width: 2.8; }
+.tr-ants { stroke: var(--paper); stroke-width: 0.9; stroke-dasharray: 1.2 1.6; animation: tr-march 0.7s linear infinite; }
+.tr.show .tr-shape-g { opacity: 1; animation: tr-shape-in 0.45s var(--snap); }
+.tr.show .tr-shape-under, .tr.show .tr-shape { stroke-dasharray: 100; animation: tr-draw-on 0.55s var(--out) backwards; }
+.tr.show .tr-shape-glow { animation: tr-glow 0.9s ease-in-out infinite alternate; }
+/* The moment a finger lands, it's gone. */
+.tr.draw .tr-shape-g { opacity: 0; transform: scale(1.1); transition: opacity 0.2s ease-in, transform 0.2s ease-in; }
+/* And on the reveal it fades back in over the drawing, thinner, so the drawing shows through. */
+.tr.reveal .tr-shape-g { opacity: 1; transition: opacity 0.5s ease-out; }
+.tr.reveal .tr-shape-glow, .tr.reveal .tr-ants { display: none; }
+.tr.reveal .tr-shape-under { stroke-width: 2.6; opacity: 0.8; }
+.tr.reveal .tr-shape { stroke-width: 1.3; stroke-dasharray: 1.4 1; }
+
+/* The marker: a chunky neon stroke with an ink edge and a bright core. */
+.tr-ink path { fill: none; stroke-linecap: round; stroke-linejoin: round; transition: stroke 0.3s; }
+.tr-glow { stroke: var(--sky); stroke-width: 9; opacity: 0.25; }
+.tr-edge { stroke: var(--ink); stroke-width: 5; }
+.tr-core { stroke: var(--sky); stroke-width: 3.2; }
+.tr-shine { stroke: var(--paper); stroke-width: 1; opacity: 0.8; }
+.tr.good .tr-glow, .tr.good .tr-core { stroke: var(--mint); }
+.tr.bad .tr-glow, .tr.bad .tr-core { stroke: var(--bad); }
+.tr.reveal .tr-shine { opacity: 0.35; }
+
+.tr-tip { display: none; pointer-events: none; }
+.tr.draw .tr-tip { display: inline; }
+.tr-tip-dot { fill: var(--paper); stroke: var(--ink); stroke-width: 0.8; }
+.tr-tip-ring { fill: none; stroke: var(--sky); stroke-width: 0.8; transform-box: fill-box; transform-origin: center; animation: tr-ring 0.5s ease-out infinite; }
+.tr-spark { fill: var(--sky); transform-box: fill-box; transform-origin: center; animation: tr-spark 0.42s var(--out) forwards; pointer-events: none; }
+.tr-spark.alt { fill: var(--paper); }
+
+/* How far off: whiskers from the shape to the drawing, drawn in one by one. */
+.tr-whisker { stroke: var(--hot); stroke-width: 0.8; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: tr-whisker 0.25s var(--out) var(--d) forwards; }
+.tr.good .tr-whisker { stroke: var(--paper); opacity: 0.7; }
+
+@keyframes tr-march { to { stroke-dashoffset: -2.8; } }
+@keyframes tr-draw-on { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@keyframes tr-shape-in { from { transform: scale(0.6) rotate(-8deg); opacity: 0; } }
+@keyframes tr-glow { from { opacity: 0.1; } to { opacity: 0.35; } }
+@keyframes tr-ring { from { transform: scale(0.6); opacity: 1; } to { transform: scale(2); opacity: 0; } }
+@keyframes tr-spark { from { transform: translate(0, 0) scale(1.4); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; } }
+@keyframes tr-whisker { to { stroke-dashoffset: 0; } }

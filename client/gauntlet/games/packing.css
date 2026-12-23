@@ -1,0 +1,158 @@
+/* Pack It: a cardboard crate up top, a tray of bright boxes below, and a lid that slams shut. */
+
+.pk { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+
+/* The scoreboard: crates packed, how full this one is, and the goal. */
+.pk-hud { position: absolute; left: 0; right: 0; top: 0; z-index: 10; display: flex; align-items: center; gap: 0.6em; padding: 0.35em 0.7em; pointer-events: none; }
+.pk-crates { display: flex; align-items: center; gap: 0.15em; flex: none; }
+.pk-icon { width: 2.1em; height: 1.8em; overflow: visible; }
+.pk-i-top { fill: #f0b878; stroke: var(--ink); stroke-width: 2.4; stroke-linejoin: round; }
+.pk-i-side { fill: #b9773e; stroke: var(--ink); stroke-width: 2.4; stroke-linejoin: round; }
+.pk-i-front { fill: #d9944f; stroke: var(--ink); stroke-width: 2.4; stroke-linejoin: round; }
+.pk-i-tape { fill: none; stroke: var(--paper); stroke-width: 3; stroke-linecap: round; opacity: 0.8; }
+.pk-crates b {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 2.5em;
+  line-height: 1;
+  color: var(--sun);
+  -webkit-text-stroke: 0.04em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 0.06em 0 var(--hot), 0 0.1em 0 var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.pk-crates span { align-self: flex-end; margin-bottom: 0.35em; color: var(--soft); font-weight: 800; font-size: 0.85em; }
+.pk-meter { position: relative; flex: 1; height: 1.9em; border-radius: 99em; background: var(--panel); box-shadow: inset 0 0 0 3px var(--ink), 0 0.15em 0 var(--ink); overflow: hidden; }
+.pk-meter i { position: absolute; inset: 0; transform: scaleX(0); transform-origin: left; background: linear-gradient(var(--mint), #1fb884); box-shadow: inset 0 -0.25em 0 rgba(21, 18, 43, 0.2); transition: transform 0.35s var(--snap); }
+.pk-meter b { position: relative; display: grid; place-items: center; height: 100%; font-family: var(--display); font-weight: 400; font-size: 1.25em; color: var(--paper); -webkit-text-stroke: 0.06em var(--ink); paint-order: stroke fill; font-variant-numeric: tabular-nums; }
+.pk-goal { flex: none; padding: 0.2em 0.7em; border-radius: 99em; background: var(--ink); color: var(--soft); font-weight: 800; font-size: 0.9em; box-shadow: 0 0 0 2px var(--panel-2); }
+.pk-goal.safe { color: var(--ink); background: var(--mint); box-shadow: 0 0 0 2px var(--ink), 0 0.15em 0 var(--ink); }
+
+/* The crate: a grid on a cardboard floor, inside a chunky rim. */
+.pk-crate {
+  position: absolute;
+  z-index: 1;
+  border-radius: 3px;
+  background-color: #8c5a32;
+  background-image:
+    linear-gradient(to right, rgba(21, 18, 43, 0.28) 2px, transparent 2px),
+    linear-gradient(to bottom, rgba(21, 18, 43, 0.28) 2px, transparent 2px);
+  background-size: var(--cell) var(--cell);
+  background-position: -1px -1px;
+  box-shadow:
+    inset 0 8px 0 rgba(21, 18, 43, 0.3),
+    0 0 0 4px var(--ink),
+    0 0 0 13px #e0a466,
+    0 0 0 16px var(--ink),
+    0 10px 0 16px var(--ink);
+}
+.pk-crate.pk-arrive { animation: pk-arrive 0.38s var(--snap) both; }
+.pk-crate.pk-ship { animation: pk-ship 0.5s cubic-bezier(0.55, -0.35, 0.8, 0.4) forwards; }
+.pk-tag {
+  position: absolute;
+  left: -12px;
+  top: -32px;
+  z-index: 6;
+  padding: 0.05em 0.6em;
+  border-radius: 0.4em;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 0.8em;
+  transform: rotate(-4deg);
+  box-shadow: 0 0 0 2px var(--ink), 0.15em 0.15em 0 var(--ink);
+}
+
+/* The lid: two flaps fold over, tape slaps down the middle, and a stamp lands on top. */
+.pk-flap { position: absolute; top: -13px; bottom: -13px; z-index: 5; width: calc(50% + 13px); visibility: hidden; background: #e0a466 repeating-linear-gradient(90deg, transparent 0 9px, rgba(140, 90, 50, 0.2) 9px 11px); box-shadow: inset 0 0 0 3px var(--ink), inset 0 -0.4em 0 rgba(21, 18, 43, 0.15); }
+.pk-flap.l { left: -13px; transform-origin: left center; border-radius: 4px 0 0 4px; }
+.pk-flap.r { right: -13px; transform-origin: right center; border-radius: 0 4px 4px 0; }
+.pk-tape { position: absolute; left: calc(50% - 0.75em); top: -18px; bottom: -18px; z-index: 6; width: 1.5em; visibility: hidden; transform-origin: top; background: rgba(255, 248, 236, 0.85); box-shadow: inset 0 0 0 2px rgba(21, 18, 43, 0.35); }
+.pk-stamp { position: absolute; inset: 0; z-index: 7; display: grid; place-items: center; visibility: hidden; pointer-events: none; }
+.pk-stamp span {
+  padding: 0.05em 0.35em 0.1em;
+  border: 0.12em solid var(--hot);
+  border-radius: 0.25em;
+  background: rgba(255, 248, 236, 0.92);
+  color: var(--hot);
+  font-family: var(--display);
+  font-size: min(3.4em, calc(var(--cell) * 1.1));
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0.08em 0.08em 0 var(--ink);
+}
+.pk-crate.pk-closing .pk-flap { visibility: visible; animation: pk-flap 0.24s var(--snap) both; }
+.pk-crate.pk-closing .pk-flap.r { animation-delay: 0.05s; }
+.pk-crate.pk-closing .pk-tape { visibility: visible; animation: pk-tape 0.16s ease-out 0.16s both; }
+.pk-crate.pk-closing .pk-stamp { visibility: visible; }
+.pk-crate.pk-closing .pk-stamp span { animation: stamp 0.36s var(--snap) 0.2s both; }
+
+/* The tray of boxes still to pack, each with a faint pad to spring back to. */
+.pk-tray { position: absolute; z-index: 0; border-radius: 1em; background: var(--panel); box-shadow: inset 0 0 0 3px var(--panel-2), inset 0 0.5em 0 rgba(21, 18, 43, 0.25); }
+.pk-slot { position: absolute; border-radius: 0.6em; border: 2px dashed var(--faint); }
+
+/* Boxes: flat colour, chunky ink outline, a grid to count cells by and a strip of tape. */
+.pk-piece { position: absolute; left: 0; top: 0; z-index: 3; transform-origin: center; transition: transform 0.34s var(--snap); will-change: transform; }
+.pk-piece.placed { z-index: 2; transition: transform 0.09s ease-out; }
+.pk-piece.lifted { z-index: 20; transition: none; }
+.pk-piece.pk-still, .pk-still .pk-piece { transition: none; }
+.pk-box {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  background-color: var(--c);
+  background-image:
+    linear-gradient(to right, rgba(21, 18, 43, 0.2) 2px, transparent 2px),
+    linear-gradient(to bottom, rgba(21, 18, 43, 0.2) 2px, transparent 2px);
+  background-size: var(--cell) var(--cell);
+  background-position: -1px -1px;
+  box-shadow: inset 0 0 0 3px var(--ink), inset 0 -6px 0 rgba(21, 18, 43, 0.22), inset 0 5px 0 rgba(255, 255, 255, 0.28);
+  transition: transform 0.08s ease-out, box-shadow 0.12s;
+}
+.pk-box::after { content: ''; position: absolute; left: 3px; right: 3px; top: calc(50% - var(--cell) * 0.13); height: calc(var(--cell) * 0.26); background: rgba(255, 248, 236, 0.42); box-shadow: 0 1px 0 rgba(21, 18, 43, 0.25), 0 -1px 0 rgba(21, 18, 43, 0.25); }
+.pk-box.tall::after { left: calc(50% - var(--cell) * 0.13); right: auto; top: 3px; bottom: 3px; width: calc(var(--cell) * 0.26); height: auto; box-shadow: 1px 0 0 rgba(21, 18, 43, 0.25), -1px 0 0 rgba(21, 18, 43, 0.25); }
+.pk-piece.pressed .pk-box { transform: scale(0.93); }
+.pk-piece.lifted .pk-box {
+  opacity: 0.92;
+  transform-origin: var(--ox) var(--oy);
+  animation: pk-lift 0.16s var(--out);
+  box-shadow: inset 0 0 0 3px var(--ink), inset 0 -6px 0 rgba(21, 18, 43, 0.22), inset 0 5px 0 rgba(255, 255, 255, 0.28), 0 16px 0 rgba(21, 18, 43, 0.45);
+}
+.pk-piece.placed .pk-box { box-shadow: inset 0 0 0 3px var(--ink), inset 0 -4px 0 rgba(21, 18, 43, 0.3), inset 0 4px 0 rgba(255, 255, 255, 0.22); }
+.pk-box.pk-pop { animation: pk-pop 0.34s var(--snap) backwards; animation-delay: calc(var(--d) + 0.12s); }
+.pk-box.pk-thunk { animation: pk-thunk 0.32s var(--snap); }
+.pk-box.pk-turn { animation: pk-turn 0.26s var(--snap); }
+.pk-box.pk-nope { animation: pk-nope 0.3s linear; }
+.pk-box.pk-boing { animation: pk-boing 0.42s var(--snap); }
+.pk.over .pk-piece:not(.placed) .pk-box { filter: saturate(0.4) brightness(0.75); }
+
+/* Where a dragged box would land: green when it fits, red when it doesn't. */
+.pk-ghost { position: absolute; z-index: 4; display: none; border-radius: 6px; pointer-events: none; }
+.pk-ghost.ok { display: block; background: rgba(46, 230, 166, 0.35); box-shadow: inset 0 0 0 4px var(--mint), 0 0 1em rgba(46, 230, 166, 0.6); animation: pk-glow 0.5s ease-in-out infinite alternate; }
+.pk-ghost.bad { display: block; background: rgba(255, 77, 94, 0.35); box-shadow: inset 0 0 0 4px var(--bad); animation: pk-buzz 0.12s linear infinite alternate; }
+
+/* Words. */
+.pk-hint { position: absolute; left: 0; right: 0; bottom: 0.4em; z-index: 9; text-align: center; color: var(--soft); font-weight: 800; pointer-events: none; animation: pk-nudge 1.2s ease-in-out infinite alternate; }
+.pk-hint[hidden], .pk-ready[hidden], .pk-verdict[hidden] { display: none; }
+.pk-ready { position: absolute; left: 0; right: 0; bottom: 22%; z-index: 9; text-align: center; font-family: var(--display); font-size: 2.6em; line-height: 1; color: var(--sun); text-shadow: 0.05em 0.05em 0 var(--hot), 0.1em 0.1em 0 var(--ink); pointer-events: none; animation: blink 0.9s steps(2) infinite; }
+.pk-verdict { position: absolute; left: 50%; bottom: 18%; z-index: 30; display: flex; flex-direction: column; align-items: center; margin-left: -8em; width: 16em; padding: 0.4em 0.8em 0.5em; border-radius: 0.8em; background: var(--ink); pointer-events: none; }
+.pk-verdict span { color: var(--soft); font-weight: 800; }
+.pk-verdict b { font-family: var(--display); font-weight: 400; font-size: 2.6em; line-height: 1.05; }
+.pk-verdict.good { box-shadow: 0 0 0 0.18em var(--mint), 0 0.3em 0 var(--ink); }
+.pk-verdict.good b { color: var(--mint); }
+.pk-verdict.bad { box-shadow: 0 0 0 0.18em var(--bad), 0 0.3em 0 var(--ink); }
+.pk-verdict.bad b { color: var(--bad); }
+
+@keyframes pk-arrive { from { transform: translateX(-120vw) rotate(-10deg); } 70% { transform: translateX(0.5em) rotate(1.5deg); } }
+@keyframes pk-ship { 0% { transform: none; } 25% { transform: translate(-0.6em, -0.3em) rotate(-4deg) scale(1.04); } to { transform: translateX(130vw) translateY(-1em) rotate(14deg); } }
+@keyframes pk-flap { from { transform: scaleX(-0.8); } to { transform: scaleX(1); } }
+@keyframes pk-tape { from { transform: scaleY(0); } }
+@keyframes pk-pop { from { transform: scale(0) rotate(-25deg); } 60% { transform: scale(1.2) rotate(4deg); } }
+@keyframes pk-lift { from { transform: scale(var(--from)); } }
+@keyframes pk-thunk { 0% { transform: scale(1.14, 0.84); } 40% { transform: scale(0.94, 1.08); } 70% { transform: scale(1.03, 0.98); } }
+@keyframes pk-turn { from { transform: rotate(-90deg); } }
+@keyframes pk-nope { 20% { transform: translateX(-7px) rotate(-4deg); } 50% { transform: translateX(6px) rotate(3deg); } 80% { transform: translateX(-3px); } }
+@keyframes pk-boing { 0% { transform: scale(1.25, 0.8); } 45% { transform: scale(0.88, 1.14); } 75% { transform: scale(1.05, 0.96); } }
+@keyframes pk-glow { to { background: rgba(46, 230, 166, 0.55); } }
+@keyframes pk-buzz { from { transform: translateX(-2px); } to { transform: translateX(2px); } }
+@keyframes pk-nudge { from { transform: translateY(0); } to { transform: translateY(-0.2em); } }

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#15122b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Gauntlet</title>
+  <link rel="icon" href="data:,">
+  <!-- Hidden until the styles and fonts are in (see common.ts), so it never flashes unstyled. -->
+  <style>html { background: #15122b; } body { opacity: 0; } html.ready body { opacity: 1; transition: opacity 0.15s; }</style>
+</head>
+<body class="phone">
+  <div id="conn" class="conn" hidden>Reconnecting…</div>
+
+  <section id="s-join" class="screen">
+    <h1 class="logo">Gauntlet</h1>
+    <p class="lede">Ten-second minigames. Three lives. Last one standing wins.</p>
+    <form id="joinForm" class="join-form" autocomplete="off">
+      <div id="codeField" hidden>
+        <label for="code">Game code</label>
+        <input id="code" maxlength="4" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="ABCD">
+      </div>
+      <label for="name">Your name</label>
+      <input id="name" maxlength="16" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Type a name" required>
+      <p id="joinNote" class="note" hidden></p>
+      <button class="btn big" type="submit">Join</button>
+    </form>
+    <a class="link" href="../">Back to the lobby</a>
+  </section>
+
+  <section id="s-lobby" class="screen">
+    <div id="lobbyAvatar"></div>
+    <h2 id="lobbyName" class="me-name"></h2>
+    <button id="editMe" class="link" type="button">Change name</button>
+    <p class="status">You're in! Game <b id="lobbyCode"></b> · <span id="lobbyCount"></span></p>
+    <ul class="rules">
+      <li>You have <b>3 lives</b>. Out? Come first in a round to get one back.</li>
+      <li>Each round is a quick minigame on this phone.</li>
+      <li>Miss the bar, lose a life. The bar rises every round.</li>
+    </ul>
+    <div id="vipBox" class="vip" hidden>
+      <p>You joined first, so you can start the match.</p>
+      <button class="btn big vip-start" type="button">Start match</button>
+    </div>
+  </section>
+
+  <section id="s-tutorial" class="screen"></section>
+
+  <section id="s-intro" class="screen">
+    <p id="introRound" class="eyebrow"></p>
+    <div id="introIcon" class="intro-icon"></div>
+    <h2 id="introTitle" class="intro-title"></h2>
+    <p id="introText" class="intro-text"></p>
+    <p id="introBar" class="chip"></p>
+    <div id="introCount" class="intro-count"></div>
+  </section>
+
+  <section id="s-play" class="screen">
+    <header class="play-hud">
+      <span id="playTitle" class="play-title"></span>
+      <span id="playHearts"></span>
+    </header>
+    <div class="timebar"><i id="timeFill"></i></div>
+    <div id="stage" class="stage"></div>
+    <div id="playDone" class="play-done" hidden>
+      <p>Locked in</p>
+      <b id="playDoneScore"></b>
+      <p class="fine">Waiting for everyone else…</p>
+    </div>
+  </section>
+
+  <section id="s-results" class="screen">
+    <div id="resVerdict" class="res-verdict"></div>
+    <p id="resScore" class="res-score"></p>
+    <p id="resBar" class="chip"></p>
+    <div id="resHearts" class="res-hearts"></div>
+    <p id="resRank" class="status"></p>
+    <p id="resNote" class="fine"></p>
+  </section>
+
+  <section id="s-watch" class="screen">
+    <div id="watchHearts" class="res-hearts"></div>
+    <p id="watchText" class="watch-text"></p>
+  </section>
+
+  <section id="s-winner" class="screen">
+    <div id="winAvatar"></div>
+    <h2 id="winTitle" class="win-title"></h2>
+    <div id="winVip" class="vip" hidden>
+      <button class="btn big vip-start" type="button">Play again</button>
+      <button id="vipLobby" class="btn ghost" type="button">Back to the lobby</button>
+    </div>
+  </section>
+
+  <script type="module" src="./play.ts"></script>
+</body>
+</html>

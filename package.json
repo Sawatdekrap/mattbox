@@ -1,0 +1,42 @@
+{
+  "name": "party-games",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Wobble and Gauntlet: party games for one big screen and everyone's phones",
+  "license": "UNLICENSED",
+  "main": "out/index.js",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "start": "node --enable-source-maps out/index.js",
+    "dev": "node --watch --enable-source-maps -r ts-node/register/transpile-only src/index.ts",
+    "dev:client": "vite",
+    "build": "tsc && node -e \"require('node:fs').copyFileSync('src/game/wobble/words.dawg', 'out/game/wobble/words.dawg')\" && vite build",
+    "build:dictionary": "node -r ts-node/register/transpile-only scripts/buildWobbleDictionary.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p client",
+    "format": "prettier --write \"src/**/*.ts\" \"scripts/**/*.ts\" \"client/**/*.ts\""
+  },
+  "dependencies": {
+    "bunyan": "^1.8.15",
+    "express": "^5.1.0",
+    "ws": "^8.22.2"
+  },
+  "devDependencies": {
+    "@fontsource/bagel-fat-one": "^5.3.0",
+    "@fontsource/baloo-2": "^5.3.0",
+    "@types/bunyan": "^1.8.11",
+    "@types/express": "^5.0.3",
+    "@types/node": "^26.6.11",
+    "@types/qrcode": "^1.5.6",
+    "@types/ws": "^8.18.2",
+    "an-array-of-english-words": "^2.0.0",
+    "prettier": "^3.6.2",
+    "qrcode": "^1.5.4",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.2",
+    "vite": "^8.3.6",
+    "vitest": "^4.1.12"
+  }
+}

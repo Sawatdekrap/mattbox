@@ -1,0 +1,170 @@
+/* Birdwatching: a camera's viewfinder on a big leafy tree, a ribbed focus ring and a fat red shutter. */
+.bw { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+
+/* The viewfinder, and the scene in it at the plan's shape: --u is pixels per scene unit */
+.bw-view { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #0d0b1c; cursor: grab; }
+.bw-view.bw-nope .bw-scene { animation: bw-nope 0.3s ease-out; }
+.bw-scene { position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 100); height: calc(var(--u) * 130); transform: translate(-50%, -50%); overflow: hidden; border-radius: 0.7em; background: #5cc8ff; box-shadow: 0 0 0 0.2em var(--ink); transition: filter 0.6s; }
+.bw.lost .bw-scene { filter: grayscale(0.7) brightness(0.75); }
+
+/* The depth layers. Each pans on its own, and its art and birds blur by --blur. */
+.bw-layer { position: absolute; left: 0; top: 0; width: calc(var(--u) * var(--w)); height: calc(var(--u) * var(--h)); will-change: transform; pointer-events: none; }
+.bw-art { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; filter: blur(var(--blur, 0px)); will-change: filter; }
+.bw-layer.sharp .bw-art, .bw-layer.sharp .bw-bird { filter: none; }
+.bw-lens { opacity: 0.96; }
+
+/* The sky and hills */
+.bw-sun circle { fill: var(--sun); stroke: #ffb02e; stroke-width: 1.4px; }
+.bw-cloud path { fill: #fff; stroke: rgba(21, 18, 43, 0.25); stroke-width: 0.8px; stroke-linejoin: round; }
+.bw-hill-far { fill: #a9b9f2; }
+.bw-hill-near { fill: #8ed8a4; stroke: rgba(21, 18, 43, 0.35); stroke-width: 0.8px; }
+
+/* The trees: bark, leaf puffs outlined as one, grass, and big leaves against the lens */
+.bw-wood { fill: var(--b1); stroke: var(--ink); stroke-width: 0.8px; stroke-linejoin: round; }
+.bw-back .bw-wood { stroke: rgba(21, 18, 43, 0.55); }
+.bw-bark { fill: none; stroke: var(--b2); stroke-width: 1.3px; stroke-linecap: round; }
+.bw-puff-ink { fill: var(--ink); }
+.bw-back .bw-puff-ink { fill: rgba(21, 18, 43, 0.5); }
+.bw-puff { fill: var(--l1); }
+.bw-puff:nth-child(3n) { fill: var(--l2); }
+.bw-shine { fill: rgba(255, 255, 255, 0.28); }
+.bw-grass { fill: #5fd06e; stroke: var(--ink); stroke-width: 0.8px; }
+.bw-back .bw-grass { fill: #a4e6b0; stroke: rgba(21, 18, 43, 0.4); }
+.bw-leaf { fill: #1d8044; stroke: var(--ink); stroke-width: 0.9px; stroke-linejoin: round; }
+.bw-rib { fill: none; stroke: #49b86d; stroke-width: 0.9px; stroke-linecap: round; }
+
+/* Birds. --c1 to --c4 are their body, wing, breast and beak. */
+.bw-bird { position: absolute; left: calc(var(--u) * var(--x)); top: calc(var(--u) * var(--y)); width: calc(var(--u) * var(--s)); height: calc(var(--u) * var(--s)); overflow: visible; filter: blur(var(--blur, 0px)); }
+/* The moving parts turn about their own boxes. Not the rest: the flip for facing left turns about 0. */
+.bw-head, .bw-tail, .bw-wing, .bw-eyes, .bw-body, .bw-tick { transform-box: fill-box; }
+.bw-c1 { fill: var(--c1); stroke: var(--ink); stroke-width: 0.9px; stroke-linejoin: round; }
+.bw-c2 { fill: var(--c2); stroke: var(--ink); stroke-width: 0.9px; stroke-linejoin: round; }
+.bw-c3 { fill: var(--c3); stroke: var(--ink); stroke-width: 0.6px; stroke-linejoin: round; }
+.bw-beak { fill: var(--c4); stroke: var(--ink); stroke-width: 0.8px; stroke-linejoin: round; }
+.bw-mask { fill: var(--ink); }
+.bw-eye { fill: var(--ink); }
+.bw-glint { fill: #fff; }
+.bw-cheek { fill: #ff4d5e; }
+.bw-leg { fill: none; stroke: var(--ink); stroke-width: 1.1px; stroke-linecap: round; }
+.bw-dots { fill: none; stroke: rgba(21, 18, 43, 0.6); stroke-width: 1.2px; stroke-linecap: round; }
+.bw-head { transform-origin: 30% 85%; animation: bw-bob 2.6s ease-in-out infinite; animation-delay: var(--idle, 0s); }
+.bw-tail { transform-origin: 100% 0%; animation: bw-flick 1.9s ease-in-out infinite; animation-delay: var(--idle, 0s); }
+.bw-eyes { transform-origin: center; animation: bw-blinkeyes 3.2s infinite; animation-delay: var(--idle, 0s); }
+.bw-wing { transform-origin: 85% 30%; }
+.bw-wing-r { transform-origin: 15% 30%; }
+.bw-bird.flying .bw-body { transform-origin: center; transform: rotate(-10deg); }
+.bw-bird.flying .bw-wing { animation: bw-flap 0.13s ease-in-out infinite alternate; }
+.bw-bird.flying .bw-leg { display: none; }
+.bw-bird.got { animation: bw-hop 0.45s var(--snap); }
+.bw-tick { opacity: 0; transform-origin: center; }
+.bw-tick circle { fill: var(--mint); stroke: var(--ink); stroke-width: 1px; }
+.bw-tick path { fill: none; stroke: var(--ink); stroke-width: 1.5px; stroke-linecap: round; stroke-linejoin: round; }
+.bw-bird.got .bw-tick { opacity: 1; transform: scale(0.75); animation: bw-tick 1.4s var(--out); }
+
+/* The viewfinder's marks, and the shutter's blink */
+.bw-corners { position: absolute; inset: calc(var(--u) * 2); pointer-events: none; }
+.bw-corners i { position: absolute; width: 1.7em; height: 1.7em; border: 0.24em solid rgba(255, 255, 255, 0.92); filter: drop-shadow(0 0.08em 0 rgba(21, 18, 43, 0.7)); }
+.bw-corners i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; border-top-left-radius: 0.4em; }
+.bw-corners i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; border-top-right-radius: 0.4em; }
+.bw-corners i:nth-child(3) { right: 0; bottom: 0; border-left: 0; border-top: 0; border-bottom-right-radius: 0.4em; }
+.bw-corners i:nth-child(4) { left: 0; bottom: 0; border-right: 0; border-top: 0; border-bottom-left-radius: 0.4em; }
+.bw-corners b { position: absolute; left: 50%; top: 50%; width: 2.6em; height: 2.6em; margin: -1.3em 0 0 -1.3em; border-radius: 50%; border: 0.16em solid rgba(255, 255, 255, 0.6); box-shadow: 0 0 0 0.1em rgba(21, 18, 43, 0.25); }
+.bw-corners b::after { content: ''; position: absolute; left: 50%; top: 50%; width: 0.3em; height: 0.3em; margin: -0.15em; border-radius: 50%; background: rgba(255, 255, 255, 0.8); }
+.bw-blink { position: absolute; inset: 0; pointer-events: none; }
+.bw-blink::before, .bw-blink::after { content: ''; position: absolute; left: 0; right: 0; height: 0; background: var(--ink); }
+.bw-blink::before { top: 0; }
+.bw-blink::after { bottom: 0; }
+.bw-blink.snap::before, .bw-blink.snap::after { animation: bw-shut 0.2s ease-in-out; }
+
+/* Words over the viewfinder */
+.bw-hud { position: absolute; top: 0.3em; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.bw-count {
+  display: block;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 3.4em;
+  line-height: 1;
+  color: var(--sun);
+  -webkit-text-stroke: 0.04em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 0.06em 0 var(--hot), 0 0.11em 0 var(--ink);
+  font-variant-numeric: tabular-nums;
+  transition: color 0.2s;
+}
+.bw-count.safe { color: var(--mint); }
+.bw-count.bump { animation: bump 0.3s var(--snap); }
+.bw-sub { display: flex; align-items: center; gap: 0.4em; margin-top: 0.15em; font-weight: 800; }
+.bw-sub > span { padding: 0.05em 0.6em; border-radius: 99em; background: rgba(21, 18, 43, 0.7); color: var(--paper); }
+.bw-sub > .bw-need.safe { background: var(--mint); color: var(--ink); }
+.bw-sub > .bw-flighty { background: var(--hot); color: var(--ink); animation: blink 0.8s steps(2) infinite; }
+.bw-sub > [hidden] { display: none; }
+.bw-af { position: absolute; right: 0.9em; top: 0.9em; padding: 0.05em 0.5em; border-radius: 0.4em; background: rgba(21, 18, 43, 0.7); color: rgba(255, 255, 255, 0.45); font-weight: 800; font-size: 0.95em; letter-spacing: 0.06em; pointer-events: none; transition: background 0.1s, color 0.1s; }
+.bw-af::before { content: ''; display: inline-block; width: 0.55em; height: 0.55em; margin-right: 0.3em; border-radius: 50%; background: currentColor; vertical-align: 0.05em; }
+.bw-af.on { background: var(--mint); color: var(--ink); box-shadow: 0 0 0 0.12em var(--ink), 0 0 1em var(--mint); }
+
+/* Polaroids: one pops up for every photo, and good ones drop into the film strip */
+.bw-polaroid { position: absolute; left: 50%; bottom: 5%; width: 8.4em; padding: 0.4em 0.4em 0.15em; border-radius: 0.3em; background: var(--paper); box-shadow: 0 0 0 0.15em var(--ink), 0 0.35em 0 var(--ink); text-align: center; pointer-events: none; transform: translateX(-50%) rotate(var(--tilt)); animation: bw-print 0.4s var(--snap); }
+.bw-polaroid.away { animation: bw-away 0.45s ease-in forwards; }
+.bw-polaroid span { display: block; font-family: var(--display); font-weight: 400; font-size: 1.25em; line-height: 1.3; white-space: nowrap; }
+.bw-polaroid.good span { color: #14a36e; }
+.bw-polaroid.bad span { color: var(--bad); }
+.bw-pic { position: relative; height: 5.6em; display: grid; place-items: center; overflow: hidden; border-radius: 0.15em; background: linear-gradient(#7dd6ff, #d8f5ff); box-shadow: inset 0 0 0 0.1em var(--ink); }
+.bw-pic-bird { width: 4.6em; height: 4.6em; overflow: visible; }
+.bw-pic-blurry .bw-pic-bird { filter: blur(4px); }
+.bw-pic-cropped .bw-pic-bird { transform: translate(52%, 38%); }
+.bw-pic-hidden::after { content: ''; position: absolute; inset: -20%; background: radial-gradient(circle at 40% 50%, #1d8044 0 40%, transparent 41%), radial-gradient(circle at 70% 30%, #14612f 0 30%, transparent 31%); filter: blur(3px); }
+.bw-pic-again .bw-pic-bird { filter: grayscale(0.6); opacity: 0.8; }
+.bw-pic-empty::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 40%; background: #8ed8a4; }
+.bw-pic .bw-tick { display: none; }
+
+/* The camera's body: film strip, focus ring and shutter */
+.bw-cam { position: relative; flex: none; padding: 0.45em 0.7em 0.8em; background: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1.5px) 0 0 / 6px 6px, linear-gradient(#3a3170, #272052); box-shadow: 0 -0.2em 0 var(--ink); }
+.bw-strip { display: flex; align-items: center; gap: 0.35em; height: 2.5em; padding: 0 0.6em; margin-bottom: 0.5em; overflow: hidden; border-radius: 0.3em; background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.3) 0 0.35em, transparent 0.35em 0.8em) 0 0.15em / 100% 0.25em no-repeat, repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.3) 0 0.35em, transparent 0.35em 0.8em) 0 calc(100% - 0.15em) / 100% 0.25em no-repeat, #15122b; }
+.bw-strip::before { content: 'FILM'; flex: none; font-weight: 800; font-size: 0.7em; letter-spacing: 0.15em; color: rgba(255, 255, 255, 0.35); }
+.bw-thumb { flex: none; width: 1.7em; height: 1.7em; padding: 0.12em; border-radius: 0.15em; background: var(--paper); box-shadow: 0 0 0 0.08em var(--ink); }
+.bw-thumb-bird { display: block; width: 100%; height: 100%; overflow: visible; background: linear-gradient(#7dd6ff, #d8f5ff); }
+.bw-thumb .bw-tick { display: none; }
+.bw-controls { display: flex; align-items: center; gap: 0.8em; }
+.bw-ring { position: relative; flex: 1; min-width: 0; border-radius: 0.7em; overflow: hidden; background: #15122b; box-shadow: 0 0 0 0.18em var(--ink), 0 0.3em 0 var(--ink); cursor: ew-resize; }
+.bw-ring.held { box-shadow: 0 0 0 0.18em var(--sun), 0 0.3em 0 var(--ink); }
+.bw-scale { position: relative; height: 1.9em; overflow: hidden; background: var(--paper); border-bottom: 0.15em solid var(--ink); pointer-events: none; }
+.bw-track { position: absolute; left: 50%; top: 0; bottom: 0; width: var(--ring); will-change: transform; }
+.bw-mark { position: absolute; left: calc(var(--at) * 100%); top: 0.05em; transform: translateX(-50%); font-weight: 800; font-size: 0.95em; line-height: 1.2; color: var(--ink); }
+.bw-tickmark { position: absolute; left: calc(var(--at) * 100%); bottom: 0; width: 0.12em; height: 0.35em; margin-left: -0.06em; background: rgba(21, 18, 43, 0.5); }
+.bw-tickmark.big { height: 0.5em; background: var(--ink); }
+.bw-needle { position: absolute; left: 50%; bottom: -0.1em; width: 0; height: 0; margin-left: -0.45em; border: 0.45em solid transparent; border-bottom: 0.6em solid var(--hot); border-top: 0; filter: drop-shadow(0 -0.08em 0 var(--ink)); }
+.bw-scale::before, .bw-scale::after { content: ''; position: absolute; top: 0; bottom: 0; width: 22%; z-index: 1; }
+.bw-scale::before { left: 0; background: linear-gradient(90deg, var(--paper), transparent); }
+.bw-scale::after { right: 0; background: linear-gradient(-90deg, var(--paper), transparent); }
+.bw-ribs { position: relative; height: 3.2em; background: repeating-linear-gradient(90deg, #4a3f8a 0 7px, #2b2458 7px 9px, #15122b 9px 12px, #372e6e 12px 14px); }
+.bw-ribs::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(255, 255, 255, 0.28), transparent 35%, transparent 60%, rgba(0, 0, 0, 0.5)); }
+.bw-ring-label { position: absolute; left: 0; right: 0; bottom: 0.15em; text-align: center; font-weight: 800; font-size: 0.75em; letter-spacing: 0.2em; color: rgba(255, 255, 255, 0.55); pointer-events: none; text-shadow: 0 0.1em 0 var(--ink); }
+.bw-shutter { position: relative; flex: none; width: 5.4em; height: 5.4em; padding: 0; border: 0; border-radius: 50%; background: var(--ink); box-shadow: 0 0.3em 0 #0a0816; cursor: pointer; touch-action: none; }
+.bw-shutter::before { content: ''; position: absolute; inset: 0.25em; border-radius: 50%; background: conic-gradient(var(--mint) calc(var(--wind, 1) * 1turn), rgba(255, 255, 255, 0.15) 0); }
+.bw-shutter i { position: absolute; inset: 0.65em; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff8aa9, var(--hot) 45%, #c4124f); box-shadow: 0 0 0 0.16em var(--ink), inset 0 -0.25em 0 rgba(0, 0, 0, 0.2); transition: transform 0.08s; }
+.bw-shutter.wound i { box-shadow: 0 0 0 0.16em var(--ink), inset 0 -0.25em 0 rgba(0, 0, 0, 0.2), 0 0 0.9em rgba(255, 61, 127, 0.6); }
+.bw-shutter.press i { animation: bw-press 0.25s var(--snap); }
+.bw-shutter.jolt { animation: jolt 0.3s var(--snap); }
+
+/* Before the start, and the end */
+.bw-ready { position: absolute; inset: 0 0 25%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0.3em; pointer-events: none; }
+.bw-ready[hidden] { display: none; }
+.bw-ready b { font-family: var(--display); font-weight: 400; font-size: 2.8em; line-height: 1; color: var(--sun); text-shadow: 0.05em 0.05em 0 var(--hot), 0.1em 0.1em 0 var(--ink); animation: blink 0.9s steps(2) infinite; }
+.bw-ready span { padding: 0.1em 0.8em; border-radius: 99em; background: rgba(21, 18, 43, 0.75); color: var(--paper); font-weight: 800; font-size: 1.2em; }
+.bw-verdict { position: absolute; left: 0; right: 0; top: 42%; width: max-content; max-width: 92%; margin: 0 auto; padding: 0.15em 0.8em 0.2em; border-radius: 0.6em; background: var(--ink); font-family: var(--display); font-weight: 400; font-size: 2.2em; line-height: 1.1; text-align: center; pointer-events: none; }
+.bw-verdict:empty { display: none; }
+.bw-verdict.good { color: var(--mint); box-shadow: 0 0 0 0.1em var(--mint); }
+.bw-verdict.bad { color: var(--bad); box-shadow: 0 0 0 0.1em var(--bad); }
+.bw-verdict.slam { animation: slam 0.55s var(--snap); }
+
+@keyframes bw-bob { 0%, 38%, 100% { transform: none; } 44% { transform: rotate(16deg) translateY(0.6px); } 52% { transform: none; } 70% { transform: rotate(-9deg); } 78% { transform: none; } }
+@keyframes bw-flick { 0%, 60%, 100% { transform: none; } 66% { transform: rotate(-22deg); } 72% { transform: rotate(6deg); } 78% { transform: none; } }
+@keyframes bw-blinkeyes { 0%, 92%, 100% { transform: none; } 96% { transform: scaleY(0.1); } }
+@keyframes bw-flap { from { transform: rotate(35deg) scaleY(0.6); } to { transform: rotate(-60deg) scaleY(1.2); } }
+@keyframes bw-hop { 35% { transform: translateY(-18%) scale(1.15); } 70% { transform: translateY(2%) scale(0.95); } }
+@keyframes bw-tick { from { transform: scale(0.2); } 20% { transform: scale(2); } 45% { transform: scale(1.5); } to { transform: scale(0.75); } }
+@keyframes bw-shut { 50% { height: 50.5%; } }
+@keyframes bw-print { from { transform: translateX(-50%) translateY(60%) rotate(0deg) scale(0.4); opacity: 0; } 60% { transform: translateX(-50%) translateY(-6%) rotate(var(--tilt)) scale(1.08); opacity: 1; } }
+@keyframes bw-away { to { transform: translateX(-50%) translateY(140%) rotate(calc(var(--tilt) * -2)) scale(0.3); opacity: 0; } }
+@keyframes bw-nope { 20% { translate: -0.4em 0; } 45% { translate: 0.35em 0; } 70% { translate: -0.2em 0; } }
+@keyframes bw-press { 40% { transform: scale(0.86); } }

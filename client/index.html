@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Party Games</title>
+    <link rel="icon" href="data:," />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #0e1116;
+        color: #c9d1d9;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+        border-radius: 6px;
+        border: 1px solid #30363d;
+        padding: 8px 12px;
+      }
+      input,
+      select {
+        background: #0d1117;
+        min-width: 0;
+      }
+      button {
+        background: #238636;
+        border-color: #2ea043;
+        color: #ffffff;
+        cursor: pointer;
+      }
+      button:disabled {
+        background: #21262d;
+        border-color: #30363d;
+        color: #6e7681;
+        cursor: default;
+      }
+      #lobby {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: rgb(14 17 22 / 0.75);
+        padding: 16px;
+        box-sizing: border-box;
+      }
+      #lobby .panel {
+        width: 100%;
+        max-width: 440px;
+        max-height: 100%;
+        overflow-y: auto;
+        background: #161b22;
+        border: 1px solid #30363d;
+        border-radius: 12px;
+        padding: 24px;
+        box-sizing: border-box;
+        display: grid;
+        gap: 16px;
+      }
+      #lobby h1,
+      #lobby h2 {
+        margin: 0;
+      }
+      #lobby h1 {
+        font-size: 24px;
+      }
+      #lobby h2 {
+        font-size: 14px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #8b949e;
+      }
+      #lobby label {
+        display: grid;
+        gap: 6px;
+        font-size: 14px;
+      }
+      #create-form {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 8px;
+      }
+      #games {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        gap: 8px;
+      }
+      #games li {
+        display: grid;
+        grid-template-columns: 1fr auto auto auto;
+        align-items: center;
+        gap: 12px;
+        padding: 8px 8px 8px 12px;
+        border: 1px solid #30363d;
+        border-radius: 8px;
+      }
+      #games li.empty {
+        display: block;
+        color: #8b949e;
+        border-style: dashed;
+        padding: 12px;
+      }
+      #games .game-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .hint {
+        margin: -8px 0 0;
+        font-size: 13px;
+        color: #8b949e;
+      }
+      #games .kind,
+      #games .count {
+        color: #8b949e;
+        font-variant-numeric: tabular-nums;
+      }
+      #lobby-status {
+        margin: 0;
+        min-height: 1.2em;
+        color: #f85149;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="lobby">
+      <div class="panel">
+        <h1>Party Games</h1>
+        <label>
+          Your name
+          <input id="player-name" maxlength="16" autocomplete="nickname" />
+        </label>
+        <label>
+          Game type
+          <select id="game-kind"></select>
+        </label>
+        <p id="game-kind-description" class="hint"></p>
+        <form id="create-form">
+          <input id="game-name" maxlength="24" placeholder="New game name" aria-label="Game name" />
+          <button id="create-button" type="submit" disabled>Show on this screen</button>
+        </form>
+        <h2>Active games</h2>
+        <ul id="games"></ul>
+        <p id="lobby-status" role="status"></p>
+      </div>
+    </div>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

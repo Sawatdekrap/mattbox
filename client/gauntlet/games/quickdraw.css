@@ -1,0 +1,176 @@
+/* Quick Draw: a dusky Western duel, all flat shapes and ink outlines. */
+.qd { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; }
+.qd-scene { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+
+/* The sky, the sun and the land */
+.qd-sky0 { fill: #1d1640; }
+.qd-sky1 { fill: #33205e; }
+.qd-sky2 { fill: #5e2770; }
+.qd-sky3 { fill: #a8336e; }
+.qd-sky4 { fill: #f0663f; }
+.qd-stars circle { fill: var(--paper); animation: qd-twinkle 1.8s ease-in-out infinite alternate; }
+.qd-stars circle:nth-child(2n) { animation-delay: -0.9s; }
+.qd-sun { fill: var(--sun); }
+.qd-mesa { fill: #2a1546; }
+.qd-arch { fill: var(--sun); opacity: 0.85; }
+.qd-ground { fill: #e48a48; }
+.qd-ground-far { fill: #c46a3a; }
+.qd-road { fill: #eea25c; }
+.qd-grit { fill: none; stroke: #c46a3a; stroke-width: 2; stroke-linecap: round; }
+.qd-rock { fill: #b45f35; stroke: var(--ink); stroke-width: 1.8; }
+.qd-cactus { fill: #2fbf7f; stroke: var(--ink); stroke-width: 2.2; stroke-linejoin: round; }
+.qd-shadow { fill: rgba(21, 18, 43, 0.3); transform-box: fill-box; transform-origin: center; transition: transform 0.6s ease-in; }
+
+/* The opponent */
+.qd-foe { transform-box: fill-box; transform-origin: 50% 100%; }
+.qd-sway { transform-box: fill-box; transform-origin: 50% 100%; animation: qd-sway 2.6s ease-in-out infinite alternate; }
+.qd-pants { fill: #3a2d63; stroke: var(--ink); stroke-width: 2.2; }
+.qd-boot { fill: #6b3a24; stroke: var(--ink); stroke-width: 2.2; stroke-linejoin: round; }
+.qd-holster { fill: #8a4a26; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+.qd-grip { fill: #4b3b3b; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+.qd-poncho { fill: var(--hot); stroke: var(--ink); stroke-width: 2.4; stroke-linejoin: round; }
+.qd-stripe { fill: none; stroke: var(--sun); stroke-width: 3.5; stroke-linejoin: round; }
+.qd-stripe2 { fill: none; stroke: var(--sky); stroke-width: 2.5; }
+.qd-scarf { fill: var(--sky); stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+.qd-skin { fill: #eba574; stroke: var(--ink); stroke-width: 2.2; }
+.qd-sleeve { fill: none; stroke: var(--hot); stroke-width: 7; stroke-linecap: round; }
+.qd-fingers { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; }
+.qd-hand { transform-box: fill-box; transform-origin: 50% 0; }
+.qd-hand.twitch { animation: qd-twitch 0.4s var(--snap); }
+.qd-brim-shade { fill: rgba(21, 18, 43, 0.3); }
+.qd-eyes { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; animation: qd-glance 4.2s steps(1) infinite; }
+.qd-eyes-wide { display: none; fill: var(--ink); }
+.qd-brows { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
+.qd-tache { fill: #3b2416; }
+.qd-hat { transform-box: fill-box; transform-origin: 50% 100%; }
+.qd-crown, .qd-brim { fill: #8d5a30; stroke: var(--ink); stroke-width: 2.2; stroke-linejoin: round; }
+.qd-band { fill: var(--ink); }
+.qd-aim { display: none; transform-box: fill-box; transform-origin: 0 0; }
+.qd-aim-arm { fill: none; stroke: var(--hot); stroke-width: 9; stroke-linecap: round; }
+.qd-barrel { fill: #6c6a86; stroke: var(--ink); stroke-width: 2.2; }
+.qd-bore { fill: var(--ink); }
+.qd-foe-flash { fill: var(--sun); stroke: var(--paper); stroke-width: 2; stroke-linejoin: round; opacity: 0; transform-box: fill-box; transform-origin: center; }
+
+/* The draw: the hand leaves the holster and the gun comes up, pointed at you */
+.qd.drawn .qd-sway { animation: none; }
+.qd.drawn .qd-hand, .qd.drawn .qd-grip, .qd.drawn .qd-eyes { display: none; }
+.qd.drawn .qd-eyes-wide { display: inline; }
+.qd.drawn .qd-aim { display: inline; animation: qd-aim 0.14s var(--out); }
+.qd.drawn .qd-brows { transform: translateY(-1.5px); }
+
+/* Down he goes, and his hat flies off */
+.qd.won .qd-foe { animation: qd-fall 0.75s ease-in forwards; }
+.qd.won .qd-hat { animation: qd-hat 0.9s var(--out) forwards; }
+.qd.won .qd-shadow { transform: scaleX(1.5); }
+/* He got you, and tips his hat */
+.qd.lost .qd-hat { animation: qd-tip 0.8s var(--snap) 0.5s; }
+
+/* Twitches */
+.qd-weed { transform: translate(-30px, 256px); }
+.qd-weed circle { fill: none; stroke: #b07a3e; stroke-width: 1.8; }
+.qd-weed path { fill: none; stroke: #8a5a2a; stroke-width: 1.6; stroke-linecap: round; }
+.qd-weed-spin { transform-box: fill-box; transform-origin: center; }
+.qd.tw-tumbleweed .qd-weed { animation: qd-roll 2s linear forwards; }
+.qd.tw-tumbleweed .qd-weed-spin { animation: spin 0.55s linear infinite; }
+.qd-crow-body { fill: #2a2140; stroke: var(--ink); stroke-width: 1.2; stroke-linejoin: round; }
+.qd-wing { fill: #3d3160; stroke: var(--ink); stroke-width: 1; transform-box: fill-box; transform-origin: 50% 100%; }
+.qd-beak { fill: var(--sun); }
+.qd-crow-eye { fill: var(--paper); }
+.qd-legs { stroke: var(--ink); stroke-width: 1; }
+.qd.tw-crow .qd-crow { animation: qd-fly 1.4s ease-in forwards; }
+.qd.tw-crow .qd-wing { animation: qd-flap 0.1s linear infinite alternate; }
+.qd-bell { transform-box: fill-box; transform-origin: 50% 0; }
+.qd-bell path { fill: var(--sun); stroke: var(--ink); stroke-width: 0.8; }
+.qd-bell circle { fill: var(--ink); }
+.qd-rings path { fill: none; stroke: var(--sun); stroke-width: 1.4; stroke-linecap: round; }
+.qd-rings { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.qd.tw-bell .qd-bell { animation: qd-ring 1.3s ease-out; }
+.qd.tw-bell .qd-rings { animation: qd-rings 1.3s ease-out; }
+
+/* Your revolver */
+.qd-gun { transform-box: fill-box; transform-origin: 70% 60%; transition: transform 0.15s var(--out), filter 0.15s; }
+.qd-gun.recoil { animation: qd-recoil 0.3s var(--snap); }
+.qd-gun.jam { transform: rotate(22deg) translate(6px, 12px); filter: grayscale(1) brightness(0.65); }
+.qd-metal { fill: #8d8aa8; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+.qd-cyl { fill: #6c6a86; stroke: var(--ink); stroke-width: 1.6; }
+.qd-cyl-line { fill: none; stroke: var(--ink); stroke-width: 1; }
+.qd-guard { fill: none; stroke: var(--ink); stroke-width: 2; }
+.qd-gripwood { fill: #8a4a26; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+.qd-cuff { fill: var(--lilac); stroke: var(--ink); stroke-width: 1.8; stroke-linejoin: round; }
+.qd-glove { fill: #6b3a24; stroke: var(--ink); stroke-width: 1.8; }
+.qd-flash { fill: var(--sun); stroke: var(--paper); stroke-width: 1.5; stroke-linejoin: round; opacity: 0; transform-box: fill-box; transform-origin: 90% 40%; }
+.qd-flash.fire, .qd-foe-flash.fire { animation: qd-muzzle 0.18s ease-out; }
+.qd-puff { fill: #f6c896; transform-box: fill-box; transform-origin: center; animation: qd-puff 0.55s var(--out) forwards; }
+
+/* Words over the scene */
+.qd-hud { position: absolute; left: 0; right: 0; top: 0.3em; display: flex; flex-direction: column; align-items: center; text-align: center; pointer-events: none; }
+.qd-cue {
+  font-family: var(--display);
+  font-size: 2.6em;
+  line-height: 1.05;
+  color: var(--paper);
+  -webkit-text-stroke: 0.06em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 0.08em 0 var(--ink);
+  animation: qd-breathe 1.4s ease-in-out infinite alternate;
+}
+.qd-cue.hot { color: var(--sun); font-size: 3.4em; animation: qd-throb 0.22s ease-in-out infinite alternate; }
+.qd-cue.bad { color: var(--bad); animation: none; }
+.qd-cue.good { color: var(--mint); animation: none; }
+.qd-cue.jolt { animation: jolt 0.3s var(--snap); }
+.qd-hint { margin-top: 0.2em; padding: 0.1em 0.8em; border-radius: 99em; background: rgba(21, 18, 43, 0.55); color: var(--paper); font-weight: 800; }
+.qd-hint[hidden] { display: none; }
+.qd-time {
+  margin-top: 0.1em;
+  font-family: var(--display);
+  font-size: 5.2em;
+  line-height: 1;
+  color: var(--sun);
+  -webkit-text-stroke: 0.05em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 0.06em 0 var(--hot), 0 0.12em 0 var(--ink);
+}
+.qd-time:empty, .qd-verdict:empty { display: none; }
+.qd-time.good { color: var(--mint); }
+.qd-time.bad { color: var(--bad); text-shadow: 0 0.06em 0 var(--paper), 0 0.12em 0 var(--ink); }
+.qd-verdict { margin-top: 0.3em; padding: 0.05em 0.7em; border-radius: 99em; background: rgba(21, 18, 43, 0.6); color: var(--bad); font-weight: 800; font-size: 1.2em; }
+
+/* A vignette that pulses with the heartbeat, and turns red when you're hit */
+.qd-pulse { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 55%, transparent 45%, rgba(21, 18, 43, 0.75)); opacity: 0.55; }
+.qd-pulse.beat { animation: qd-beat 0.5s ease-out; }
+.qd.drawn .qd-pulse { opacity: 0.2; }
+.qd.hit .qd-pulse { opacity: 1; background: radial-gradient(ellipse at 50% 50%, transparent 35%, rgba(255, 77, 94, 0.6)); }
+.qd-hole { position: absolute; left: 58%; top: 46%; width: 9em; height: 9em; margin: -4.5em 0 0 -4.5em; pointer-events: none; }
+.qd-hole[hidden] { display: none; }
+.qd-hole svg { width: 100%; height: 100%; overflow: visible; }
+.qd-cracks { fill: none; stroke: var(--paper); stroke-width: 2.5; stroke-linecap: round; }
+.qd-hole-ring { fill: #2a2140; stroke: var(--paper); stroke-width: 3; }
+.qd-hole-core { fill: var(--ink); }
+
+@keyframes qd-twinkle { from { opacity: 0.3; } to { opacity: 1; } }
+@keyframes qd-sway { from { transform: rotate(-1.2deg); } to { transform: rotate(1.2deg) translateY(-0.6px); } }
+@keyframes qd-glance { 0%, 100% { transform: none; } 30% { transform: translateX(-1.2px); } 55% { transform: none; } 80% { transform: translateX(1.2px); } }
+@keyframes qd-twitch { 25% { transform: translate(3px, 6px) rotate(-18deg); } 55% { transform: translate(1px, 2px) rotate(-6deg); } }
+@keyframes qd-aim { from { transform: translate(-26px, 44px) scale(0.5); opacity: 0.4; } }
+@keyframes qd-fall { 15% { transform: translateY(-5px) rotate(-5deg); } to { transform: translateY(4px) rotate(-10deg) scaleY(0.2); } }
+@keyframes qd-hat { to { transform: translate(30px, -70px) rotate(280deg); opacity: 0; } }
+@keyframes qd-tip { 40% { transform: translateY(-4px) rotate(-14deg); } }
+@keyframes qd-roll {
+  from { transform: translate(-30px, 256px); }
+  20% { transform: translate(20px, 244px); }
+  35% { transform: translate(55px, 257px); }
+  55% { transform: translate(100px, 246px); }
+  70% { transform: translate(140px, 258px); }
+  85% { transform: translate(180px, 250px); }
+  to { transform: translate(240px, 258px); }
+}
+@keyframes qd-fly { 12% { transform: translate(-3px, -8px); } to { transform: translate(-110px, -220px) scale(0.5); } }
+@keyframes qd-flap { to { transform: scaleY(-0.9); } }
+@keyframes qd-ring { 10% { transform: rotate(28deg); } 30% { transform: rotate(-22deg); } 50% { transform: rotate(14deg); } 70% { transform: rotate(-7deg); } 85% { transform: rotate(3deg); } }
+@keyframes qd-rings { 10% { opacity: 1; transform: scale(0.8); } to { opacity: 0; transform: scale(1.6); } }
+@keyframes qd-recoil { 30% { transform: rotate(-16deg) translate(10px, 4px); } }
+@keyframes qd-muzzle { from { opacity: 1; transform: scale(1.4) rotate(-10deg); } to { opacity: 0; transform: scale(0.7); } }
+@keyframes qd-puff { from { transform: scale(0.3); opacity: 0.95; } to { transform: scale(2.4); opacity: 0; } }
+@keyframes qd-beat { from { opacity: 0.95; } }
+@keyframes qd-breathe { from { transform: scale(0.95); opacity: 0.75; } to { transform: scale(1.04); opacity: 1; } }
+@keyframes qd-throb { from { transform: scale(0.94) rotate(-2deg); } to { transform: scale(1.08) rotate(2deg); } }
