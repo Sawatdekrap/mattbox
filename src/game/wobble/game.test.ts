@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { points } from './board';
+import { points } from './shared';
 import { loadWobbleDictionary } from './dictionaryFile';
 import { WobbleGame } from './game';
 import type { Scoring } from './game';

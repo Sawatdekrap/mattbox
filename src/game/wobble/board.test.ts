@@ -5,12 +5,12 @@ import {
   MAX_SIZE,
   MIN_SIZE,
   neighbors,
-  points,
   rollTiles,
   solve,
   wordFromPath,
 } from './board';
 import { Dictionary } from './dictionary';
+import { points } from './shared';
 import { loadWobbleDictionary } from './dictionaryFile';
 
 describe('board', () => {

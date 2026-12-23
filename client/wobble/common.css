@@ -1,5 +1,5 @@
 /* Wobble: toy-box tabletop. One ultramarine table, bone-white plastic dice.
-   The fonts are imported from @fontsource in common.js. */
+   The fonts are imported from @fontsource in common.ts. */
 
 :root {
   --table: #3046e8;

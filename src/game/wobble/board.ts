@@ -181,12 +181,3 @@ export function wordFromPath(tiles: readonly string[], path: readonly number[]):
     .join('')
     .toLowerCase();
 }
-
-/** Classic scoring, stretched so huge-board monsters stay worth chasing. */
-export function points(length: number): number {
-  if (length <= 4) return 1;
-  if (length === 5) return 2;
-  if (length === 6) return 3;
-  if (length === 7) return 5;
-  return 11 + (length - 8) * 4;
-}

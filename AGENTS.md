@@ -29,8 +29,7 @@ changing it, and [docs/STYLE.md](docs/STYLE.md) before changing how anything loo
 A word hunt. The big screen deals a board of letter dice, and everyone drags across them on their
 phone to spell words before the timer runs out. Then the big screen reveals every word found,
 shortest to longest, with who found each, and ends on a podium. Theme: a toy-box tabletop, with
-ultramarine and bone-white dice. The client is plain JavaScript ported from the original standalone
-game; moving it to TypeScript is welcome.
+ultramarine and bone-white dice. Written in TypeScript, ported from the original standalone game.
 
 ### Gauntlet: [client/gauntlet/AGENTS.md](client/gauntlet/AGENTS.md)
 
@@ -45,7 +44,7 @@ vector shapes and chunky ink outlines. Written in TypeScript.
 npm run dev:client      # Vite dev server on :5173, peer to peer. Add `-- --host` for phones.
 npm test                # vitest
 npm run typecheck       # server and client tsconfigs
-npm run format          # Prettier (TypeScript only; Wobble's .js keeps its own style)
+npm run format          # Prettier (TypeScript)
 npm run build:static    # the site, into dist/
 ```
 

@@ -124,9 +124,9 @@ with who found each, then shows a podium and the longest words nobody spotted.
 - **Scoring:** 3–4 letters score 1, 5 score 2, 6 score 3, 7 score 5, 8 score 11, then +4 per letter.
   The server checks every word: real (the ~275,000-word Letterpress list plus a few house words in
   `EXTRA_WORDS`), connected and long enough.
-- **Pages:** `client/wobble/index.html` (players) and `client/wobble/host.html` (big screen). Their
-  scripts are still the original game's plain JavaScript, which typecheck skips. Moving them to
-  TypeScript is welcome (see `client/wobble/AGENTS.md`). The connection is shared TypeScript in
+- **Pages:** `client/wobble/index.html` (players) and `host.html` (big screen), in TypeScript
+  (`play.ts`, `host.ts` and the shared `common.ts`). Their messages to and from the game are typed
+  in `src/game/wobble/messages.ts`. The connection is shared TypeScript in
   `client/party/connection.ts`.
 - **Server:** `src/game/wobble/` (rules, board solver and dictionary).
 

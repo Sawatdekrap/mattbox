@@ -1,35 +1,28 @@
-import { generateBoard, isValidPath, MAX_SIZE, MIN_SIZE, points, wordFromPath } from './board';
+import { generateBoard, isValidPath, MAX_SIZE, MIN_SIZE, wordFromPath } from './board';
 import type { Dictionary } from './dictionary';
+import type {
+  Phase,
+  PlayerView,
+  ResultsView,
+  RevealStep,
+  RevealView,
+  Scoring,
+  Settings,
+  Standing,
+  StateMessage,
+  Unchecked,
+  WobbleClientMessage,
+  WobbleServerMessage,
+  WordResult,
+  WordStep,
+} from './messages';
+import { AVATARS, points, SCORING_MODES } from './shared';
 import type { PartyClient, PartyGame } from '../party';
 import { randomHex } from '../random';
 import { unref } from '../timers';
 
-export const AVATARS = [
-  '🦊',
-  '🐸',
-  '🐼',
-  '🐙',
-  '🦄',
-  '🐯',
-  '🐨',
-  '🐵',
-  '🐧',
-  '🦁',
-  '🐷',
-  '🐰',
-  '🐻',
-  '🐔',
-  '🦖',
-  '🐳',
-  '🦉',
-  '🐝',
-  '🐢',
-  '🦋',
-  '🐌',
-  '🦀',
-  '🦔',
-  '🐹',
-];
+export type { Phase, Scoring, Settings } from './messages';
+
 export const COLORS = [
   '#FF5DA2',
   '#FFC93C',
@@ -45,24 +38,14 @@ export const COLORS = [
   '#E8B04B',
 ];
 
-export type Scoring = 'friendly' | 'bonus' | 'classic';
-const SCORING: ReadonlySet<string> = new Set<Scoring>(['friendly', 'bonus', 'classic']);
+const SCORING: ReadonlySet<string> = new Set<Scoring>(SCORING_MODES.map(mode => mode.id));
 
-export interface Settings {
-  size: number;
-  /** Seconds. */
-  duration: number;
-  minLen: number;
-  scoring: Scoring;
-}
 export const DEFAULT_SETTINGS: Settings = {
   size: 5,
   duration: 120,
   minLen: 3,
   scoring: 'friendly',
 };
-
-export type Phase = 'lobby' | 'countdown' | 'playing' | 'timesup' | 'reveal' | 'results';
 
 const COUNTDOWN_MS = 3000;
 const TIMESUP_MS = 3000;
@@ -102,29 +85,6 @@ interface Round {
   endsAt: number;
 }
 
-interface WordStep {
-  kind: 'word';
-  word: string;
-  len: number;
-  path: number[];
-  base: number;
-  /** Points each finder gets. */
-  each: number;
-  /** Player ids, first finder first. */
-  finders: string[];
-  shared: boolean;
-  cancelled: boolean;
-  doubled: boolean;
-}
-
-interface GroupStep {
-  kind: 'group';
-  len: number;
-  count: number;
-}
-
-type RevealStep = WordStep | GroupStep;
-
 interface Reveal {
   steps: RevealStep[];
   items: WordStep[];
@@ -136,24 +96,10 @@ interface Reveal {
   scores: Record<string, number>;
 }
 
-interface Standing {
-  id: string;
-  score: number;
-  count: number;
-  best: string | null;
-  rank: number;
-}
+type ClientMessageType = WobbleClientMessage['t'];
 
-interface Results {
-  standings: Standing[];
-  possible: number;
-  found: number;
-  longest: { word: string; path: number[]; finders: string[] } | null;
-  missed: { word: string; path: number[] }[];
-  scoring: Scoring;
-}
-
-type Message = Record<string, unknown>;
+/** A page's message of one type, before the game has checked its fields. */
+type Incoming<T extends ClientMessageType> = Unchecked<Extract<WobbleClientMessage, { t: T }>>;
 
 /** A connected client: the big screen, or a phone that may or may not have joined as a player. */
 interface ClientState {
@@ -227,7 +173,7 @@ export class WobbleGame implements PartyGame {
   settings: Settings = { ...DEFAULT_SETTINGS };
   round: Round | null = null;
   reveal: Reveal | null = null;
-  results: Results | null = null;
+  results: ResultsView | null = null;
   readonly players = new Map<string, Player>();
   private readonly clients = new Map<PartyClient, ClientState>();
   private readonly dictionary: Dictionary;
@@ -284,28 +230,30 @@ export class WobbleGame implements PartyGame {
       isHost,
       isBoss: isHost || (player !== undefined && player.id === this.vipId()),
     };
-    this.handlers.get(message.t)?.(sender, message);
+    if (!Object.hasOwn(this.handlers, message.t)) return;
+    const type = message.t as ClientMessageType;
+    (this.handlers[type] as (from: Sender, message: Incoming<typeof type>) => void)(
+      sender,
+      message
+    );
   }
 
   /** What each message does, and who may send it. */
-  private readonly handlers = new Map<string, (from: Sender, message: Message) => void>([
-    ['hello', (from, message) => this.onHello(from.client, from.state, message)],
-    ['join', (from, message) => !from.isHost && this.onJoin(from.client, from.state, message)],
-    ['word', (from, message) => from.player && this.onWord(from.client, from.player, message)],
-    [
-      'settings',
-      (from, message) =>
-        from.isHost && this.phase === 'lobby' && this.updateSettings(message.settings),
-    ],
-    ['start', from => from.isBoss && this.startRound()],
-    ['end', from => from.isHost && this.endRound()],
-    ['reveal', (from, message) => from.isHost && this.controlReveal(message)],
-    ['lobby', from => from.isBoss && this.toLobby()],
-    [
-      'kick',
-      (from, message) => from.isHost && typeof message.pid === 'string' && this.kick(message.pid),
-    ],
-  ]);
+  private readonly handlers: {
+    [T in ClientMessageType]: (from: Sender, message: Incoming<T>) => void;
+  } = {
+    hello: (from, message) => this.onHello(from.client, from.state, message),
+    join: (from, message) => !from.isHost && this.onJoin(from.client, from.state, message),
+    word: (from, message) => from.player && this.onWord(from.client, from.player, message),
+    settings: (from, message) =>
+      from.isHost && this.phase === 'lobby' && this.updateSettings(message.settings),
+    start: from => from.isBoss && this.startRound(),
+    end: from => from.isHost && this.endRound(),
+    reveal: (from, message) => from.isHost && this.controlReveal(message),
+    lobby: from => from.isBoss && this.toLobby(),
+    kick: (from, message) =>
+      from.isHost && typeof message.pid === 'string' && this.kick(message.pid),
+  };
 
   /** Runs fn after ms, replacing whatever was scheduled. Tests drive time by overriding this. */
   protected schedule(ms: number, fn: () => void): void {
@@ -318,11 +266,11 @@ export class WobbleGame implements PartyGame {
     this.timer = undefined;
   }
 
-  private send(client: PartyClient, message: object): void {
+  private send(client: PartyClient, message: WobbleServerMessage): void {
     client.send(message);
   }
 
-  private broadcast(message: object): void {
+  private broadcast(message: WobbleServerMessage): void {
     for (const [client, state] of this.clients) if (state.ready) client.send(message);
   }
 
@@ -333,7 +281,7 @@ export class WobbleGame implements PartyGame {
 
   // ---------------------------------------------------------------- players
 
-  private onHello(client: PartyClient, state: ClientState, message: Record<string, unknown>): void {
+  private onHello(client: PartyClient, state: ClientState, message: Incoming<'hello'>): void {
     state.ready = true;
     if (client.role === 'host') {
       this.sendState(client);
@@ -352,7 +300,7 @@ export class WobbleGame implements PartyGame {
     }
   }
 
-  private onJoin(client: PartyClient, state: ClientState, message: Record<string, unknown>): void {
+  private onJoin(client: PartyClient, state: ClientState, message: Incoming<'join'>): void {
     state.ready = true;
     let player = state.playerId ? this.players.get(state.playerId) : undefined;
     if (player) {
@@ -491,10 +439,10 @@ export class WobbleGame implements PartyGame {
     this.schedule(TIMESUP_MS, () => this.startReveal());
   }
 
-  private onWord(client: PartyClient, player: Player, message: Record<string, unknown>): void {
+  private onWord(client: PartyClient, player: Player, message: Incoming<'word'>): void {
     const round = this.round;
     const seq = typeof message.seq === 'number' ? message.seq : null;
-    const reply = (result: string, extra: object = {}) =>
+    const reply = (result: WordResult, extra: { word?: string; pts?: number } = {}) =>
       this.send(client, { t: 'word', seq, result, ...extra });
     const live =
       round &&
@@ -618,7 +566,7 @@ export class WobbleGame implements PartyGame {
     if (!reveal.paused) this.schedule(duration, () => this.advanceReveal());
   }
 
-  private revealSnapshot(reveal: Reveal) {
+  private revealSnapshot(reveal: Reveal): RevealView {
     return {
       index: reveal.index,
       total: reveal.steps.length,
@@ -631,7 +579,7 @@ export class WobbleGame implements PartyGame {
     };
   }
 
-  private controlReveal(message: Record<string, unknown>): void {
+  private controlReveal(message: Incoming<'reveal'>): void {
     const reveal = this.reveal;
     if (!reveal || this.phase !== 'reveal') return;
     if (message.action === 'skip') {
@@ -721,7 +669,7 @@ export class WobbleGame implements PartyGame {
     return this.results?.standings.find(s => s.id === playerId)?.score ?? 0;
   }
 
-  private publicPlayers() {
+  private publicPlayers(): PlayerView[] {
     return [...this.players.values()]
       .sort((a, b) => a.order - b.order)
       .map(player => ({
@@ -741,7 +689,7 @@ export class WobbleGame implements PartyGame {
     const state = this.clients.get(client);
     if (!state) return;
     const round = this.round;
-    const message: Record<string, unknown> = {
+    const message: StateMessage = {
       t: 'state',
       now: Date.now(),
       phase: this.phase,

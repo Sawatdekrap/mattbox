@@ -5,25 +5,30 @@ from die to die on their phone (diagonals count) to spell words, letting go to s
 up, the big screen reveals every word found, shortest to longest and building to the longest, with
 who found each. Then a podium, and "the ones that got away": the longest words nobody spotted.
 
-It's a port of the standalone [wobble-game](https://github.com/sawatdekrap/wobble-game). The client
-is still that game's plain JavaScript, and moving it to TypeScript is welcome (see Rules for
-changes).
+It's a port of the standalone [wobble-game](https://github.com/sawatdekrap/wobble-game), in
+TypeScript.
 
 The house style that every game shares is in [docs/STYLE.md](../../docs/STYLE.md). This file covers
 what is specific to Wobble.
 
 ## Where things are
 
-| Path                                    | What                                                                              |
-| --------------------------------------- | --------------------------------------------------------------------------------- |
-| `src/game/wobble/game.ts`               | The rules: phases, settings, word checks, reveal, results, players. The referee.  |
-| `src/game/wobble/board.ts`              | Dice sets, board generation, path checks, solver, `points()`                      |
-| `src/game/wobble/dictionary.ts`         | The DAWG word list (browser-safe); `dictionaryFile.ts` reads it from disk in Node |
-| `src/game/wobble/words.dawg`            | The committed dictionary (~753 KB). Rebuild with `npm run build:dictionary`.      |
-| `client/wobble/index.html`, `play.js`   | Phone page                                                                        |
-| `client/wobble/host.html`, `host.js`    | Big screen                                                                        |
-| `client/wobble/common.js`, `common.css` | Shared: the `W` namespace, clock, sound, board drawing, confetti, palette         |
-| `client/wobble/phone.css`, `host.css`   | Per-screen styles                                                                 |
+| Path                                    | What                                                                               |
+| --------------------------------------- | ---------------------------------------------------------------------------------- |
+| `src/game/wobble/game.ts`               | The rules: phases, settings, word checks, reveal, results, players. The referee.   |
+| `src/game/wobble/messages.ts`           | Types for every message between the game and the pages, both ways (types only)     |
+| `src/game/wobble/shared.ts`             | What the rules and pages share: `AVATARS`, `points()`, the shared-word mode labels |
+| `src/game/wobble/board.ts`              | Dice sets, board generation, path checks, solver                                   |
+| `src/game/wobble/dictionary.ts`         | The DAWG word list (browser-safe); `dictionaryFile.ts` reads it from disk in Node  |
+| `src/game/wobble/words.dawg`            | The committed dictionary (~753 KB). Rebuild with `npm run build:dictionary`.       |
+| `client/wobble/index.html`, `play.ts`   | Phone page                                                                         |
+| `client/wobble/host.html`, `host.ts`    | Big screen                                                                         |
+| `client/wobble/common.ts`, `common.css` | Shared: DOM helpers, connection, clock, sound, board drawing, confetti, palette    |
+| `client/wobble/phone.css`, `host.css`   | Per-screen styles                                                                  |
+
+The pages import what they need from `common.ts` and `src/game/wobble/shared.ts`, and their message
+types from `src/game/wobble/messages.ts`. Phones never import `game.ts`, so they don't bundle the
+rules.
 
 ## How a session flows
 
@@ -134,20 +139,16 @@ flat, offset drop shadows, never blurred ones.
 
 ## Rules for changes
 
-- **Moving the client to TypeScript is welcome.** Today it's plain JS with a global `W` namespace from
-  `common.js`, which typecheck and Prettier skip, so match its style while it stays JS. Convert a
-  whole file at a time, starting with `common.js` (everything else depends on `W`), and replace `W`
-  with imports as you go. Once converted, import `AVATARS` and `points()` from `src/game/wobble/`
-  instead of keeping copies. That removes the "keep in sync" list below.
-- **Player text never goes into `innerHTML` unescaped.** Use `W.esc()` or `textContent`. Buddies
-  and colours are interpolated unescaped only because the game accepts just its own emoji and
-  assigns colours itself. Keep it that way.
+- **Messages are typed on both sides.** A new or changed message goes in
+  `src/game/wobble/messages.ts`, and both `game.ts` and the pages pick it up from there. The game
+  still checks every field a page sends: it sees them as `Unchecked<…>`, all `unknown`.
+- **Constants both sides need live in `shared.ts`**, never copied into the pages. Keep it free of
+  the rules, since phones bundle it.
+- **Player text never goes into `innerHTML` unescaped.** Use `esc()` from `common.ts` or
+  `textContent`. Buddies and colours are interpolated unescaped only because the game accepts just
+  its own emoji and assigns colours itself. Keep it that way.
 - **The game is the referee.** Phones pre-check words only to save a round trip. Every rule lives in
   `src/game/wobble/`.
-- **Keep these in sync**, because they're defined twice:
-  - `AVATARS` in `game.ts` and `play.js`. If they drift, the game silently swaps in a default buddy.
-  - `points()` in `board.ts` and `W.points` in `common.js`.
-  - The shared-word mode labels in `host.js` and `play.js`.
 - **`pid` means two things.** In `hello` and `you` it's the phone's private rejoin key; in `found`,
   `kick` and `state` it's the public id. Never broadcast the key: a test guards this.
 - **The board stays hidden** (`tiles: null`) during the countdown.
