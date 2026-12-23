@@ -38,7 +38,8 @@ npm run build:static     # the site, in dist/
 npm run preview:static   # serves dist/ on your network at :4173
 ```
 
-Or put `dist/` on any static host. Open the site on the big screen, pick a game and press **Show on
+Or put `dist/` on any static host. Every push to `main` publishes it to GitHub Pages, at
+<https://sawatdekrap.github.io/mattbox/> (`.github/workflows/pages.yml`). Open the site on the big screen, pick a game and press **Show on
 this screen**. The QR code points at whatever address the big screen was opened at, so on a laptop,
 open it at the laptop's network address (such as `http://192.168.1.20:4173`), not `localhost`. On a
 hosted site, the public address just works.
