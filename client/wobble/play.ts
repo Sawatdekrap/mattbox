@@ -82,6 +82,9 @@ const store = {
 let me = store.get(); // { pid, name, avatar } remembered across reloads
 let S: PhoneState = { phase: null, players: [], you: null };
 let editing = false;
+// Why this phone is back on the join screen, kept until it joins again. The game follows a kick
+// with a state update, which would otherwise clear the note straight away.
+let removedNote: string | undefined;
 let chosen =
   me.avatar && AVATARS.includes(me.avatar)
     ? me.avatar
@@ -142,7 +145,8 @@ function onMessage(m: WobbleServerMessage): void {
       me.pid = null;
       store.set(me);
       S.you = null;
-      return showJoin('The host removed you from the game. Join again whenever you like.');
+      removedNote = 'The host removed you from the game. Join again whenever you like.';
+      return showJoin(removedNote);
     default:
   }
 }
@@ -150,7 +154,7 @@ function onMessage(m: WobbleServerMessage): void {
 function applyState(s: StateMessage): void {
   const prev = S.phase;
   S = { ...S, ...s, you: s.you || null };
-  if (!S.you || editing) return showJoin();
+  if (!S.you || editing) return showJoin(S.you ? undefined : removedNote);
   if (s.phase === 'lobby') showLobby();
   else if (PLAY_PHASES.includes(s.phase)) showPlay(prev);
   else if (s.phase === 'reveal') onReveal(s.reveal, true);
@@ -200,6 +204,7 @@ $('#joinForm').addEventListener('submit', e => {
   me = { ...me, name, avatar: chosen };
   store.set(me);
   editing = false;
+  removedNote = undefined;
   nameInput.blur();
   codeInput.blur();
   // Not in a game yet: enter it, and the hello on entering joins with this name.

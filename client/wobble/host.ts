@@ -152,9 +152,17 @@ function renderSound(): void {
         ? '🔇 Sound off'
         : '🔊 Sound on';
 }
+// Whether the pill was asking for a click to start sound when this click or key press began. The
+// unlock listener in common.ts starts sound on that same press, before the pill hears the click, so
+// the pill can't tell from the sound's state alone whether to start it or to mute it.
+let pillAsking = false;
+for (const ev of ['pointerdown', 'keydown']) {
+  addEventListener(ev, () => (pillAsking = sound.ctx?.state !== 'running' && !sound.muted), {
+    capture: true,
+  });
+}
 soundBtn.addEventListener('click', () => {
-  const running = sound.ctx?.state === 'running';
-  if (running) sound.setMuted(!sound.muted);
+  if (!pillAsking) sound.setMuted(!sound.muted);
   sound.unlock();
   setTimeout(renderSound, 150);
 });
