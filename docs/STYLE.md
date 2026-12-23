@@ -37,6 +37,7 @@ settles. Nothing is thin, grey, glassy or corporate.
 | -------- | --------------------------------------------------------------------------- |
 | Wobble   | A toy-box tabletop: one ultramarine table, bone-white plastic dice          |
 | Gauntlet | A late-night arcade: flat vector shapes, chunky ink outlines, bouncy motion |
+| Landing  | A game-show stage: spotlights, a marquee sign, one jack-in-the-box          |
 
 A new game starts by writing its line, in the header comment of its main CSS file and in its
 `AGENTS.md`.
@@ -54,16 +55,16 @@ A new game starts by writing its line, in the header comment of its main CSS fil
 
 Each game chooses its own colours, but **fills the same roles**:
 
-| Role          | What it's for                                           | Wobble    | Gauntlet  |
-| ------------- | ------------------------------------------------------- | --------- | --------- |
-| Background    | One saturated or deep field the whole game sits on      | `#3046e8` | `#15122b` |
-| Deep / panel  | Cards, trays, panels, pills, a step from the background | `#1f2fb8` | `#2b2458` |
-| Ink           | Outlines, dark text on light surfaces, shadows          | `#1d1b3a` | `#15122b` |
-| Paper         | A warm white (never pure `#fff`) for light surfaces     | `#fff7e8` | `#fff8ec` |
-| Sun (primary) | Primary buttons, highlights, the thing to look at       | `#ffc93c` | `#ffd23f` |
-| Good          | Success, accepted, safe                                 | `#34e0a1` | `#2ee6a6` |
-| Bad           | Rejected, lost, hurry, destructive (armed)              | `#ff5a4e` | `#ff4d5e` |
-| Accent        | A pink for personality: shadows, hearts, defaults       | `#ff5da2` | `#ff3d7f` |
+| Role          | What it's for                                           | Wobble    | Gauntlet  | Landing   |
+| ------------- | ------------------------------------------------------- | --------- | --------- | --------- |
+| Background    | One saturated or deep field the whole game sits on      | `#3046e8` | `#15122b` | `#0d3b45` |
+| Deep / panel  | Cards, trays, panels, pills, a step from the background | `#1f2fb8` | `#2b2458` | `#0a2b33` |
+| Ink           | Outlines, dark text on light surfaces, shadows          | `#1d1b3a` | `#15122b` | `#0b1c21` |
+| Paper         | A warm white (never pure `#fff`) for light surfaces     | `#fff7e8` | `#fff8ec` | `#fff7ea` |
+| Sun (primary) | Primary buttons, highlights, the thing to look at       | `#ffc93c` | `#ffd23f` | `#ffcf3c` |
+| Good          | Success, accepted, safe                                 | `#34e0a1` | `#2ee6a6` | `#3ae3a4` |
+| Bad           | Rejected, lost, hurry, destructive (armed)              | `#ff5a4e` | `#ff4d5e` | `#ff5a4e` |
+| Accent        | A pink for personality: shadows, hearts, defaults       | `#ff5da2` | `#ff3d7f` | `#ff5da2` |
 
 - Keep the meanings: **yellow is "do this / look here", green is good, red is bad.** A new game
   shouldn't make red its primary button or green its warning.

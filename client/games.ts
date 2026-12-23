@@ -1,0 +1,119 @@
+import type { PartyKind } from '../src/game/protocol';
+
+/**
+ * How the landing page shows each game: a sentence, and what springs out of the Mattbox (the one
+ * jack-in-the-box in jackInTheBox.ts) when the game is picked. Its spring and outline colours come
+ * from `.jib-mid.<kind>` in landing.css. All art is our own static SVG markup, never player text.
+ *
+ * Art is drawn in the box's coordinates: the box's mouth is at about (65, 140), and the jack's head
+ * sits at (65, 45) on top of the spring.
+ */
+export interface GameCard {
+  /** One sentence: what the game is. */
+  blurb: string;
+  /** What springs out on top of the spring, drawn centred on (0, 0), about 64 units across. */
+  head: string;
+  /** Pieces that fly out of the box when it opens, each drawn around (0, 0), and where they land. */
+  bits: readonly Bit[];
+}
+
+export interface Bit {
+  x: number;
+  y: number;
+  /** Turn, in degrees. */
+  r: number;
+  svg: string;
+}
+
+/* Wobble's colours, from client/wobble/common.css. */
+const W = {
+  bone: '#fff7e8',
+  boneSide: '#e6cfa6',
+  ink: '#1d1b3a',
+  sun: '#ffc93c',
+  sunSide: '#d99a12',
+  gum: '#ff5da2',
+};
+
+/** A small letter die, 26 units square. */
+function wobbleDie(letter: string, lit = false): string {
+  return `<rect x="-13" y="-11" width="26" height="26" rx="7" fill="${lit ? W.sunSide : W.boneSide}"/>
+    <rect x="-13" y="-13" width="26" height="25" rx="7" fill="${lit ? W.sun : W.bone}"/>
+    <text x="0" y="5.5" class="die-letter" fill="${W.ink}" stroke="none">${letter}</text>`;
+}
+
+/* Gauntlet's colours, from client/gauntlet/style.css. */
+const G = {
+  ink: '#15122b',
+  paper: '#fff8ec',
+  hot: '#ff3d7f',
+  sun: '#ffd23f',
+  sky: '#4dd8ff',
+  lilac: '#c9a7ff',
+};
+const HEART = 'M0 9 C-15 -1 -11 -15 0 -7 C11 -15 15 -1 0 9 Z';
+const STAR = 'M0 -14 L4 -5 L13 -4 L6 3 L8 12 L0 7 L-8 12 L-6 3 L-13 -4 L-4 -5 Z';
+
+export const GAME_CARDS: Record<PartyKind, GameCard> = {
+  wobble: {
+    blurb: 'Race to spell words on a board of letter dice.',
+    head: `<rect x="-32" y="-28" width="64" height="62" rx="16" fill="${W.boneSide}"/>
+      <rect x="-32" y="-32" width="64" height="60" rx="16" fill="${W.bone}"/>
+      <g stroke="none">
+        <circle cx="-11" cy="-8" r="5" fill="${W.ink}"/><circle cx="11" cy="-8" r="5" fill="${W.ink}"/>
+        <circle cx="-9.4" cy="-9.6" r="1.7" fill="${W.bone}"/><circle cx="12.6" cy="-9.6" r="1.7" fill="${W.bone}"/>
+        <circle cx="-21" cy="5" r="4.5" fill="${W.gum}" opacity="0.55"/>
+        <circle cx="21" cy="5" r="4.5" fill="${W.gum}" opacity="0.55"/>
+      </g>
+      <path d="M-12 5 Q0 17 12 5" fill="none" stroke-width="3.5"/>`,
+    bits: [
+      { x: 22, y: -8, r: -14, svg: wobbleDie('W', true) },
+      { x: 0, y: 34, r: -10, svg: wobbleDie('O', true) },
+      { x: 126, y: 8, r: 12, svg: wobbleDie('R', true) },
+      { x: 160, y: 66, r: 20, svg: wobbleDie('D', true) },
+      { x: 174, y: 124, r: -8, svg: wobbleDie('S', true) },
+    ],
+  },
+  gauntlet: {
+    blurb: 'Survive a gauntlet of ten-second minigames and be the last one standing.',
+    head: `<path d="M-26 34 V-4 C-26 -40 26 -40 26 -4 V34 Z" fill="${G.lilac}"/>
+      <ellipse cx="0" cy="9" rx="15" ry="12" fill="${G.paper}" stroke="none"/>
+      <g stroke="none">
+        <circle cx="-9" cy="-10" r="4.2" fill="${G.ink}"/><circle cx="9" cy="-10" r="4.2" fill="${G.ink}"/>
+        <circle cx="-7.7" cy="-11.4" r="1.4" fill="${G.paper}"/><circle cx="10.3" cy="-11.4" r="1.4" fill="${G.paper}"/>
+      </g>
+      <ellipse cx="0" cy="3" rx="7" ry="5" fill="${G.hot}" stroke-width="2.5"/>
+      <rect x="-3.5" y="13" width="7" height="6" rx="1.5" fill="${G.paper}" stroke-width="2"/>`,
+    bits: [
+      {
+        x: 22,
+        y: -6,
+        r: -16,
+        svg: `<path d="${HEART}" transform="scale(1.6)" fill="${G.hot}" stroke-width="2"/>`,
+      },
+      {
+        x: 2,
+        y: 30,
+        r: -8,
+        svg: `<path d="${HEART}" transform="scale(1.4)" fill="${G.hot}" stroke-width="2.2"/>`,
+      },
+      { x: 120, y: 4, r: 14, svg: `<path d="${STAR}" fill="${G.sun}" stroke-width="3"/>` },
+      {
+        x: 162,
+        y: 50,
+        r: 10,
+        svg: `<path d="M0 12 C-3 22 4 28 -1 38" fill="none" stroke-width="2"/>
+          <path d="M-4 15 L4 15 L0 9 Z" fill="${G.sky}" stroke-width="2.5"/>
+          <ellipse cx="0" cy="-6" rx="15" ry="18" fill="${G.sky}" stroke-width="3"/>
+          <ellipse cx="-6" cy="-12" rx="3" ry="6" fill="${G.paper}" stroke="none" transform="rotate(25 -6 -12)"/>`,
+      },
+      {
+        x: 172,
+        y: 124,
+        r: 28,
+        svg: `<path d="M0 2 L0 28" stroke-width="5"/>
+          <rect x="-14" y="-12" width="28" height="16" rx="4" fill="${G.sun}" stroke-width="3"/>`,
+      },
+    ],
+  },
+};

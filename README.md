@@ -1,6 +1,6 @@
-# Party Games
+# Mattbox
 
-Two party games, and a lobby to start and join them, played like a game show: one **big screen**
+A box of party games, and a landing page to start and join them, played like a game show: one **big screen**
 shows the game to the room, and everyone plays on their own phone after joining with a
 4-letter code.
 
@@ -80,11 +80,18 @@ instance, and expect a restart to end them. Behind a path prefix, open it with a
 
 ## Playing
 
-- **Start a game** from the lobby. That tab becomes the big screen and shows a QR code, the address
-  to type, and the game's **4-letter code**.
+- **Start a game** from the landing page (`/`). Turn through the games with the arrows, the arrow
+  keys, a swipe or the scroll wheel; each shows its name, a sentence and its player count. Turning
+  shuts the Mattbox, a jack-in-the-box, and winds its crank with a clatter; stay on a game for a
+  second and it springs open with a boing and something from that game (the sound button in the
+  corner mutes it). **Start** (or Enter) turns that tab into the game's big
+  screen. The Wi-Fi button explains how to play and why everyone needs the same Wi-Fi, and the
+  full-screen button hides the browser on the TV. The big screen shows a QR code, the address to
+  type, and the game's **4-letter code**.
 - **Join** by scanning the QR code, which opens the player page with the code filled in, or by
-  opening the address and typing the code. In the lobby, **Join a game** takes a code and opens the
-  right game's page. In server mode the lobby lists running games instead, with a **Join** button.
+  opening the address and typing the code. On the landing page, **Got a code?** takes a code and
+  opens the right game's page. There's no public list of running games,
+  in either network mode: you join by code.
 - **Phones sleep and reload.** The player page reconnects by itself and rejoins as the same player.
 - **Reloading the big screen:**
   - Peer to peer: the game ran in that tab, so a reload starts a **fresh game of the same kind under
@@ -254,7 +261,7 @@ computer, open the big screen in one tab and the player page (`/gauntlet/?code=A
 | `src/game/random.ts`, `timers.ts` | Web Crypto randomness and timer helpers, so game rules run in browsers                        |
 | `src/game/wobble/`                | Wobble's rules, board solver and dictionary (`dictionaryFile.ts` reads it in Node)            |
 | `src/game/gauntlet/`              | Gauntlet's match rules, and its minigames' plans, bars and scoring                            |
-| `client/index.html`               | The lobby, with `main.ts`, `lobby.ts` and `net.ts`                                            |
+| `client/index.html`               | The landing page: `main.ts` and the modules it imports, and `landing.css`                     |
 | `client/party/connection.ts`      | The game pages' link: host or enter by code, reconnects, gives up when the big screen is gone |
 | `client/party/localHost.ts`       | Peer to peer: the game server inside the big screen's tab                                     |
 | `client/party/peer.ts`            | Peer to peer: PeerJS settings, phones' data channels, heartbeat                               |

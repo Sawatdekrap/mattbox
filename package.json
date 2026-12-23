@@ -2,7 +2,7 @@
   "name": "party-games",
   "version": "1.0.0",
   "private": true,
-  "description": "Wobble and Gauntlet: party games for one big screen and everyone's phones, peer to peer",
+  "description": "Mattbox: party games for one big screen and everyone's phones, peer to peer",
   "license": "UNLICENSED",
   "main": "out/index.js",
   "engines": {

@@ -2,171 +2,121 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Party Games</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0d3b45" />
+    <title>Mattbox</title>
     <link rel="icon" href="data:," />
     <style>
-      html,
-      body {
-        margin: 0;
-        height: 100%;
-        background: #0e1116;
-        color: #c9d1d9;
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      }
-      [hidden] {
-        display: none !important;
-      }
-      button,
-      input,
-      select {
-        font: inherit;
-        color: inherit;
-        border-radius: 6px;
-        border: 1px solid #30363d;
-        padding: 8px 12px;
-      }
-      input,
-      select {
-        background: #0d1117;
-        min-width: 0;
-      }
-      button {
-        background: #238636;
-        border-color: #2ea043;
-        color: #ffffff;
-        cursor: pointer;
-      }
-      button:disabled {
-        background: #21262d;
-        border-color: #30363d;
-        color: #6e7681;
-        cursor: default;
-      }
-      #lobby {
-        position: fixed;
-        inset: 0;
-        display: grid;
-        place-items: center;
-        background: rgb(14 17 22 / 0.75);
-        padding: 16px;
-        box-sizing: border-box;
-      }
-      #lobby .panel {
-        width: 100%;
-        max-width: 440px;
-        max-height: 100%;
-        overflow-y: auto;
-        background: #161b22;
-        border: 1px solid #30363d;
-        border-radius: 12px;
-        padding: 24px;
-        box-sizing: border-box;
-        display: grid;
-        gap: 16px;
-      }
-      #lobby h1,
-      #lobby h2 {
-        margin: 0;
-      }
-      #lobby h1 {
-        font-size: 24px;
-      }
-      #lobby h2 {
-        font-size: 14px;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        color: #8b949e;
-      }
-      #lobby label {
-        display: grid;
-        gap: 6px;
-        font-size: 14px;
-      }
-      #create-form,
-      #join-form {
-        display: grid;
-        grid-template-columns: 1fr auto;
-        gap: 8px;
-      }
-      #games {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-        display: grid;
-        gap: 8px;
-      }
-      #games li {
-        display: grid;
-        grid-template-columns: 1fr auto auto auto;
-        align-items: center;
-        gap: 12px;
-        padding: 8px 8px 8px 12px;
-        border: 1px solid #30363d;
-        border-radius: 8px;
-      }
-      #games li.empty {
-        display: block;
-        color: #8b949e;
-        border-style: dashed;
-        padding: 12px;
-      }
-      #games .game-name {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .hint {
-        margin: -8px 0 0;
-        font-size: 13px;
-        color: #8b949e;
-      }
-      #games .kind,
-      #games .count {
-        color: #8b949e;
-        font-variant-numeric: tabular-nums;
-      }
-      #lobby-status {
-        margin: 0;
-        min-height: 1.2em;
-        color: #f85149;
-      }
+      html { background: #0d3b45; }
+      body { opacity: 0; }
+      html.ready body { opacity: 1; transition: opacity 0.15s; }
     </style>
   </head>
   <body>
-    <div id="lobby">
-      <div class="panel">
-        <h1>Party Games</h1>
-        <label>
-          Your name
-          <input id="player-name" maxlength="16" autocomplete="nickname" />
-        </label>
-        <label>
-          Game type
-          <select id="game-kind"></select>
-        </label>
-        <p id="game-kind-description" class="hint"></p>
-        <form id="create-form">
-          <input id="game-name" maxlength="24" placeholder="New game name" aria-label="Game name" />
-          <button id="create-button" type="submit" disabled>Show on this screen</button>
-        </form>
-        <h2>Join a game</h2>
-        <form id="join-form" hidden>
+    <div id="drift" class="drift" aria-hidden="true"></div>
+    <main class="stage">
+      <div class="spot left" aria-hidden="true"></div>
+      <div class="spot right" aria-hidden="true"></div>
+
+      <header class="marquee">
+        <div class="sign"><h1 class="title">Mattbox</h1></div>
+      </header>
+
+      <div class="corner left">
+        <button id="help-button" class="round-btn" type="button" aria-label="How to play" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M2.5 9.5 C8 4.2 16 4.2 21.5 9.5" />
+            <path d="M5.8 13 C9.5 9.6 14.5 9.6 18.2 13" />
+            <path d="M9.2 16.4 C11 14.9 13 14.9 14.8 16.4" />
+            <circle cx="12" cy="19.6" r="1.4" class="dot-fill" />
+          </svg>
+        </button>
+      </div>
+      <div class="corner right">
+        <button id="sound-button" class="pill-btn" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9.5 H7.5 L12 5.5 V18.5 L7.5 14.5 H4 Z" class="dot-fill" />
+            <path class="waves" d="M15.5 9 C16.8 10.6 16.8 13.4 15.5 15 M18.2 6.6 C20.8 9.6 20.8 14.4 18.2 17.4" />
+            <path class="cross" d="M16 9.5 L21 14.5 M21 9.5 L16 14.5" />
+          </svg>
+          <span id="sound-label"></span>
+        </button>
+        <button id="fullscreen-button" class="round-btn" type="button" aria-label="Full screen" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="grow" d="M4 9 V4 H9 M15 4 H20 V9 M20 15 V20 H15 M9 20 H4 V15" />
+            <path class="shrink" d="M9 4 V9 H4 M20 9 H15 V4 M15 20 V15 H20 M4 15 H9 V20" />
+          </svg>
+        </button>
+      </div>
+
+      <section class="picker" aria-label="Choose a game">
+        <button id="prev" class="arrow" type="button" aria-label="Previous game">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 L8 12 L15 19" /></svg>
+        </button>
+        <div id="slot" class="slot"></div>
+        <button id="next" class="arrow" type="button" aria-label="Next game">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 L16 12 L9 19" /></svg>
+        </button>
+        <div id="dots" class="dots" role="group" aria-label="Games"></div>
+      </section>
+
+      <section id="info" class="info" aria-live="polite">
+        <h2 id="game-name" class="game-name"></h2>
+        <p id="game-blurb" class="blurb"></p>
+        <p class="players">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="7.5" r="4.5" />
+            <path d="M3.5 21 C3.5 15 7.5 12.8 12 12.8 C16.5 12.8 20.5 15 20.5 21 Z" />
+          </svg>
+          <span id="game-players"></span>
+        </p>
+        <button id="start" class="btn start" type="button"></button>
+      </section>
+
+      <section class="join" aria-labelledby="join-title">
+        <h2 id="join-title">Got a code?</h2>
+        <form id="join-form" class="join-form" novalidate>
           <input
             id="join-code"
+            class="code-input"
             maxlength="4"
-            placeholder="4-letter code"
+            size="4"
+            placeholder="ABCD"
             aria-label="Game code"
             autocomplete="off"
             autocapitalize="characters"
+            autocorrect="off"
             spellcheck="false"
+            enterkeyhint="go"
           />
-          <button id="join-button" type="submit">Join</button>
+          <button id="join-button" class="btn" type="submit">Join</button>
         </form>
-        <ul id="games" hidden></ul>
-        <p id="lobby-status" role="status"></p>
-      </div>
-    </div>
+        <p id="join-status" class="join-status" role="status" aria-live="polite"></p>
+      </section>
+    </main>
+
+    <dialog id="help" class="help" aria-labelledby="help-title">
+      <h2 id="help-title">How to play</h2>
+      <ol>
+        <li>Put this page on the TV, from a laptop or computer. Pick a game and press Start.</li>
+        <li>
+          Everyone else plays on their phone. Scan the QR code on the big screen, or type its
+          4-letter code here under <strong>Got a code?</strong>
+        </li>
+      </ol>
+      <h3>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M2.5 9.5 C8 4.2 16 4.2 21.5 9.5" />
+          <path d="M5.8 13 C9.5 9.6 14.5 9.6 18.2 13" />
+          <path d="M9.2 16.4 C11 14.9 13 14.9 14.8 16.4" />
+          <circle cx="12" cy="19.6" r="1.4" class="dot-fill" />
+        </svg>
+        Wi-Fi
+      </h3>
+      <p id="help-wifi"></p>
+      <p id="help-trouble"></p>
+      <form method="dialog"><button class="btn" type="submit">Got it</button></form>
+    </dialog>
 
     <script type="module" src="./main.ts"></script>
   </body>

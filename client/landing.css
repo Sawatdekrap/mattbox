@@ -1,0 +1,697 @@
+/* Mattbox, the landing page: a game-show stage. A deep teal stage under two sweeping spotlights,
+   a marquee sign in bulbs, and one jack-in-the-box, the Mattbox, on a round stage of its own,
+   that springs out something from whichever game is picked. Faint shapes from the games drift up
+   behind it all. Fonts are imported from @fontsource in main.ts. */
+
+:root {
+  --stage: #0d3b45;
+  --stage-glow: #17636e;
+  --deep: #0a2b33;
+  --ink: #0b1c21;
+  --paper: #fff7ea;
+  --sun: #ffcf3c;
+  --sun-side: #d99c12;
+  --good: #3ae3a4;
+  --bad: #ff5a4e;
+  --accent: #ff5da2;
+  --soft: rgba(255, 247, 234, 0.74);
+  --display: 'Bagel Fat One', 'Baloo 2', system-ui, sans-serif;
+  --ui: 'Baloo 2', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --snap: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* The whole page is a fixed stage of --w × --h rem, and a rem is whatever makes that fit the
+     window. So it never scrolls, and grows to fill a TV or shrinks to fit a phone. */
+  --w: 50;
+  --h: 40;
+  font-size: min(calc(100vw / var(--w)), calc(100dvh / var(--h)));
+}
+
+* { box-sizing: border-box; }
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--stage);
+  color: var(--paper);
+  font-family: var(--ui);
+  font-weight: 600;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  height: 100dvh;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% -8%, var(--stage-glow), transparent 70%),
+    radial-gradient(ellipse 90% 40% at 50% 112%, #082a31, transparent 70%),
+    var(--stage);
+}
+
+button, input { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+.stage {
+  /* Where the spotlights hang (above the stage's top corners), the angle that puts their beams on
+     the box, and a length that puts the box about 70% of the way along, where the beam's brightest. */
+  --spot-l-x: -6rem;
+  --spot-l-a: -34deg;
+  --spot-l-len: 48rem;
+  --spot-r-x: 54rem;
+  --spot-r-a: 56deg;
+  --spot-r-len: 70rem;
+
+  position: relative;
+  isolation: isolate;
+  width: calc((var(--w) - 2) * 1rem);
+  height: calc((var(--h) - 2) * 1rem);
+  display: grid;
+  grid-template-columns: 27rem 1fr;
+  grid-template-rows: 6.5rem 1fr auto;
+  grid-template-areas:
+    'marquee marquee'
+    'picker info'
+    'join join';
+  gap: 1.2rem 1.6rem;
+}
+
+/* ------------------------------------------------------------ decoration */
+
+/* Two spotlights crossing on the box, slowly sweeping. Each beam is a cone of light drawn by a
+   gradient with soft sides, fading in from the lamp and out past the box: no blur or clipping,
+   which would leave a hard-edged box round it. */
+.spot {
+  --len: 38rem;
+  position: absolute;
+  z-index: -1;
+  top: -4rem;
+  width: calc(var(--len) * 0.4);
+  height: var(--len);
+  margin-left: calc(var(--len) * -0.2);
+  transform-origin: 50% 0;
+  transform: rotate(var(--a));
+  background: conic-gradient(
+    from 171deg at 50% 0%,
+    transparent 0deg,
+    rgba(255, 244, 214, 0.14) 6deg,
+    rgba(255, 244, 214, 0.14) 12deg,
+    transparent 18deg
+  );
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent);
+  pointer-events: none;
+  animation: sweep 9s ease-in-out infinite alternate;
+}
+.spot.left {
+  --a: var(--spot-l-a);
+  --len: var(--spot-l-len);
+  left: var(--spot-l-x);
+}
+.spot.right {
+  --a: var(--spot-r-a);
+  --len: var(--spot-r-len);
+  left: var(--spot-r-x);
+  animation-delay: -4.5s;
+}
+
+/* Faint dice, hearts and stars drifting up behind everything (decor.ts scatters them). */
+.drift {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.drifter {
+  position: absolute;
+  top: 0;
+  width: var(--size);
+  height: var(--size);
+  color: var(--paper);
+  opacity: 0.07;
+  transform: translateY(var(--start));
+  animation-name: drift;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+.drifter.tint-1 { color: var(--sun); opacity: 0.08; }
+.drifter.tint-2 { color: var(--accent); opacity: 0.09; }
+.drifter svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+.drifter .cut { fill: var(--stage); }
+.drifter text { font-family: var(--display); font-size: 13px; text-anchor: middle; }
+
+/* ------------------------------------------------------------ corner buttons */
+
+/* In the window's corners, clear of the sign. */
+.corner {
+  position: fixed;
+  z-index: 3;
+  top: 1rem;
+  display: flex;
+  gap: 0.6rem;
+}
+.corner.left { left: 1rem; }
+.corner.right { right: 1rem; }
+.round-btn,
+.pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 3rem;
+  border: 0;
+  border-radius: 99rem;
+  background: var(--deep);
+  color: var(--paper);
+  cursor: pointer;
+  box-shadow: 0 0.2rem 0 var(--ink);
+  transition: transform 0.12s var(--snap), background 0.15s, color 0.15s;
+  touch-action: manipulation;
+}
+.round-btn { width: 3rem; padding: 0; }
+.pill-btn { gap: 0.45rem; padding: 0 1.1rem 0 0.85rem; font-size: 1.05rem; font-weight: 800; }
+.round-btn:hover,
+.pill-btn:hover { transform: scale(1.06); }
+.round-btn svg,
+.pill-btn svg {
+  flex: none;
+  width: 1.6rem;
+  height: 1.6rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dot-fill { fill: currentColor; stroke: none; }
+.pill-btn .cross { display: none; }
+.pill-btn.muted { color: var(--soft); }
+.pill-btn.muted .waves { display: none; }
+.pill-btn.muted .cross { display: inline; }
+/* Sound waits for a click: the button asks for one. */
+.pill-btn.waiting {
+  background: var(--sun);
+  color: var(--ink);
+  animation: nudge 1.1s ease-in-out infinite alternate;
+}
+#fullscreen-button .shrink { display: none; }
+#fullscreen-button.on .grow { display: none; }
+#fullscreen-button.on .shrink { display: inline; }
+
+/* ------------------------------------------------------------ how to play */
+
+.help {
+  width: min(36rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  border: 0;
+  border-radius: 1.6rem;
+  padding: 1.8rem 2.1rem 1.6rem;
+  background: var(--deep);
+  color: var(--paper);
+  font-size: 1.2rem;
+  line-height: 1.35;
+  box-shadow: 0 0 0 0.25rem var(--sun), 0.5rem 0.6rem 0 var(--ink);
+}
+.help[open] { animation: pop-in 0.35s var(--snap); }
+.help::backdrop { background: rgba(4, 18, 22, 0.72); }
+.help h2,
+.help h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  line-height: 1.05;
+  color: var(--sun);
+  text-shadow: 0.05em 0.05em 0 var(--accent);
+}
+.help h2 { font-size: 2.4rem; margin-bottom: 1rem; }
+.help h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.6rem;
+  margin: 1.3rem 0 0.4rem;
+}
+.help h3 svg {
+  width: 1.6rem;
+  height: 1.6rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.help ol { margin: 0; padding-left: 1.4rem; display: grid; gap: 0.6rem; }
+.help p { margin: 0.4rem 0 0; }
+.help strong { color: var(--sun); }
+.help form { margin: 1.4rem 0 0; text-align: right; }
+
+/* ------------------------------------------------------------ marquee sign */
+
+.marquee {
+  grid-area: marquee;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.7rem;
+  text-align: center;
+}
+.sign {
+  position: relative;
+  /* Clear of the ring of bulbs (inset 0.55rem, 0.38rem thick), so they frame the title. */
+  padding: 1.15rem 2.7rem 1.3rem;
+  border-radius: 1.4rem;
+  background: var(--deep);
+  box-shadow: inset 0 0 0 0.26rem var(--sun), 0 0.4rem 0 var(--ink);
+  transform: rotate(-1.5deg);
+  animation: pop-in 0.6s var(--snap) both;
+}
+/* The bulbs: a dotted ring that twinkles. */
+.sign::before {
+  content: '';
+  position: absolute;
+  inset: 0.55rem;
+  border: 0.38rem dotted var(--sun);
+  border-radius: 1rem;
+  filter: drop-shadow(0 0 0.3rem rgba(255, 207, 60, 0.7));
+  animation: twinkle 1.4s steps(2, jump-none) infinite;
+  pointer-events: none;
+}
+.title {
+  position: relative;
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 3.3rem;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--sun);
+  text-shadow: 0.05em 0.05em 0 var(--accent), 0.1em 0.1em 0 var(--ink);
+}
+
+/* ------------------------------------------------------------ the picker */
+
+.picker {
+  grid-area: picker;
+  display: grid;
+  grid-template-columns: auto auto auto;
+  grid-template-rows: minmax(0, 1fr) auto;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem 0.4rem;
+  min-height: 0;
+}
+.slot {
+  position: relative;
+  grid-row: 1;
+  grid-column: 2;
+  height: 100%;
+  aspect-ratio: 238 / 316;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.arrow {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3.6rem;
+  height: 3.6rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sun);
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: inset 0 -0.24rem 0 var(--sun-side), 0 0.18rem 0 var(--ink);
+  transition: transform 0.12s var(--snap), box-shadow 0.08s;
+  touch-action: manipulation;
+  position: relative;
+  z-index: 2;
+}
+.arrow svg { width: 1.9rem; height: 1.9rem; fill: none; stroke: currentColor; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
+.arrow:hover { transform: scale(1.08); }
+.arrow:active {
+  transform: translateY(0.15rem);
+  box-shadow: inset 0 -0.1rem 0 var(--sun-side), 0 0 0 var(--ink);
+}
+
+/* A dot for each game, the picked one long and yellow. */
+.dots {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  gap: 0.6rem;
+}
+.dot {
+  width: 1rem;
+  height: 1rem;
+  padding: 0;
+  border: 0;
+  border-radius: 99rem;
+  background: rgba(255, 247, 234, 0.28);
+  cursor: pointer;
+  transition: width 0.3s var(--snap), background 0.2s;
+}
+.dot:hover { background: rgba(255, 247, 234, 0.5); }
+.dot.on { width: 2.4rem; background: var(--sun); }
+
+/* ------------------------------------------------------------ the jack-in-the-box */
+
+/* The round stage it stands on stays put while the box hops. */
+.jib-stage { position: absolute; inset: 0; }
+.bulb {
+  fill: var(--sun);
+  animation: bulb 1.2s steps(2, jump-none) infinite;
+  animation-delay: calc(var(--i) * 0.6s);
+}
+
+/* The box is the same whichever game is picked: pink, with a sun lid and an M on the front. */
+.jib {
+  --b-face: var(--accent);
+  --b-side: #c93f80;
+  --b-panel: var(--deep);
+  --b-lid: var(--sun);
+  --b-lid-side: var(--sun-side);
+  --b-inside: #2a0b1d;
+  --b-ink: var(--ink);
+
+  position: absolute;
+  inset: 0;
+  transform-origin: 30% 90%;
+}
+/* What's inside takes the picked game's colours. */
+.jib-mid { --j-ink: var(--ink); --j-spring: var(--paper); }
+.jib-mid.wobble { --j-ink: #1d1b3a; --j-spring: #fff7e8; }
+.jib-mid.gauntlet { --j-ink: #15122b; --j-spring: #4dd8ff; }
+.box-letter {
+  font-family: var(--display);
+  font-size: 64px;
+  text-anchor: middle;
+  fill: var(--sun);
+  paint-order: stroke;
+}
+.box-letter.shadow { fill: var(--ink); }
+.jib-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.die-letter {
+  font-family: var(--display);
+  font-size: 17px;
+  text-anchor: middle;
+}
+.die-letter.big { font-size: 48px; }
+
+/* Closed: the lid is down, and everything inside is tucked away in the mouth. */
+.lid {
+  transform-origin: 6px 151px;
+  transition: transform 0.16s ease-in;
+}
+.spring {
+  transform-origin: 65px 143px;
+  transform: scaleY(0.08);
+  opacity: 0;
+}
+.head {
+  transform-origin: 65px 80px;
+  opacity: 0;
+}
+.sway { transform-origin: 65px 143px; }
+.bit {
+  transform: translate(65px, 140px) scale(0);
+  transition: transform 0.15s ease-in;
+}
+/* Turning through the games: the lid's shut, the box hops, and the crank winds until it opens
+   (jackInTheBox.ts turns it). */
+.jib.winding { animation: hop 0.3s var(--snap); }
+
+/* Open: the lid flies up, the jack springs out and the game's pieces scatter. */
+.jib.open { animation: squash 0.45s var(--snap); }
+.open .lid {
+  transform: rotate(-112deg);
+  transition: transform 0.5s var(--snap);
+}
+.open .spring { animation: spring-up 0.75s var(--snap) 0.1s both; }
+.open .head { animation: jack-up 0.75s var(--snap) 0.1s both; }
+.open .sway { animation: sway 2.6s 0.85s infinite; }
+.open .bit {
+  transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(1);
+  transition: transform 0.65s var(--snap) calc(0.22s + var(--d));
+}
+
+/* ------------------------------------------------------------ the picked game */
+
+.info {
+  --g-sun: var(--sun);
+  --g-accent: var(--accent);
+  grid-area: info;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 1rem;
+  min-width: 0;
+}
+.info.wobble { --g-sun: #ffc93c; --g-accent: #ff5da2; }
+.info.gauntlet { --g-sun: #ffd23f; --g-accent: #ff3d7f; }
+.game-name {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 4rem;
+  line-height: 1;
+  color: var(--g-sun);
+  text-shadow: 0.05em 0.05em 0 var(--g-accent), 0.1em 0.1em 0 var(--ink);
+  transform: rotate(-2deg);
+  white-space: nowrap;
+}
+/* Always three lines tall, however long the sentence, so the player count and Start button stay
+   put as the games turn. Longer than three lines is cut off with an ellipsis. */
+.blurb {
+  margin: 0;
+  font-size: 1.45rem;
+  line-height: 1.25;
+  height: calc(3 * 1.25em);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.players {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0.25rem 1rem 0.3rem 0.75rem;
+  border-radius: 99rem;
+  background: var(--deep);
+  font-size: 1.35rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.players svg { width: 1.35rem; height: 1.35rem; fill: currentColor; }
+.info.swap .game-name { animation: slam 0.45s var(--snap); }
+.info.swap .blurb,
+.info.swap .players { animation: rise 0.4s var(--out) both; }
+.info.swap .players { animation-delay: 0.05s; }
+
+/* ------------------------------------------------------------ buttons */
+
+.btn {
+  --face: var(--sun);
+  --side: var(--sun-side);
+  border: 0;
+  border-radius: 0.7em;
+  padding: 0.4em 1.3em 0.5em;
+  background: var(--face);
+  color: var(--ink);
+  font-size: 1.4rem;
+  font-weight: 800;
+  line-height: 1.2;
+  cursor: pointer;
+  box-shadow: inset 0 -0.22em 0 var(--side), 0 0.14em 0 rgba(0, 0, 0, 0.35);
+  transition: transform 0.08s, box-shadow 0.08s, filter 0.15s;
+  touch-action: manipulation;
+}
+.btn:hover:not(:disabled) { filter: brightness(1.06); }
+.btn:active:not(:disabled) {
+  transform: translateY(0.12em);
+  box-shadow: inset 0 -0.08em 0 var(--side), 0 0 0 rgba(0, 0, 0, 0.35);
+}
+.btn:disabled { filter: saturate(0.3) brightness(0.8); cursor: default; }
+.btn.start { font-size: 1.7rem; margin-top: 0.4rem; }
+
+/* ------------------------------------------------------------ join by code */
+
+.join {
+  grid-area: join;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.4rem;
+  padding: 0.8rem 1.6rem 1.9rem;
+  border-radius: 1.4rem;
+  background: var(--deep);
+  box-shadow: 0 0.35rem 0 var(--ink);
+}
+.join h2 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 1.9rem;
+  line-height: 1.05;
+  color: var(--sun);
+  text-shadow: 0.05em 0.05em 0 var(--accent);
+}
+.join-form {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+.code-input {
+  width: 6.8em;
+  min-width: 0;
+  /* Bagel Fat One's capitals sit low in its line box: the extra padding at the bottom lifts them
+     to the middle of the paper face (above its darker bottom edge). Checked by eye in Chrome. */
+  padding: 0 0.2em 0.24em 0.5em;
+  border: 0;
+  border-radius: 0.4em;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 2rem;
+  letter-spacing: 0.3em;
+  text-align: center;
+  text-transform: uppercase;
+  box-shadow: inset 0 -0.12em 0 #e6d2ac, 0 0.08em 0 rgba(0, 0, 0, 0.35);
+}
+.code-input::placeholder { color: rgba(11, 28, 33, 0.25); }
+.join-status {
+  position: absolute;
+  left: 1rem;
+  right: 1rem;
+  bottom: 0.35rem;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: center;
+  color: var(--soft);
+}
+.join-status.bad { color: var(--bad); }
+
+/* Narrower than 16:10, the stage fills the width and the corners come close to the sign: the sound
+   button is just its icon (still yellow and pulsing while it waits for a click). */
+@media (max-aspect-ratio: 8 / 5) {
+  #sound-label { display: none; }
+  .pill-btn { width: 3rem; padding: 0; }
+}
+
+/* ------------------------------------------------------------ portrait: phones */
+
+@media (max-aspect-ratio: 4 / 5) {
+  :root { --w: 32; --h: 58; }
+  .stage {
+    --spot-l-x: -3rem;
+    --spot-l-a: -33deg;
+    --spot-l-len: 46rem;
+    --spot-r-x: 33rem;
+    --spot-r-a: 35deg;
+    --spot-r-len: 47rem;
+    grid-template-columns: 1fr;
+    grid-template-rows: 5.7rem 1fr auto auto;
+    grid-template-areas: 'marquee' 'picker' 'info' 'join';
+  }
+  .title { font-size: 2.6rem; }
+  .info { justify-items: center; text-align: center; gap: 0.7rem; }
+  .game-name { font-size: 3.2rem; }
+  .blurb { font-size: 1.3rem; }
+  .join { flex-direction: column; gap: 0.6rem; padding: 0.9rem 1.2rem 2rem; }
+  .code-input { flex: 1 1 auto; width: 100%; }
+  .join-form { width: 100%; }
+  .corner { top: 1.1rem; }
+  .corner.left { left: 0.8rem; }
+  .corner.right { right: 0.8rem; }
+}
+
+/* ------------------------------------------------------------ motion */
+
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.85) translateY(1rem); }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(0.6rem); }
+}
+@keyframes slam {
+  from { opacity: 0; transform: rotate(-2deg) scale(1.5); }
+}
+@keyframes sweep {
+  from { transform: rotate(calc(var(--a) - 4deg)); }
+  to { transform: rotate(calc(var(--a) + 4deg)); }
+}
+@keyframes drift {
+  from { transform: translate(0, 105dvh) rotate(0deg); }
+  50% { transform: translate(var(--sway), 45dvh) rotate(calc(var(--spin) / 2)); }
+  to { transform: translate(0, -15dvh) rotate(var(--spin)); }
+}
+@keyframes bulb {
+  50% { fill: var(--paper); }
+}
+@keyframes nudge {
+  to { transform: scale(1.07); }
+}
+@keyframes twinkle {
+  50% { border-color: var(--paper); }
+}
+@keyframes squash {
+  30% { transform: scale(1.05, 0.93); }
+  60% { transform: scale(0.98, 1.03); }
+}
+@keyframes spring-up {
+  from { transform: scaleY(0.08); opacity: 1; }
+  55% { transform: scaleY(1.14); }
+  78% { transform: scaleY(0.94); }
+  to { transform: scaleY(1); opacity: 1; }
+}
+@keyframes jack-up {
+  from { transform: translateY(58px) scale(0.5); opacity: 0; }
+  12% { opacity: 1; }
+  55% { transform: translateY(-9px) scale(1.06); }
+  78% { transform: translateY(4px) scale(0.98); }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+/* Swings out from upright, where the jack lands, so it starts without a jump: fastest through the
+   middle and slowing at each end, like a pendulum. */
+@keyframes sway {
+  0% { transform: rotate(0deg); animation-timing-function: ease-out; }
+  25% { transform: rotate(3deg); animation-timing-function: ease-in-out; }
+  75% { transform: rotate(-3deg); animation-timing-function: ease-in; }
+  100% { transform: rotate(0deg); }
+}
+@keyframes hop {
+  35% { transform: translateY(-0.5rem) rotate(-2deg); }
+  70% { transform: translateY(0.1rem) rotate(1deg); }
+}
+@keyframes shake {
+  20%, 60% { transform: translateX(-0.25em); }
+  40%, 80% { transform: translateX(0.25em); }
+}
+.shake { animation: shake 0.35s ease-in-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  /* With no animation to bring them in, show the open box's insides as they end up. */
+  .open .spring,
+  .open .head { opacity: 1; transform: none; }
+}

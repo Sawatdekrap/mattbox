@@ -1,4 +1,4 @@
-# Party Games
+# Mattbox
 
 Party games played like a game show. One **big screen** (a laptop on the TV) shows the game to the
 room, and everyone plays on their own phone after joining with a 4-letter code or a QR code. Nothing
@@ -63,7 +63,7 @@ peer works between two tabs on one computer.
 | `src/game/<game>/`                   | A game's rules. The referee: phones only draw what it says and send input                         |
 | `client/party/`                      | How pages connect: `connection.ts`, `peer.ts` (phones), `localHost.ts` (big screen runs the game) |
 | `client/<game>/`                     | A game's pages: `index.html` (phone) and `host.html` (big screen)                                 |
-| `client/index.html`                  | The lobby: start a game, or join one by code                                                      |
+| `client/index.html`, `games.ts`      | The landing page: turn through the games on the Mattbox, start one, or join by code               |
 | `src/index.ts`, `src/game/server.ts` | Server mode only: Express and WebSockets into the same hub                                        |
 
 ## Rules for every change
@@ -105,8 +105,11 @@ peer works between two tabs on one computer.
    `handle`, `stop`, `playerCount`). Keep it browser-safe and tested. Drive its timers through
    overridable methods, as both games do, so tests can control time.
 3. **Register it:**
-   - Add an entry to `PARTY_KINDS` in `src/game/protocol.ts` (label, description, path, max players).
+   - Add an entry to `PARTY_KINDS` in `src/game/protocol.ts` (label, path, max players).
    - Add a factory in `partyGameFactory` (`src/game/partyGames.ts`).
+   - Add its landing page entry to `GAME_CARDS` in `client/games.ts`: one sentence, and what springs
+     out of the Mattbox for it (the jack, the pieces that fly out). Give those their colours as
+     `.jib-mid.<game>`, and the name its colours as `.info.<game>`, in `client/landing.css`.
 4. **Pages:**
    - Add `client/<game>/index.html` (phone) and `client/<game>/host.html` (big screen), both
      connecting through `connectParty('player' | 'host', …)` in `client/party/connection.ts`.

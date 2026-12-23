@@ -8,13 +8,12 @@ export const MAX_GAME_NAME_LENGTH = 24;
 /** Longer messages from a page are dropped unread. No game needs more. */
 export const MAX_MESSAGE_LENGTH = 1024;
 
-/** What the lobby and the server need to know about a kind of party game. */
+/** What the landing page and the server need to know about a kind of party game. */
 export interface PartyKindInfo {
   label: string;
-  description: string;
   /** The folder its pages are in, relative to the app. */
   path: string;
-  /** Players who can join. The lobby shows it. */
+  /** Players who can join. The landing page shows it. */
   maxPlayers: number;
   /**
    * Sockets that can be in the party as players at once. A phone that reconnects keeps its old
@@ -29,20 +28,16 @@ export interface PartyKindInfo {
 /**
  * Party games, played like a game show: one big screen hosts the game and shows it to the room, and
  * everyone plays on their own phone or browser, joining with a short code. Each kind has its own pages at `path` (relative to the app): `path` is the player's
- * controller and `path` + `host.html` the big screen. The lobby's dropdown lists these.
+ * controller and `path` + `host.html` the big screen. The landing page shows a card for each (client/games.ts).
  */
 export const PARTY_KINDS = {
   wobble: {
     label: 'Wobble',
-    description:
-      'A word hunt for the big screen. This screen shows the board and everyone plays on their phone by dragging across the dice to spell words. The reveal shows who found what.',
     path: 'wobble/',
     maxPlayers: 24,
   },
   gauntlet: {
     label: 'Gauntlet',
-    description:
-      'A battle royale of ten-second minigames for the big screen. Everyone plays on their phone, and anyone who misses the bar loses one of their three lives. The bar rises every round. Last one standing wins.',
     path: 'gauntlet/',
     maxPlayers: 24,
   },

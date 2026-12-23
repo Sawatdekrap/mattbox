@@ -92,7 +92,7 @@ let chosen =
 
 // The game to join: from the QR code's link, or typed in on the join screen.
 let code: string | null = partyCodeFromUrl();
-// The name from the main lobby, a suggestion for players who haven't played before.
+// A name passed in the link (?name=), a suggestion for players who haven't played before.
 const suggestedName = (new URLSearchParams(location.search).get('name') || '').slice(0, 16);
 const net = connect('player', {
   onMessage,
