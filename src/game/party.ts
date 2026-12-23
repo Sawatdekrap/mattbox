@@ -1,7 +1,17 @@
-import { WebSocket } from 'ws';
 import { PARTY_CODE_LENGTH, PARTY_CODE_LETTERS } from './protocol';
 import type { PartyKind, PartyRole, PartySummary, ServerMessage } from './protocol';
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { randomToken, sameSecret } from './random';
+
+/**
+ * One page's link to the game: a WebSocket on the Node server, or, when a big screen hosts the game
+ * itself, a WebRTC data channel to a phone or an in-page loopback to the big screen's own view.
+ */
+export interface Connection {
+  /** False once the link has closed. Sending then does nothing. */
+  readonly isOpen: boolean;
+  /** Sends one protocol message, already serialised. */
+  send(text: string): void;
+}
 
 /**
  * One connection to a party: its big screen or a player's phone. Party games see only these, never
@@ -63,11 +73,11 @@ export class Party {
   readonly maxPlayers: number;
   readonly maxConnections: number;
   readonly game: PartyGame;
-  private readonly clients = new Map<WebSocket, PartyClient>();
-  private readonly hostToken = randomBytes(18).toString('base64url');
+  private readonly clients = new Map<Connection, PartyClient>();
+  private readonly hostToken = randomToken(18);
   private readonly hostGraceMs: number;
   private readonly onHostGone: () => void;
-  private hostGoneTimer?: NodeJS.Timeout;
+  private hostGoneTimer?: ReturnType<typeof setTimeout>;
 
   constructor({
     code,
@@ -94,20 +104,18 @@ export class Party {
     return this.clients.size;
   }
 
-  /** The sockets connected to the party, big screens and controllers. */
-  get sockets(): WebSocket[] {
+  /** The connections to the party, big screens and controllers. */
+  get sockets(): Connection[] {
     return [...this.clients.keys()];
   }
 
-  roleOf(socket: WebSocket): PartyRole | undefined {
+  roleOf(socket: Connection): PartyRole | undefined {
     return this.clients.get(socket)?.role;
   }
 
   /** True when `token` is this party's host token, so its sender may enter as a big screen. */
   isHostToken(token: string | undefined): boolean {
-    const given = Buffer.from(token ?? '');
-    const expected = Buffer.from(this.hostToken);
-    return given.length === expected.length && timingSafeEqual(given, expected);
+    return sameSecret(token ?? '', this.hostToken);
   }
 
   /** True when every controller slot is taken. Big screens can always connect. */
@@ -128,7 +136,7 @@ export class Party {
   }
 
   /** Adds a client. Check a big screen's host token first; this sends it the token. */
-  enter(socket: WebSocket, role: PartyRole): void {
+  enter(socket: Connection, role: PartyRole): void {
     if (role === 'host') clearTimeout(this.hostGoneTimer);
     const client: PartyClient = {
       role,
@@ -144,7 +152,7 @@ export class Party {
     this.game.connect(client);
   }
 
-  leave(socket: WebSocket): void {
+  leave(socket: Connection): void {
     const client = this.clients.get(socket);
     if (!client) return;
     this.clients.delete(socket);
@@ -152,7 +160,7 @@ export class Party {
     if (client.role === 'host' && !this.hasHost()) this.startHostGoneTimer();
   }
 
-  handle(socket: WebSocket, data: Record<string, unknown>): void {
+  handle(socket: Connection, data: Record<string, unknown>): void {
     const client = this.clients.get(socket);
     if (client) this.game.handle(client, data);
   }
@@ -189,18 +197,16 @@ export function newPartyCode(
   }
 }
 
-function send(socket: WebSocket, message: ServerMessage): void {
-  if (socket.readyState === WebSocket.OPEN) {
-    socket.send(JSON.stringify(message));
-  }
+function send(socket: Connection, message: ServerMessage): void {
+  if (socket.isOpen) socket.send(JSON.stringify(message));
 }
 
 /** Each party message's JSON, kept while the message object lives. */
 const encoded = new WeakMap<object, string>();
 
 /** Wraps a game's message for its client, serialising each message object only once. */
-function sendParty(socket: WebSocket, data: object): void {
-  if (socket.readyState !== WebSocket.OPEN) return;
+function sendParty(socket: Connection, data: object): void {
+  if (!socket.isOpen) return;
   let json = encoded.get(data);
   if (json === undefined) {
     json = JSON.stringify({ type: 'party', data } satisfies ServerMessage);

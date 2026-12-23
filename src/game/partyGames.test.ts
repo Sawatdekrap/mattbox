@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { GauntletGame } from './gauntlet/game';
-import { createPartyGame } from './partyGames';
-import { leaseWobbleDictionary } from './wobble/dictionary';
+import { partyGameFactory } from './partyGames';
+import { leaseWobbleDictionary } from './wobble/dictionaryFile';
 import { WobbleGame } from './wobble/game';
 
-describe('createPartyGame', () => {
+describe('partyGameFactory', () => {
+  const createPartyGame = partyGameFactory({ leaseWobbleDictionary });
+
   it('creates Wobble with the shared dictionary, reporting player changes', () => {
     const onPlayersChanged = vi.fn();
     const game = createPartyGame('wobble', { code: 'BCDF', onPlayersChanged });

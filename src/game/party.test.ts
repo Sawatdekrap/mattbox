@@ -1,13 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { WebSocket } from 'ws';
 import { newPartyCode, Party } from './party';
-import type { PartyClient, PartyGame } from './party';
+import type { Connection, PartyClient, PartyGame } from './party';
 import { PARTY_CODE_LENGTH, PARTY_CODE_LETTERS } from './protocol';
 
 function fakeSocket() {
-  return { readyState: WebSocket.OPEN, send: vi.fn() } as unknown as WebSocket & {
-    send: ReturnType<typeof vi.fn>;
-  };
+  return { isOpen: true, send: vi.fn() } as Connection & { send: ReturnType<typeof vi.fn> };
 }
 
 function fakeGame() {
@@ -120,7 +117,7 @@ describe('party', () => {
   it('doesn’t send to closed sockets', () => {
     const { party: p } = party();
     const send = vi.fn();
-    p.enter({ readyState: WebSocket.CLOSED, send } as unknown as WebSocket, 'player');
+    p.enter({ isOpen: false, send }, 'player');
     expect(send).not.toHaveBeenCalled();
   });
 

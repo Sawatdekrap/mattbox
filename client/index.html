@@ -83,7 +83,8 @@
         gap: 6px;
         font-size: 14px;
       }
-      #create-form {
+      #create-form,
+      #join-form {
         display: grid;
         grid-template-columns: 1fr auto;
         gap: 8px;
@@ -149,8 +150,20 @@
           <input id="game-name" maxlength="24" placeholder="New game name" aria-label="Game name" />
           <button id="create-button" type="submit" disabled>Show on this screen</button>
         </form>
-        <h2>Active games</h2>
-        <ul id="games"></ul>
+        <h2>Join a game</h2>
+        <form id="join-form" hidden>
+          <input
+            id="join-code"
+            maxlength="4"
+            placeholder="4-letter code"
+            aria-label="Game code"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+          />
+          <button id="join-button" type="submit">Join</button>
+        </form>
+        <ul id="games" hidden></ul>
         <p id="lobby-status" role="status"></p>
       </div>
     </div>

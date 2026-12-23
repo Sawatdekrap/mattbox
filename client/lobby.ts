@@ -1,9 +1,19 @@
-import { isPartyKind, PARTY_KINDS } from '../src/game/protocol';
+import {
+  isPartyKind,
+  normalizePartyCode,
+  PARTY_CODE_LENGTH,
+  PARTY_KINDS,
+} from '../src/game/protocol';
 import type { PartyKind, PartySummary } from '../src/game/protocol';
 
 export interface LobbyHandlers {
   onCreate(kind: PartyKind, gameName: string): void;
   onJoin(party: PartySummary): void;
+  /**
+   * Peer-to-peer mode, where there's no list of games: join the one with this code. Shows the
+   * join-by-code form when given.
+   */
+  onJoinCode?(code: string): void;
 }
 
 export interface Lobby {
@@ -26,6 +36,8 @@ export function createLobby(handlers: LobbyHandlers): Lobby {
   const createButton = element<HTMLButtonElement>('create-button');
   const list = element<HTMLUListElement>('games');
   const status = element<HTMLElement>('lobby-status');
+  const joinForm = element<HTMLFormElement>('join-form');
+  const joinCode = element<HTMLInputElement>('join-code');
   let connected = false;
   let parties: PartySummary[] = [];
 
@@ -55,6 +67,22 @@ export function createLobby(handlers: LobbyHandlers): Lobby {
     if (!connected || !isPartyKind(kind)) return;
     handlers.onCreate(kind, gameNameInput.value.trim());
   });
+
+  if (handlers.onJoinCode) {
+    joinForm.hidden = false;
+    joinForm.addEventListener('submit', event => {
+      event.preventDefault();
+      const typed = normalizePartyCode(joinCode.value);
+      if (typed.length !== PARTY_CODE_LENGTH) {
+        status.textContent = 'Type the 4-letter code from the big screen.';
+        return;
+      }
+      status.textContent = '';
+      handlers.onJoinCode?.(typed);
+    });
+  } else {
+    list.hidden = false;
+  }
 
   function render(): void {
     createButton.disabled = !connected;

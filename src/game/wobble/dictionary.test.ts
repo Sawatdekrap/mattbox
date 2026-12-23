@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  DICTIONARY_FILE,
-  Dictionary,
-  EXTRA_WORDS,
-  leaseWobbleDictionary,
-  loadWobbleDictionary,
-} from './dictionary';
+import { Dictionary, EXTRA_WORDS } from './dictionary';
+import { DICTIONARY_FILE, leaseWobbleDictionary, loadWobbleDictionary } from './dictionaryFile';
 import { readFileSync } from 'node:fs';
 
 describe('loadWobbleDictionary', () => {
@@ -25,7 +20,7 @@ describe('loadWobbleDictionary', () => {
   it('matches the word lists it was built from (if not, run `npm run build:dictionary`)', () => {
     const words = require('an-array-of-english-words') as string[];
     const rebuilt = Dictionary.fromWords([...words, ...EXTRA_WORDS]).toBytes();
-    expect(rebuilt.equals(readFileSync(DICTIONARY_FILE))).toBe(true);
+    expect(Buffer.from(rebuilt).equals(readFileSync(DICTIONARY_FILE))).toBe(true);
   });
 });
 

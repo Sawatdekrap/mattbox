@@ -15,7 +15,8 @@ import {
 import type { Detail, MinigameId } from './minigames';
 import { tutorialMs, tutorialSteps } from './tutorials';
 import type { PartyClient, PartyGame } from '../party';
-import { randomBytes, randomInt } from 'node:crypto';
+import { randomHex, randomInt } from '../random';
+import { unref } from '../timers';
 
 export const COLORS = [
   '#FF5DA2',
@@ -149,7 +150,7 @@ function cleanName(name: unknown): string {
   return clean || 'Mystery guest';
 }
 
-const newId = () => randomBytes(8).toString('hex');
+const newId = () => randomHex(8);
 
 function shuffled<T>(items: T[]): T[] {
   const out = [...items];
@@ -185,8 +186,8 @@ export class GauntletGame implements PartyGame {
   private readonly clients = new Map<PartyClient, ClientState>();
   private readonly onPlayersChanged: () => void;
   private readonly shuffle: (games: MinigameId[]) => MinigameId[];
-  private timer?: NodeJS.Timeout;
-  private readonly pruner: NodeJS.Timeout;
+  private timer?: ReturnType<typeof setTimeout>;
+  private readonly pruner: ReturnType<typeof setTimeout>;
   private order = 0;
   /** How many players the match started with. One alone plays until they're out. */
   private matchSize = 0;
@@ -200,13 +201,13 @@ export class GauntletGame implements PartyGame {
   /** When each player's recent milestones arrived, to rate-limit them. */
   private readonly eventTimes = new Map<string, number[]>();
   /** Pending send of running places, in liveRank minigames. */
-  private rankTimer?: NodeJS.Timeout;
+  private rankTimer?: ReturnType<typeof setTimeout>;
 
   constructor({ onPlayersChanged = () => {}, shuffle = shuffled }: GauntletOptions = {}) {
     this.onPlayersChanged = onPlayersChanged;
     this.shuffle = shuffle;
     this.pruner = setInterval(() => this.pruneLobby(), PRUNE_EVERY_MS);
-    this.pruner.unref();
+    unref(this.pruner);
   }
 
   get playerCount(): number {
@@ -531,7 +532,7 @@ export class GauntletGame implements PartyGame {
       this.rankTimer = undefined;
       this.sendRanks();
     }, RANK_EVERY_MS);
-    this.rankTimer.unref();
+    unref(this.rankTimer);
   }
 
   /** Tells each phone in the round its place so far among everyone in it, ties shared. */

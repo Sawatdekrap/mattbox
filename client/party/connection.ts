@@ -1,4 +1,9 @@
-import { CLOSE_SERVER_FULL, normalizePartyCode } from '../../src/game/protocol';
+import {
+  CLOSE_SERVER_FULL,
+  normalizePartyCode,
+  PARTY_HOST_GRACE_SECONDS,
+  PARTY_KINDS,
+} from '../../src/game/protocol';
 import type {
   ClientMessage,
   ErrorCode,
@@ -7,7 +12,11 @@ import type {
   PartySummary,
   ServerMessage,
 } from '../../src/game/protocol';
-import { gameSocketUrl } from '../net';
+import type { LocalHost } from './localHost';
+import { NET_MODE } from './mode';
+import { peerOpener, QUIET_LIMIT_MS } from './peer';
+import { CLOSE_FATAL, CLOSE_NOT_FOUND, webSocketOpener } from './socket';
+import type { PartySocket, SocketOpener } from './socket';
 
 export interface PartyConnectionHandlers {
   /** A message from the party game. */
@@ -66,17 +75,75 @@ function forgetHostToken(code: string): void {
   }
 }
 
+/**
+ * Peer-to-peer big screens keep what they were hosting by code, so a reload can start the same kind
+ * of game again under the same code, and phones rejoin it by themselves.
+ */
+const LOCAL_PARTY_KEY = 'party.local.';
+
+function saveLocalParty(party: PartySummary): void {
+  try {
+    localStorage.setItem(
+      LOCAL_PARTY_KEY + party.code,
+      JSON.stringify({ kind: party.kind, gameName: party.name })
+    );
+  } catch {
+    // Storage is blocked; a reload will show the game as ended.
+  }
+}
+
+function loadLocalParty(code: string): { kind: PartyKind; gameName: string } | undefined {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LOCAL_PARTY_KEY + code) ?? 'null') as unknown;
+    if (
+      saved &&
+      typeof saved === 'object' &&
+      'kind' in saved &&
+      typeof saved.kind === 'string' &&
+      Object.hasOwn(PARTY_KINDS, saved.kind)
+    ) {
+      const gameName =
+        'gameName' in saved && typeof saved.gameName === 'string' ? saved.gameName : '';
+      return { kind: saved.kind as PartyKind, gameName };
+    }
+  } catch {
+    // Unreadable: treat it as gone.
+  }
+  return undefined;
+}
+
+function forgetLocalParty(code: string): void {
+  try {
+    localStorage.removeItem(LOCAL_PARTY_KEY + code);
+  } catch {
+    // Storage is blocked, so there's nothing to forget.
+  }
+}
+
 /** Errors that mean this page can't be in the party it asked for, so it stops trying to enter it. */
 const CANT_ENTER: ReadonlySet<ErrorCode> = new Set([
   'party_not_found',
   'party_full',
   'party_not_host',
+  'party_unreachable',
 ]);
+
+/** Failed attempts at a code this page has never been in before it says the screen is unreachable. */
+const FIRST_JOIN_TRIES = 3;
 
 const RETRY_MS = 400;
 const RETRY_STEP_MS = 500;
 const RETRY_MAX_MS = 4000;
 
+/**
+ * The link for a party game's page: the big screen, or a player's phone. In the default
+ * peer-to-peer mode a big screen runs the game in its own tab (localHost.ts) and phones connect to
+ * it over WebRTC (peer.ts); in server mode every page uses a WebSocket to the Node server.
+ *
+ * In peer-to-peer mode nothing outlives the big screen, so a phone that loses it keeps trying for
+ * PARTY_HOST_GRACE_SECONDS (a reload takes a few) and then reports the game as ended, as the server
+ * would have.
+ */
 /**
  * The socket for a party game's page: the big screen, or a player's phone. It speaks the
  * protocol in ClientMessage, and wraps the game's own messages in `party` messages.
@@ -95,21 +162,53 @@ export function connectParty(
   /** The app's root. Party pages are in a folder of their own, so the default is one level up. */
   appRoot: URL = new URL('../', globalThis.location.href)
 ): PartyConnection {
-  let socket: WebSocket | undefined;
+  let socket: PartySocket | undefined;
+  /** What the open socket is connected to (see SocketOpener.target). */
+  let socketTarget: string | null = null;
   let code: string | null = null;
   let hostToken: string | undefined;
   let pendingHost: { kind: PartyKind; gameName: string } | undefined;
   let retries = 0;
   let stopped = false;
+  /** Codes this page has been in, so losing one is a reconnect and not a wrong code. */
+  const entered = new Set<string>();
+  /** When this page lost its party's big screen, while trying to reach it again. */
+  let lostSince: number | null = null;
+  /** When the open link last brought a message: a dead link is noticed only some time after. */
+  let lastHeard = Date.now();
+  /** Failed attempts at a code this page has never been in. */
+  let firstTries = 0;
+
+  const p2pHost = NET_MODE === 'p2p' && role === 'host';
+  let host: LocalHost | undefined;
+  const opener: SocketOpener | Promise<SocketOpener> =
+    NET_MODE === 'server'
+      ? webSocketOpener(appRoot)
+      : role === 'player'
+        ? peerOpener()
+        : import('./localHost').then(module => {
+            host = module.localHost();
+            return host.opener;
+          });
+
+  let resolvedOpener = opener instanceof Promise ? undefined : opener;
+  const openerReady = Promise.resolve(opener).then(ready => (resolvedOpener = ready));
+
+  /** Tells this tab's game server what it will host, before its loopback opens. */
+  const prepareHost = (options: Parameters<LocalHost['prepare']>[0]) => {
+    if (host) host.prepare(options);
+    else void openerReady.then(() => host?.prepare(options));
+  };
 
   const sendRaw = (message: ClientMessage): boolean => {
-    if (socket?.readyState !== WebSocket.OPEN) return false;
+    if (!socket?.isOpen) return false;
     socket.send(JSON.stringify(message));
     return true;
   };
 
-  /** Hosts or enters as asked, once the socket is open. */
+  /** Hosts or enters as asked, once the socket is open, opening one to the right place if needed. */
   const join = () => {
+    if (!connectTo()) return;
     if (code) {
       sendRaw(
         role === 'host'
@@ -121,14 +220,34 @@ export function connectParty(
     }
   };
 
+  /** Stops trying to reach a party and tells the page why. */
+  const giveUp = (reason: ErrorCode, text: string) => {
+    if (code) forgetHostToken(code);
+    code = null;
+    hostToken = undefined;
+    lostSince = null;
+    firstTries = 0;
+    clearTimeout(retryTimer);
+    if (NET_MODE === 'p2p') {
+      closeSocket();
+      // Nothing left to reconnect to, so stop showing that it's trying.
+      handlers.onStatus(true);
+    }
+    handlers.onError(reason, text);
+  };
+
   const handle = (message: ServerMessage) => {
     switch (message.type) {
       case 'party-entered': {
         code = message.party.code;
+        entered.add(code);
+        lostSince = null;
+        firstTries = 0;
         if (message.hostToken) {
           hostToken = message.hostToken;
           saveHostToken(code, hostToken);
         }
+        if (p2pHost) saveLocalParty(message.party);
         handlers.onEntered(message.party);
         break;
       }
@@ -137,10 +256,20 @@ export function connectParty(
         break;
       }
       case 'error': {
-        if (message.code === 'party_not_found' && code) forgetHostToken(code);
+        if (shouldRetryEntering(message.code)) {
+          closeSocket();
+          retry();
+          break;
+        }
+        if (message.code === 'party_not_found' && code) {
+          forgetHostToken(code);
+          if (p2pHost) forgetLocalParty(code);
+        }
         if (CANT_ENTER.has(message.code)) {
           code = null;
           hostToken = undefined;
+          // A phone's link goes to one big screen, which has nothing more to say to it.
+          if (NET_MODE === 'p2p' && role === 'player') closeSocket();
         }
         handlers.onError(message.code, message.message);
         break;
@@ -152,67 +281,158 @@ export function connectParty(
     }
   };
 
+  /**
+   * A phone coming back to a party it was in can be turned away for a moment: its old link may still
+   * hold a player slot until the heartbeat drops it, and (peer to peer) a big screen that just
+   * reloaded answers before it has started the new game. Those get retried for the grace period.
+   */
+  const shouldRetryEntering = (error: ErrorCode): boolean => {
+    if (role !== 'player' || !code || !entered.has(code)) return false;
+    const transient =
+      error === 'party_full' ||
+      (NET_MODE === 'p2p' && error === 'party_not_found' && lostSince !== null);
+    if (!transient) return false;
+    lostSince ??= Date.now();
+    return Date.now() - lostSince <= PARTY_HOST_GRACE_SECONDS * 1000;
+  };
+
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
   const retry = () => {
     if (stopped) return;
     clearTimeout(retryTimer);
     const wait = Math.min(RETRY_MAX_MS, RETRY_MS + retries * RETRY_STEP_MS);
     retries += 1;
-    retryTimer = setTimeout(open, wait);
+    retryTimer = setTimeout(() => {
+      socketTarget = null;
+      connectTo();
+    }, wait);
   };
 
-  function open(): void {
-    const next = new WebSocket(gameSocketUrl(appRoot));
+  /** A link closed or never opened. Decides whether to try again. */
+  const onClosed = (closeCode: number, reason?: string) => {
+    socket = undefined;
+    socketTarget = null;
+    handlers.onStatus(false);
+    if (closeCode === CLOSE_SERVER_FULL) {
+      stopped = true;
+      handlers.onFatal('The server is full. Try again later.');
+      return;
+    }
+    if (closeCode === CLOSE_FATAL) {
+      stopped = true;
+      handlers.onFatal(reason ?? 'This game could not start. Reload to try again.');
+      return;
+    }
+    if (NET_MODE === 'p2p' && role === 'player' && code) {
+      if (entered.has(code)) {
+        // A link that died quietly took up to QUIET_LIMIT_MS to notice, and a quiet lobby may have
+        // sent nothing for longer than that.
+        lostSince ??= Math.max(lastHeard, Date.now() - QUIET_LIMIT_MS);
+        if (Date.now() - lostSince > PARTY_HOST_GRACE_SECONDS * 1000) {
+          giveUp('party_not_found', 'This game has ended.');
+          return;
+        }
+      } else if (closeCode === CLOSE_NOT_FOUND) {
+        giveUp('party_not_found', 'There is no game with that code.');
+        return;
+      } else if ((firstTries += 1) >= FIRST_JOIN_TRIES) {
+        giveUp(
+          'party_unreachable',
+          "Can't reach that game's big screen. Join the same Wi-Fi as the big screen and try again."
+        );
+        return;
+      }
+    }
+    retry();
+  };
+
+  const closeSocket = () => {
+    const old = socket;
+    socket = undefined;
+    socketTarget = null;
+    old?.close();
+  };
+
+  /**
+   * Makes sure a socket is open, or opening, to where this page's party is. Returns true when the
+   * socket is open and ready for messages.
+   */
+  function connectTo(): boolean {
+    if (stopped) return false;
+    if (!resolvedOpener) {
+      void openerReady.then(join);
+      return false;
+    }
+    return openWith(resolvedOpener);
+  }
+
+  function openWith(ready: SocketOpener): boolean {
+    const target = ready.target(code);
+    if (target === null) {
+      closeSocket();
+      return false;
+    }
+    if (socket && socketTarget === target) return socket.isOpen;
+    closeSocket();
+    clearTimeout(retryTimer);
+    socketTarget = target;
+    const next: PartySocket = ready.open(target, {
+      open: () => {
+        if (socket !== next) return;
+        retries = 0;
+        handlers.onStatus(true);
+        join();
+      },
+      message: text => {
+        if (socket !== next) return;
+        lastHeard = Date.now();
+        handle(JSON.parse(text) as ServerMessage);
+      },
+      close: (closeCode, reason) => {
+        if (socket === next) onClosed(closeCode, reason);
+      },
+    });
     socket = next;
-    next.addEventListener('open', () => {
-      // A newer attempt (from waking) replaced this one while it was connecting.
-      if (socket !== next) {
-        next.close();
-        return;
-      }
-      retries = 0;
-      handlers.onStatus(true);
-      join();
-    });
-    next.addEventListener('message', event => {
-      handle(JSON.parse(event.data as string) as ServerMessage);
-    });
-    next.addEventListener('close', event => {
-      if (socket !== next) return;
-      handlers.onStatus(false);
-      if (event.code === CLOSE_SERVER_FULL) {
-        stopped = true;
-        handlers.onFatal('The server is full. Try again later.');
-        return;
-      }
-      retry();
-    });
+    return next.isOpen;
   }
 
   // Phones freeze sockets while the screen sleeps; reconnect straight away on waking.
+  // A link still opening is left to finish; one that died while asleep is noticed by its close.
   document.addEventListener('visibilitychange', () => {
-    if (
-      document.visibilityState === 'visible' &&
-      !stopped &&
-      socket &&
-      socket.readyState > WebSocket.OPEN
-    ) {
+    if (document.visibilityState === 'visible' && !stopped && !socket) {
       clearTimeout(retryTimer);
-      open();
+      join();
     }
   });
 
-  open();
+  connectTo();
 
   return {
     host(kind, gameName) {
       code = null;
       hostToken = undefined;
       pendingHost = { kind, gameName };
+      prepareHost({ kind });
       join();
     },
     enter(next) {
-      code = normalizePartyCode(next);
+      const wanted = normalizePartyCode(next);
+      if (p2pHost) {
+        // The game ran in this tab, so after a reload it's gone: start the same kind of game again,
+        // under the same code if it can be had, for phones to find.
+        const saved = loadLocalParty(wanted);
+        if (!saved) {
+          queueMicrotask(() => handlers.onError('party_not_found', 'This game has ended.'));
+          return;
+        }
+        code = null;
+        pendingHost = saved;
+        prepareHost({ kind: saved.kind, preferCode: wanted });
+        join();
+        return;
+      }
+      code = wanted;
+      firstTries = 0;
       hostToken = role === 'host' ? loadHostToken(code) : undefined;
       pendingHost = undefined;
       join();

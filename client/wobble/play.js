@@ -52,12 +52,13 @@ import './common.js';
       net.send({ t: 'hello', role: 'player', pid: me.pid, name: me.name, avatar: me.avatar });
     },
     onStatus: (up) => ($('#conn').hidden = up),
-    onError(reason) {
+    onError(reason, text) {
       const wasPlaying = !!S.phase;
       code = null;
       W.rememberCodeInUrl(null);
       S = { phase: null, players: [], you: null };
       if (reason === 'party_full') return showJoin('That game is full.');
+      if (reason === 'party_unreachable') return showJoin(text);
       showJoin(wasPlaying ? 'That game has ended. Enter a new code to join another.' : "There's no game with that code. Check the big screen.");
     },
     onFatal(message) {

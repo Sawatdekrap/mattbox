@@ -1,7 +1,3 @@
-import log from '../../logger';
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
-
 /**
  * Words accepted on top of the main word list. Lowercase, letters only. After changing them, run
  * `npm run build:dictionary`.
@@ -50,9 +46,6 @@ const WORD_END = 1 << 5;
 const LAST = 1 << 6;
 const CHILD_SHIFT = 7;
 const MAX_EDGES = 2 ** (32 - CHILD_SHIFT);
-
-/** The packed word list, next to this module in src/ and out/. `npm run build:dictionary` writes it. */
-export const DICTIONARY_FILE = path.join(__dirname, 'words.dawg');
 
 /**
  * A word list stored as a DAWG: a trie whose identical branches are stored once, so shared
@@ -109,19 +102,21 @@ export class Dictionary {
   }
 
   /** Reads a dictionary written by toBytes(). */
-  static fromBytes(bytes: Buffer): Dictionary {
+  static fromBytes(bytes: Uint8Array): Dictionary {
     if (bytes.length < 4 || bytes.length % 4 !== 0) throw new Error('Not a DAWG dictionary');
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const edges = new Uint32Array(bytes.length / 4);
     for (let index = 0; index < edges.length; index += 1) {
-      edges[index] = bytes.readUInt32LE(index * 4);
+      edges[index] = view.getUint32(index * 4, true);
     }
     return new Dictionary(edges);
   }
 
   /** The edges as little-endian Uint32s. */
-  toBytes(): Buffer {
-    const bytes = Buffer.alloc(this.edges.length * 4);
-    for (const [index, edge] of this.edges.entries()) bytes.writeUInt32LE(edge, index * 4);
+  toBytes(): Uint8Array {
+    const bytes = new Uint8Array(this.edges.length * 4);
+    const view = new DataView(bytes.buffer);
+    for (const [index, edge] of this.edges.entries()) view.setUint32(index * 4, edge, true);
     return bytes;
   }
 
@@ -172,46 +167,37 @@ export class Dictionary {
   }
 }
 
-/**
- * The ~275,000-word Letterpress list plus EXTRA_WORDS, read from DICTIONARY_FILE. It's about 750 KB
- * and loads in a few milliseconds.
- */
-export function loadWobbleDictionary(): Dictionary {
-  const started = Date.now();
-  const bytes = readFileSync(DICTIONARY_FILE);
-  const dictionary = Dictionary.fromBytes(bytes);
-  log.info({ bytes: bytes.length, ms: Date.now() - started }, 'loaded the Wobble dictionary');
-  return dictionary;
-}
-
 export interface DictionaryLease {
   readonly dictionary: Dictionary;
   /** Call once the game stops. Calling it again does nothing. */
   readonly release: () => void;
 }
 
-let shared: Dictionary | undefined;
-let leases = 0;
-
 /**
- * The Wobble dictionary for one game. Games share one copy: it loads when the first Wobble game
- * starts and is dropped when the last one releases it, so the server only holds it while Wobble
- * is being played.
+ * Shares one loaded dictionary between games: `load` runs when the first game leases it, and the
+ * copy is dropped when the last one releases it, so it's only held while Wobble is being played.
  */
-export function leaseWobbleDictionary(): DictionaryLease {
-  shared ??= loadWobbleDictionary();
-  leases += 1;
-  let released = false;
-  return {
-    dictionary: shared,
-    release: () => {
-      if (released) return;
-      released = true;
-      leases -= 1;
-      if (leases === 0) {
-        shared = undefined;
-        log.info('dropped the Wobble dictionary');
-      }
-    },
+export function dictionaryLeaser(
+  load: () => Dictionary,
+  onDrop?: () => void
+): () => DictionaryLease {
+  let shared: Dictionary | undefined;
+  let leases = 0;
+  return () => {
+    shared ??= load();
+    leases += 1;
+    let released = false;
+    return {
+      dictionary: shared,
+      release: () => {
+        if (released) return;
+        released = true;
+        leases -= 1;
+        if (leases === 0) {
+          shared = undefined;
+          onDrop?.();
+        }
+      },
+    };
   };
 }

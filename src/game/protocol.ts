@@ -5,6 +5,8 @@ export const MAX_GAMES = 10; // concurrent games on one server
 export const MAX_CONNECTIONS = 400; // sockets on one server, in the lobby or in a game
 export const WS_PATH = '/ws';
 export const MAX_GAME_NAME_LENGTH = 24;
+/** Longer messages from a page are dropped unread. No game needs more. */
+export const MAX_MESSAGE_LENGTH = 1024;
 
 /** What the lobby and the server need to know about a kind of party game. */
 export interface PartyKindInfo {
@@ -33,7 +35,7 @@ export const PARTY_KINDS = {
   wobble: {
     label: 'Wobble',
     description:
-      'A word hunt for the big screen. This screen shows the board and everyone plays on their phone (or here, with the mouse) by dragging across the dice to spell words. The reveal shows who found what.',
+      'A word hunt for the big screen. This screen shows the board and everyone plays on their phone by dragging across the dice to spell words. The reveal shows who found what.',
     path: 'wobble/',
     maxPlayers: 24,
   },
@@ -86,7 +88,12 @@ export type ErrorCode =
   | 'party_not_found'
   | 'party_full'
   /** Entering as a big screen without the party's host token. */
-  | 'party_not_host';
+  | 'party_not_host'
+  /**
+   * Peer-to-peer only, raised by the page itself: the big screen with that code is online, but this
+   * page can't open a connection to it (usually a Wi-Fi network that keeps devices apart).
+   */
+  | 'party_unreachable';
 
 /**
  * Client -> server. A socket starts in the lobby. `host-party` and `enter-party` move it into a

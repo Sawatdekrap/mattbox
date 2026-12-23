@@ -101,7 +101,7 @@ const net = connect('player', {
   onStatus(connected) {
     $('#conn').hidden = connected;
   },
-  onError(reason) {
+  onError(reason, text) {
     const wasIn = state !== null;
     code = null;
     state = null;
@@ -110,6 +110,8 @@ const net = connect('player', {
     rememberCodeInUrl(null);
     if (reason === 'party_full') {
       showJoin('That game is full.');
+    } else if (reason === 'party_unreachable') {
+      showJoin(text);
     } else {
       showJoin(
         wasIn

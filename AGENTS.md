@@ -1,0 +1,119 @@
+# Party Games
+
+Party games played like a game show. One **big screen** (a laptop on the TV) shows the game to the
+room, and everyone plays on their own phone after joining with a 4-letter code or a QR code. Nothing
+to install, no accounts.
+
+**Direction: free, local, peer-to-peer play.**
+
+- The site is static files.
+- The big screen's browser tab runs the game.
+- Phones connect straight to it over WebRTC on the same Wi-Fi.
+- There's no game server to host or pay for.
+
+Prefer changes that keep it that way. Nothing is ruled out, but anything that needs a backend or an
+online service is a bigger decision: raise it with the user rather than slipping it in. A Node server mode exists for playing
+without internet. Optional Cloudflare hosting is a later idea. Both are in
+[docs/ROADMAP.md](docs/ROADMAP.md).
+
+How it all fits together, how to run it, and the player-facing rules of each game are in
+[README.md](README.md).
+
+## The games
+
+Each game has a short summary here and full docs in its folder. Read the game's `AGENTS.md` before
+changing it, and [docs/STYLE.md](docs/STYLE.md) before changing how anything looks, sounds or reads.
+
+### Wobble: [client/wobble/AGENTS.md](client/wobble/AGENTS.md)
+
+A word hunt. The big screen deals a board of letter dice, and everyone drags across them on their
+phone to spell words before the timer runs out. Then the big screen reveals every word found,
+shortest to longest, with who found each, and ends on a podium. Theme: a toy-box tabletop, with
+ultramarine and bone-white dice. The client is plain JavaScript ported from the original standalone
+game; moving it to TypeScript is welcome.
+
+### Gauntlet: [client/gauntlet/AGENTS.md](client/gauntlet/AGENTS.md)
+
+A battle royale of 18 ten-second minigames played on phones: whack moles, pump a balloon, quick-draw
+duels, and so on. Miss the round's bar and lose one of 3 lives. The bar rises every round, and the
+last one standing wins. Every minigame has a scripted tutorial. Theme: a late-night arcade, with flat
+vector shapes and chunky ink outlines. Written in TypeScript.
+
+## Commands
+
+```bash
+npm run dev:client      # Vite dev server on :5173, peer to peer. Add `-- --host` for phones.
+npm test                # vitest
+npm run typecheck       # server and client tsconfigs
+npm run format          # Prettier (TypeScript only; Wobble's .js keeps its own style)
+npm run build:static    # the site, into dist/
+```
+
+**To try a change in a browser,** run `npm run dev:client`. Open a game's big screen
+(`/gauntlet/host.html`) in one tab and its player page (`/gauntlet/?code=ABCD`) in another. Peer to
+peer works between two tabs on one computer.
+
+## How the code is organised
+
+| Where                                | What                                                                                              |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `src/game/protocol.ts`               | Messages, limits and `PARTY_KINDS` (the list of games), shared with the client                    |
+| `src/game/hub.ts`                    | Lobby and parties, independent of transport. Runs in the big screen's tab or in Node              |
+| `src/game/party.ts`                  | One running game: its code, connections and the `PartyGame` interface every game implements       |
+| `src/game/partyGames.ts`             | Creates each kind of game                                                                         |
+| `src/game/<game>/`                   | A game's rules. The referee: phones only draw what it says and send input                         |
+| `client/party/`                      | How pages connect: `connection.ts`, `peer.ts` (phones), `localHost.ts` (big screen runs the game) |
+| `client/<game>/`                     | A game's pages: `index.html` (phone) and `host.html` (big screen)                                 |
+| `client/index.html`                  | The lobby: start a game, or join one by code                                                      |
+| `src/index.ts`, `src/game/server.ts` | Server mode only: Express and WebSockets into the same hub                                        |
+
+## Rules for every change
+
+- **Game rules run in the browser.** Everything under `src/game` (except `server.ts` and
+  `wobble/dictionaryFile.ts`) runs in the big screen's tab:
+  - No Node APIs: no `node:*` imports, `Buffer`, `process` or `timer.unref()`.
+  - Use `random.ts` and `timers.ts` instead.
+  - `src/game/browserSafe.test.ts` enforces this, because the client typecheck can't.
+- **Players play on phones.** Touch is the only supported input for players. Don't build mouse,
+  keyboard or desktop play, and don't rely on what exists of it. The big screen shows the game and
+  takes the host's controls (clicks, plus optional keyboard shortcuts).
+- **Phones are untrusted.** Every message from a page goes to the game's `handle()`. Check every
+  field, clamp numbers, and whitelist ids. Only the big screen (or the VIP, where a game allows it)
+  can start, stop or change settings.
+- **Phones sleep and come back.** A player who reconnects must pick up where they were, as the same
+  player. Test it: reload a player tab mid-round.
+- **The big screen can reload too.** Peer to peer, that starts a fresh game under the same code and
+  phones rejoin it. Don't assume game state survives a reload.
+- **No asset files.** Draw with SVG and CSS, synthesise sound, use the bundled fonts. See
+  [docs/STYLE.md](docs/STYLE.md).
+- **Keep docs current.** If a change alters how a game plays, looks or sounds, update that game's
+  `AGENTS.md` and the README's rules for it in the same change.
+- **Before finishing:** `npm test`, `npm run typecheck` and `npm run format`, and try it in two
+  browser tabs.
+
+## Adding a new game
+
+1. **Design it for the room.**
+   - The big screen shows the shared moment (the board, the reveal, the scores).
+   - Phones take each player's input, by touch.
+   - It takes up to 24 players, and its big screen reads well with all 24. Someone can join late
+     or drop out.
+   - It works from 1 player, unless the design needs others. Then it can set a minimum. There's no
+     field for that yet: add `minPlayers` to `PartyKindInfo` in `protocol.ts`, have the game refuse
+     to start below it, and show "Waiting for N more players" on the big screen.
+   - Pick a one-line theme and a palette that fills the roles in [docs/STYLE.md](docs/STYLE.md).
+2. **Rules:** `src/game/<game>/game.ts`, a class implementing `PartyGame` (`connect`, `disconnect`,
+   `handle`, `stop`, `playerCount`). Keep it browser-safe and tested. Drive its timers through
+   overridable methods, as both games do, so tests can control time.
+3. **Register it:**
+   - Add an entry to `PARTY_KINDS` in `src/game/protocol.ts` (label, description, path, max players).
+   - Add a factory in `partyGameFactory` (`src/game/partyGames.ts`).
+4. **Pages:**
+   - Add `client/<game>/index.html` (phone) and `client/<game>/host.html` (big screen), both
+     connecting through `connectParty('player' | 'host', …)` in `client/party/connection.ts`.
+   - Add both to `build.rolldownOptions.input` in `vite.config.mts`.
+5. **Docs:**
+   - Add `client/<game>/AGENTS.md`, covering what it is, the flow, rules, look and feel, and rules
+     for changes, plus a `CLAUDE.md` containing `@AGENTS.md`.
+   - Add a section here, a section in the README, and a row in the theme and colour tables in
+     `docs/STYLE.md`.

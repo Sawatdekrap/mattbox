@@ -1,7 +1,8 @@
 import { generateBoard, isValidPath, MAX_SIZE, MIN_SIZE, points, wordFromPath } from './board';
 import type { Dictionary } from './dictionary';
 import type { PartyClient, PartyGame } from '../party';
-import { randomBytes } from 'node:crypto';
+import { randomHex } from '../random';
+import { unref } from '../timers';
 
 export const AVATARS = [
   '🦊',
@@ -193,7 +194,7 @@ function cleanName(name: unknown): string {
 const isAvatar = (value: unknown): value is string =>
   typeof value === 'string' && AVATARS.includes(value);
 
-const newId = () => randomBytes(8).toString('hex');
+const newId = () => randomHex(8);
 
 function longestWord(words: Iterable<string>): string | null {
   let best: string | null = null;
@@ -232,8 +233,8 @@ export class WobbleGame implements PartyGame {
   private readonly dictionary: Dictionary;
   private readonly onPlayersChanged: () => void;
   private readonly onStop: () => void;
-  private timer?: NodeJS.Timeout;
-  private readonly pruner: NodeJS.Timeout;
+  private timer?: ReturnType<typeof setTimeout>;
+  private readonly pruner: ReturnType<typeof setTimeout>;
   private order = 0;
 
   constructor({ dictionary, onPlayersChanged = () => {}, onStop = () => {} }: WobbleOptions) {
@@ -241,7 +242,7 @@ export class WobbleGame implements PartyGame {
     this.onPlayersChanged = onPlayersChanged;
     this.onStop = onStop;
     this.pruner = setInterval(() => this.pruneLobby(), PRUNE_EVERY_MS);
-    this.pruner.unref();
+    unref(this.pruner);
   }
 
   get playerCount(): number {

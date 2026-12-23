@@ -10,7 +10,8 @@ import {
   solve,
   wordFromPath,
 } from './board';
-import { Dictionary, loadWobbleDictionary } from './dictionary';
+import { Dictionary } from './dictionary';
+import { loadWobbleDictionary } from './dictionaryFile';
 
 describe('board', () => {
   const dictionary = loadWobbleDictionary();

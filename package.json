@@ -2,7 +2,7 @@
   "name": "party-games",
   "version": "1.0.0",
   "private": true,
-  "description": "Wobble and Gauntlet: party games for one big screen and everyone's phones",
+  "description": "Wobble and Gauntlet: party games for one big screen and everyone's phones, peer to peer",
   "license": "UNLICENSED",
   "main": "out/index.js",
   "engines": {
@@ -12,7 +12,10 @@
     "start": "node --enable-source-maps out/index.js",
     "dev": "node --watch --enable-source-maps -r ts-node/register/transpile-only src/index.ts",
     "dev:client": "vite",
-    "build": "tsc && node -e \"require('node:fs').copyFileSync('src/game/wobble/words.dawg', 'out/game/wobble/words.dawg')\" && vite build",
+    "dev:client:server": "VITE_NET=server vite",
+    "build": "tsc && node -e \"require('node:fs').copyFileSync('src/game/wobble/words.dawg', 'out/game/wobble/words.dawg')\" && VITE_NET=server vite build",
+    "build:static": "vite build --outDir ../dist --emptyOutDir",
+    "preview:static": "vite preview --outDir ../dist --host",
     "build:dictionary": "node -r ts-node/register/transpile-only scripts/buildWobbleDictionary.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit && tsc --noEmit -p client",
@@ -21,6 +24,7 @@
   "dependencies": {
     "bunyan": "^1.8.15",
     "express": "^5.1.0",
+    "peerjs": "^1.5.5",
     "ws": "^8.22.2"
   },
   "devDependencies": {

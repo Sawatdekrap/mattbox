@@ -1,31 +1,73 @@
 # Party Games
 
 Two party games, and a lobby to start and join them, played like a game show: one **big screen**
-shows the game to the room, and everyone plays on their own phone (or a laptop) after joining with a
+shows the game to the room, and everyone plays on their own phone after joining with a
 4-letter code.
 
 - **Wobble:** a word hunt.
 - **Gauntlet:** a battle royale of quick minigames.
 
+## How it connects
+
+By default the games are **peer to peer**: there is no game server to run or pay for.
+
+- The site is plain static files. Any static host works (GitHub Pages, Cloudflare Pages, Netlify, a
+  laptop running `npm run preview:static`).
+- The **big screen's browser tab runs the game**. It's the same game code the Node server runs
+  (`src/game/hub.ts`), loaded into the page (`client/party/localHost.ts`).
+- **Phones connect straight to the big screen** over WebRTC data channels (`client/party/peer.ts`).
+  On the same Wi-Fi, game traffic stays on the local network.
+- WebRTC needs a matchmaker to introduce the two ends. This uses the free public
+  [PeerJS](https://peerjs.com) signaling server: the big screen registers under its game code, and a
+  phone that knows the code asks for it. Only a few KB of setup per phone goes through it, so the big
+  screen and the phones need internet access to connect, but not to play.
+
+There is also a **server mode** (`VITE_NET=server`). Every page connects to the Node server over a
+WebSocket, which runs the games, as before. Use it to play with no internet access at all. See
+[docs/ROADMAP.md](docs/ROADMAP.md) for where this is heading, including optional Cloudflare hosting.
+
 ## Run it
 
 You need [Node.js](https://nodejs.org) 22.12 or later.
 
+### Peer to peer (default)
+
 ```bash
 npm install
-npm run build
+npm run build:static     # the site, in dist/
+npm run preview:static   # serves dist/ on your network at :4173
+```
+
+Or put `dist/` on any static host. Open the site on the big screen, pick a game and press **Show on
+this screen**. The QR code points at whatever address the big screen was opened at, so on a laptop,
+open it at the laptop's network address (such as `http://192.168.1.20:4173`), not `localhost`. On a
+hosted site, the public address just works.
+
+**Keep the big screen's tab open, visible and awake: it is the game.** It holds a screen wake lock
+where the browser allows it (only on `https://` or `localhost`), and asks before closing or
+reloading while phones are connected. Host from a laptop or desktop browser (cast or plug into the
+TV). Many smart-TV browsers have weak WebRTC support.
+
+**Networks that keep devices apart** (common on office, hotel and guest Wi-Fi): phones can't reach
+the big screen directly. PeerJS's default settings include a public TURN relay, which usually covers
+this, at the cost of routing game traffic through it. If phones can't connect, the join page says
+"Can't reach that game's big screen". Put both on the same normal Wi-Fi, or use server mode with a
+tunnel (below).
+
+### Server mode (offline, or as before)
+
+```bash
+npm install
+npm run build      # the Node server, and the site built for server mode
 npm start          # http://localhost:3000, or set PORT
 ```
 
-Open the address on the big screen, pick a game and press **Show on this screen**. The QR code points
-at whatever address the big screen was opened at, so for phones to join, open it at your computer's
-network address (such as `http://192.168.1.20:3000`), not `localhost`.
-
-If the network blocks traffic between devices (common on office and guest Wi-Fi), use a tunnel, such
-as `cloudflared tunnel --url http://localhost:3000` or `ngrok http 3000`, and open the big screen at
+Open the address on the big screen as above, using the computer's network address for phones. If the
+network blocks traffic between devices, use a tunnel, such as
+`cloudflared tunnel --url http://localhost:3000` or `ngrok http 3000`, and open the big screen at
 the `https://` address it prints.
 
-Or with Docker:
+Or with Docker (server mode):
 
 ```bash
 docker build -t party-games .
@@ -41,29 +83,35 @@ instance, and expect a restart to end them. Behind a path prefix, open it with a
 - **Start a game** from the lobby. That tab becomes the big screen and shows a QR code, the address
   to type, and the game's **4-letter code**.
 - **Join** by scanning the QR code, which opens the player page with the code filled in, or by
-  opening the address and typing the code. The lobby also lists party games with their code; its
-  **Join** button opens the player page in that tab.
+  opening the address and typing the code. In the lobby, **Join a game** takes a code and opens the
+  right game's page. In server mode the lobby lists running games instead, with a **Join** button.
 - **Phones sleep and reload.** The player page reconnects by itself and rejoins as the same player.
-  Reloading the big screen keeps its game too (the code is in its address).
+- **Reloading the big screen:**
+  - Peer to peer: the game ran in that tab, so a reload starts a **fresh game of the same kind under
+    the same code**, and phones rejoin it by themselves within a few seconds. Scores and rounds in
+    progress are lost.
+  - Server mode: the game lives on the server, so the big screen comes back to it unchanged (the code
+    is in its address).
 - A party game **ends when its big screen leaves**: either straight away from the big screen's
-  **End game** button (in the lobby and on the results), or 30 seconds after the last big screen
-  disconnects (`PARTY_HOST_GRACE_SECONDS`, or the kind's own `hostGraceSeconds`), so reloading the
-  big screen or a Wi-Fi blip doesn't end it. Phones still in the game go back to the join screen
-  and are told it ended. Phones coming and going never end a game.
-- At most `MAX_GAMES` (10) run at once. Each kind sets its own player limit (24 for both games),
-  and can let in more sockets than players (`maxConnections`), because a phone that reconnects
-  keeps its old socket until the heartbeat closes it.
-- Only the screen that started a game can be its big screen. The server gives that screen a
-  secret host token, which the browser keeps in `localStorage`, so reloading the big screen or
-  reopening its address (`<path>host.html?code=ABCD`) in the same browser brings it back. Opening
-  that address anywhere else shows "Only the screen that started this game can show it", so
-  knowing the code isn't enough to run or end someone's game.
+  **End game** button (in the lobby and on the results), or once the big screen has been gone for
+  `PARTY_HOST_GRACE_SECONDS` (30), so a reload or a Wi-Fi blip doesn't end it. Peer to peer, each
+  phone keeps trying to reach the big screen for that long. Phones still in the game go back to the
+  join screen and are told it ended. Phones coming and going never end a game.
+- Each kind sets its own player limit (24 for both games), and can let in more connections than
+  players (`maxConnections`), because a phone that reconnects keeps its old connection until the
+  heartbeat drops it. Server mode runs at most `MAX_GAMES` (10) at once; peer to peer, each big screen
+  runs one.
+- Only the screen that started a game can be its big screen. Peer to peer, that's built in: phones
+  can only ever join as players. In server mode the server gives that screen a secret host token,
+  which the browser keeps in `localStorage`, so reloading the big screen or reopening its address
+  (`<path>host.html?code=ABCD`) in the same browser brings it back. Opening that address anywhere else
+  shows "Only the screen that started this game can show it", so knowing the code isn't enough to run
+  or end someone's game.
 
 ### Wobble
 
 A word hunt, ported from [Wobble](https://github.com/sawatdekrap/wobble-game). The big screen deals
-a board of letter dice and everyone drags across them to spell words, on their phone or with the
-mouse on a desktop. When time's up, the big screen reveals every word found, shortest to longest,
+a board of letter dice and everyone drags across them on their phone to spell words. When time's up, the big screen reveals every word found, shortest to longest,
 with who found each, then shows a podium and the longest words nobody spotted.
 
 - **Big screen:** settings (board size 3×3 to 10×10, timer, shortest word, and whether shared words
@@ -72,13 +120,13 @@ with who found each, then shows a podium and the longest words nobody spotted.
   pauses the reveal, F changes its speed, S skips to the results.
 - **Players:** drag from die to die, diagonals included, and let go to submit. Slide back to undo a
   letter. The first player to join can also start rounds from their phone. On big boards, pinch to
-  zoom on a phone, or scroll to zoom with a mouse.
+  zoom.
 - **Scoring:** 3–4 letters score 1, 5 score 2, 6 score 3, 7 score 5, 8 score 11, then +4 per letter.
   The server checks every word: real (the ~275,000-word Letterpress list plus a few house words in
   `EXTRA_WORDS`), connected and long enough.
 - **Pages:** `client/wobble/index.html` (players) and `client/wobble/host.html` (big screen). Their
-  scripts are the original game's plain JavaScript, kept close to it so it stays easy to compare
-  and update, and typecheck skips them. The connection is shared TypeScript in
+  scripts are still the original game's plain JavaScript, which typecheck skips. Moving them to
+  TypeScript is welcome (see `client/wobble/AGENTS.md`). The connection is shared TypeScript in
   `client/party/connection.ts`.
 - **Server:** `src/game/wobble/` (rules, board solver and dictionary).
 
@@ -115,26 +163,26 @@ phone. Anyone who misses the round's **bar** loses a life, and at 0 lives they'r
 who are out keep playing, and one who comes first in a round, ties included, gets a life back. The bar rises slowly, round by round, and from round 8 every minigame plays a harder variant, so
 the first rounds are easy and lives go faster and faster. The last player standing wins.
 
-| Minigame     | How to play                                                                                                                                                                                                                                                                                                                             | Score (better)              | Harder variant (round 8 on)                                                                                                                                      |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Zero In      | A timer counts down from 5 and fades out after 2 seconds. Tap when it reads zero.                                                                                                                                                                                                                                                       | Seconds off (lower)         | The time jumps (a pop such as "+1s" or "−0.5s"), and later it fades sooner.                                                                                      |
-| Slice        | Drag two dots so the line through them cuts off the share shown (such as 37%) of a shape. Shares are odd numbers after round 1, and dented shapes (an L, a star, a heart) mix in.                                                                                                                                                       | % off (lower)               | Only dented shapes, stranger still (a crescent, a comb, a C, a lightning bolt), squashed or stretched.                                                           |
-| Tile Dash    | Tap the dark tile in the bottom row, as fast as you can. A wrong lane freezes you for 0.6s.                                                                                                                                                                                                                                             | Tiles tapped (higher)       | Some rows have two dark tiles, and a wrong tap freezes you for 0.9s.                                                                                             |
+| Minigame     | How to play                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Score (better)              | Harder variant (round 8 on)                                                                                                                                                                                           |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Zero In      | A timer counts down from 5 and fades out after 2 seconds. Tap when it reads zero.                                                                                                                                                                                                                                                                                                                                                                                    | Seconds off (lower)         | The time jumps (a pop such as "+1s" or "−0.5s"), and later it fades sooner.                                                                                                                                           |
+| Slice        | Drag two dots so the line through them cuts off the share shown (such as 37%) of a shape. Shares are odd numbers after round 1, and dented shapes (an L, a star, a heart) mix in.                                                                                                                                                                                                                                                                                    | % off (lower)               | Only dented shapes, stranger still (a crescent, a comb, a C, a lightning bolt), squashed or stretched.                                                                                                                |
+| Tile Dash    | Tap the dark tile in the bottom row, as fast as you can. A wrong lane freezes you for 0.6s.                                                                                                                                                                                                                                                                                                                                                                          | Tiles tapped (higher)       | Some rows have two dark tiles, and a wrong tap freezes you for 0.9s.                                                                                                                                                  |
 | Whack-a-Mole | Moles pop up out of six holes in a garden. Tap one to whack it before it sinks back down. Bunnies (and garden gnomes from round 4) pop up too: whacking one costs a point. Each round more pop up at once (2, then 3, then 4), they stay up for less time (1.15s down to 0.5s), and the bar rises to 18. From round 5 moles fake out: one peeks out and ducks back down (it can't be whacked), and something, often a non-mole, pops up in that hole straight after. | Moles (higher)              | Bombs join in, and whacking one costs two points. Bunnies and gnomes can come up in a mole mask (button eyes, ears or hat still showing), and more of them do each round. Up to a third of what pops up isn't a mole. |
-| Candy Jar    | Each tap drops a candy in. The jar's done once it sits at 100 for 0.6s. Each tap past 100 spills and adds a whole second, which runs down before the jar counts. The lid rattles then slams shut now and then, and a tap on it knocks a candy out. It runs for 15 seconds.                                                              | Seconds (lower)             | The lid shuts more often with less warning, every couple of seconds by the hard rounds.                                                                          |
-| Head Count   | A crowd of shapes flashes up for about 1.5s, then vanishes. Punch in how many on the keypad.                                                                                                                                                                                                                                            | % off (lower)               | More shapes (up to 40) in three sizes and mixed kinds, flashed for under a second.                                                                               |
-| Quick Maths  | Solve primary-school sums one after another on the keypad: within 20, and the 2, 5 and 10 times tables. A wrong answer locks the keypad for 0.4s.                                                                                                                                                                                       | Correct (higher)            | Mostly the bar rises. Now and then a tricky one: a takeaway that borrows (83 − 7) or a table from 3 to 9.                                                        |
-| Quick Draw   | A gunslinger duel. Wait for "DRAW!", then tap to fire. Firing early costs 0.5s and jams your gun.                                                                                                                                                                                                                                       | Seconds (lower)             | Twitches (a hand, a tumbleweed, a crow, a bell) bait early shots, and the wait is sometimes very short or very long.                                             |
-| Cup Shuffle  | A ball hides under a cup, the cups shuffle (the ball hidden until they stop), and you tap the one hiding it.                                                                                                                                                                                                                            | Found it or not             | More swaps, faster, with fake-out swaps of the same pair. Hard mode has 4, then 5 cups.                                                                          |
-| Balloon Pump | Tap the left and right pumps in turn to blow up a balloon that grows absurdly large. The same side twice stalls you.                                                                                                                                                                                                                    | Pumps (higher)              | The bar rises. Hard mode adds a slow leak and longer stalls.                                                                                                     |
-| Pack It      | Drag boxes into a crate until it's full, then the next crate arrives. Tap a box to turn it. Lasts 15 seconds.                                                                                                                                                                                                                           | Crates (higher)             | Bigger crates with more pieces of similar sizes. Hard mode starts some pieces turned the wrong way.                                                              |
-| Trace It     | A shape shows, then vanishes as soon as you start drawing it from memory in one stroke.                                                                                                                                                                                                                                                 | % off (lower)               | Trickier shapes: stars, spirals, lightning bolts. Hard mode draws them smaller and off-centre.                                                                   |
-| Chess Sweep  | One white piece on a 4 × 4 board takes black pawns; every move must capture, and legal captures light up. Clear the board and the next one slides in; get stuck and it resets.                                                                                                                                                          | Boards (higher)             | None: only the bar rises (a few more pawns come in over the first rounds).                                                                                       |
-| Dart Wheel   | Tap to throw darts into a spinning wheel. Hitting another dart or a pin stuns you for 0.8s; fill a wheel and the next arrives.                                                                                                                                                                                                          | Darts (higher)              | The spin gets wilder a level at a time: its speed drifts, then it slows and turns back, more often and more sharply. More darts per wheel, more and bigger pins. |
-| Red Light    | Hold anywhere to run while the watcher looks away; let go when it turns. Still moving 0.4s into red and you're caught (0m). Phones show your place live.                                                                                                                                                                                | Metres (higher)             | Fake-out turns, shorter warnings and a shorter grace (0.2s).                                                                                                     |
-| Goalkeeper   | Strikers blast balls at your goal. Tap the left or right of the screen to dive a slot that way (left, centre, right) and be in the ball's slot when it reaches the line. Each round brings more shots, flying faster and closer together, and early rounds mark where each ball will land.                                              | Saves (higher)              | Some shots swerve late into the next slot, more of them every round.                                                                                             |
-| Birdwatching | Drag to look around a big tree, turn the focus ring until a bird is sharp, and press the shutter. A bird counts once, when it's perched, wholly in frame, not behind leaves and in focus: one bird per photo. More birds, smaller, over more depths and with a tighter focus as rounds go on. Lasts 15 seconds.                         | Birds photographed (higher) | Birds come and go: they land for a few seconds, fly off and may come back elsewhere. No focus-confirm light.                                                     |
-| Pizza Maker  | Order tickets hang on a rail; tap the topping bins to put each portion on the pizza. An exact match is served and the next order comes up; a topping not on the order, or one too many, bins the pizza and locks the tray for 0.65s. Orders grow from one or two toppings to up to 8 taps, with doubles from round 4. Lasts 15 seconds. | Pizzas, to a tenth (higher) | Tickets are words only, and triples come in. The tray holds 8, and every order one bin swaps its topping for a new one (it glows, tagged "New!").                |
+| Candy Jar    | Each tap drops a candy in. The jar's done once it sits at 100 for 0.6s. Each tap past 100 spills and adds a whole second, which runs down before the jar counts. The lid rattles then slams shut now and then, and a tap on it knocks a candy out. It runs for 15 seconds.                                                                                                                                                                                           | Seconds (lower)             | The lid shuts more often with less warning, every couple of seconds by the hard rounds.                                                                                                                               |
+| Head Count   | A crowd of shapes flashes up for about 1.5s, then vanishes. Punch in how many on the keypad.                                                                                                                                                                                                                                                                                                                                                                         | % off (lower)               | More shapes (up to 40) in three sizes and mixed kinds, flashed for under a second.                                                                                                                                    |
+| Quick Maths  | Solve primary-school sums one after another on the keypad: within 20, and the 2, 5 and 10 times tables. A wrong answer locks the keypad for 0.4s.                                                                                                                                                                                                                                                                                                                    | Correct (higher)            | Mostly the bar rises. Now and then a tricky one: a takeaway that borrows (83 − 7) or a table from 3 to 9.                                                                                                             |
+| Quick Draw   | A gunslinger duel. Wait for "DRAW!", then tap to fire. Firing early costs 0.5s and jams your gun.                                                                                                                                                                                                                                                                                                                                                                    | Seconds (lower)             | Twitches (a hand, a tumbleweed, a crow, a bell) bait early shots, and the wait is sometimes very short or very long.                                                                                                  |
+| Cup Shuffle  | A ball hides under a cup, the cups shuffle (the ball hidden until they stop), and you tap the one hiding it.                                                                                                                                                                                                                                                                                                                                                         | Found it or not             | More swaps, faster, with fake-out swaps of the same pair. Hard mode has 4, then 5 cups.                                                                                                                               |
+| Balloon Pump | Tap the left and right pumps in turn to blow up a balloon that grows absurdly large. The same side twice stalls you.                                                                                                                                                                                                                                                                                                                                                 | Pumps (higher)              | The bar rises. Hard mode adds a slow leak and longer stalls.                                                                                                                                                          |
+| Pack It      | Drag boxes into a crate until it's full, then the next crate arrives. Tap a box to turn it. Lasts 15 seconds.                                                                                                                                                                                                                                                                                                                                                        | Crates (higher)             | Bigger crates with more pieces of similar sizes. Hard mode starts some pieces turned the wrong way.                                                                                                                   |
+| Trace It     | A shape shows, then vanishes as soon as you start drawing it from memory in one stroke.                                                                                                                                                                                                                                                                                                                                                                              | % off (lower)               | Trickier shapes: stars, spirals, lightning bolts. Hard mode draws them smaller and off-centre.                                                                                                                        |
+| Chess Sweep  | One white piece on a 4 × 4 board takes black pawns; every move must capture, and legal captures light up. Clear the board and the next one slides in; get stuck and it resets.                                                                                                                                                                                                                                                                                       | Boards (higher)             | None: only the bar rises (a few more pawns come in over the first rounds).                                                                                                                                            |
+| Dart Wheel   | Tap to throw darts into a spinning wheel. Hitting another dart or a pin stuns you for 0.8s; fill a wheel and the next arrives.                                                                                                                                                                                                                                                                                                                                       | Darts (higher)              | The spin gets wilder a level at a time: its speed drifts, then it slows and turns back, more often and more sharply. More darts per wheel, more and bigger pins.                                                      |
+| Red Light    | Hold anywhere to run while the watcher looks away; let go when it turns. Still moving 0.4s into red and you're caught (0m). Phones show your place live.                                                                                                                                                                                                                                                                                                             | Metres (higher)             | Fake-out turns, shorter warnings and a shorter grace (0.2s).                                                                                                                                                          |
+| Goalkeeper   | Strikers blast balls at your goal. Tap the left or right of the screen to dive a slot that way (left, centre, right) and be in the ball's slot when it reaches the line. Each round brings more shots, flying faster and closer together, and early rounds mark where each ball will land.                                                                                                                                                                           | Saves (higher)              | Some shots swerve late into the next slot, more of them every round.                                                                                                                                                  |
+| Birdwatching | Drag to look around a big tree, turn the focus ring until a bird is sharp, and press the shutter. A bird counts once, when it's perched, wholly in frame, not behind leaves and in focus: one bird per photo. More birds, smaller, over more depths and with a tighter focus as rounds go on. Lasts 15 seconds.                                                                                                                                                      | Birds photographed (higher) | Birds come and go: they land for a few seconds, fly off and may come back elsewhere. No focus-confirm light.                                                                                                          |
+| Pizza Maker  | Order tickets hang on a rail; tap the topping bins to put each portion on the pizza. An exact match is served and the next order comes up; a topping not on the order, or one too many, bins the pizza and locks the tray for 0.65s. Orders grow from one or two toppings to up to 8 taps, with doubles from round 4. Lasts 15 seconds.                                                                                                                              | Pizzas, to a tenth (higher) | Tickets are words only, and triples come in. The tray holds 8, and every order one bin swaps its topping for a new one (it glows, tagged "New!").                                                                     |
 
 - **Rounds:** intro (4s), play (about 10s), results (6.5s). Play ends early once every connected
   player still in has locked in a score, so Zero In and Slice rounds are often much shorter.
@@ -186,23 +234,30 @@ the first rounds are easy and lives go faster and faster. The last player standi
 ## Development
 
 ```bash
-npm run dev          # game server on :3000 (restarts on change)
-npm run dev:client   # Vite on :5173 (hot reload, proxies /ws to :3000)
+npm run dev:client          # peer to peer: Vite on :5173 with hot reload. Nothing else to run.
+npm run dev                 # server mode: game server on :3000 (restarts on change)...
+npm run dev:client:server   # ...and Vite on :5173 in server mode (proxies /ws to :3000)
 npm run typecheck
 npm test
 ```
 
-Add `-- --host` to `dev:client` for phones to reach it.
+Add `-- --host` to a `dev:client` command for phones to reach it. To try peer to peer on one
+computer, open the big screen in one tab and the player page (`/gauntlet/?code=ABCD`) in another.
 
-| Path                     | Purpose                                                              |
-| ------------------------ | -------------------------------------------------------------------- |
-| `src/index.ts`, `app.ts` | HTTP server: the built client and `/health`                          |
-| `src/game/server.ts`     | WebSocket server: lobby, hosting and entering games, heartbeat       |
-| `src/game/protocol.ts`   | Messages, limits and the list of games, shared with the client       |
-| `src/game/party.ts`      | One running game's code, connections and host token                  |
-| `src/game/wobble/`       | Wobble's rules, board solver and dictionary                          |
-| `src/game/gauntlet/`     | Gauntlet's match rules, and its minigames' plans, bars and scoring   |
-| `client/index.html`      | The lobby, with `main.ts`, `lobby.ts` and `net.ts`                  |
-| `client/party/`          | The game pages' socket: host or enter by code, reconnects            |
-| `client/wobble/`         | Wobble's player page (`index.html`) and big screen (`host.html`)     |
-| `client/gauntlet/`       | Gauntlet's player page, big screen, and each minigame's phone side   |
+| Path                              | Purpose                                                                                       |
+| --------------------------------- | --------------------------------------------------------------------------------------------- |
+| `src/index.ts`, `app.ts`          | HTTP server (server mode): the built client and `/health`                                     |
+| `src/game/hub.ts`                 | Lobby, hosting and entering games: the same code on the server and in a big screen            |
+| `src/game/server.ts`              | Server mode: WebSockets into the hub, heartbeat                                               |
+| `src/game/protocol.ts`            | Messages, limits and the list of games, shared with the client                                |
+| `src/game/party.ts`               | One running game's code, connections and host token                                           |
+| `src/game/random.ts`, `timers.ts` | Web Crypto randomness and timer helpers, so game rules run in browsers                        |
+| `src/game/wobble/`                | Wobble's rules, board solver and dictionary (`dictionaryFile.ts` reads it in Node)            |
+| `src/game/gauntlet/`              | Gauntlet's match rules, and its minigames' plans, bars and scoring                            |
+| `client/index.html`               | The lobby, with `main.ts`, `lobby.ts` and `net.ts`                                            |
+| `client/party/connection.ts`      | The game pages' link: host or enter by code, reconnects, gives up when the big screen is gone |
+| `client/party/localHost.ts`       | Peer to peer: the game server inside the big screen's tab                                     |
+| `client/party/peer.ts`            | Peer to peer: PeerJS settings, phones' data channels, heartbeat                               |
+| `client/party/socket.ts`          | The link types, and server mode's WebSocket                                                   |
+| `client/wobble/`                  | Wobble's player page (`index.html`) and big screen (`host.html`)                              |
+| `client/gauntlet/`                | Gauntlet's player page, big screen, and each minigame's phone side                            |
