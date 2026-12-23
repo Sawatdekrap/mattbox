@@ -71,7 +71,7 @@ button, input { font: inherit; color: inherit; }
   height: calc((var(--h) - 2) * 1rem);
   display: grid;
   grid-template-columns: 27rem 1fr;
-  grid-template-rows: 6.5rem 1fr auto;
+  grid-template-rows: 7.6rem 1fr auto;
   grid-template-areas:
     'marquee marquee'
     'picker info'
@@ -288,6 +288,55 @@ button, input { font: inherit; color: inherit; }
   letter-spacing: 0.02em;
   color: var(--sun);
   text-shadow: 0.05em 0.05em 0 var(--accent), 0.1em 0.1em 0 var(--ink);
+}
+/* "Party Pack" on a ribbon across the sign's bottom edge, tilted against it, with folded-back
+   swallowtail ends. It sets its own size in rem, as the title's font size changes. */
+.ribbon {
+  position: absolute;
+  z-index: 1;
+  /* The title's bottom is the sign's padding (1.3rem) above the sign's edge: centre on that edge. */
+  top: calc(100% + 0.3rem);
+  left: 50%;
+  translate: -50% 0;
+  rotate: 3deg;
+  animation: unfurl 0.45s 0.35s var(--snap) both;
+}
+.ribbon-face {
+  position: relative;
+  display: block;
+  padding: 0.28rem 1.1rem 0.34rem;
+  border: 0.18rem solid var(--ink);
+  border-radius: 0.3rem;
+  background: var(--accent);
+  box-shadow: 0 0.22rem 0 var(--ink);
+  font-family: var(--ui);
+  font-weight: 800;
+  font-size: 0.95rem;
+  line-height: 1.1;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--paper);
+  text-shadow: 0 0.1em 0 rgba(11, 28, 33, 0.5);
+}
+.ribbon::before,
+.ribbon::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 0.45rem;
+  width: 1.9rem;
+  height: 100%;
+  background: #c93f80;
+  box-shadow: 0 0.22rem 0 var(--ink);
+}
+.ribbon::before {
+  left: -1.3rem;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 38% 50%);
+}
+.ribbon::after {
+  right: -1.3rem;
+  clip-path: polygon(0 0, 100% 0, 62% 50%, 100% 100%, 0 100%);
 }
 
 /* ------------------------------------------------------------ the picker */
@@ -607,7 +656,7 @@ button, input { font: inherit; color: inherit; }
     --spot-r-a: 35deg;
     --spot-r-len: 47rem;
     grid-template-columns: 1fr;
-    grid-template-rows: 5.7rem 1fr auto auto;
+    grid-template-rows: 6.6rem 1fr auto auto;
     grid-template-areas: 'marquee' 'picker' 'info' 'join';
   }
   .title { font-size: 2.6rem; }
@@ -624,6 +673,9 @@ button, input { font: inherit; color: inherit; }
 
 /* ------------------------------------------------------------ motion */
 
+@keyframes unfurl {
+  from { scale: 0 1; }
+}
 @keyframes pop-in {
   from { opacity: 0; transform: scale(0.85) translateY(1rem); }
 }

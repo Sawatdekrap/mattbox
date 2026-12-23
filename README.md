@@ -1,4 +1,4 @@
-# Mattbox
+# Mattbox Party Pack
 
 A box of party games, and a landing page to start and join them, played like a game show: one **big screen**
 shows the game to the room, and everyone plays on their own phone after joining with a

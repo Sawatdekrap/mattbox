@@ -33,11 +33,11 @@ says so and why.
 press: thick shapes, flat colour, a solid "side" under buttons, and motion that overshoots and
 settles. Nothing is thin, grey, glassy or corporate.
 
-| Game     | Theme in one line                                                           |
-| -------- | --------------------------------------------------------------------------- |
-| Wobble   | A toy-box tabletop: one ultramarine table, bone-white plastic dice          |
-| Gauntlet | A late-night arcade: flat vector shapes, chunky ink outlines, bouncy motion |
-| Landing  | A game-show stage: spotlights, a marquee sign, one jack-in-the-box          |
+| Game     | Theme in one line                                                                           |
+| -------- | ------------------------------------------------------------------------------------------- |
+| Wobble   | A toy-box tabletop: one ultramarine table, bone-white plastic dice                          |
+| Gauntlet | A late-night arcade: flat vector shapes, chunky ink outlines, bouncy motion                 |
+| Landing  | A game-show stage: spotlights, a marquee sign with a Party Pack ribbon, one jack-in-the-box |
 
 A new game starts by writing its line, in the header comment of its main CSS file and in its
 `AGENTS.md`.

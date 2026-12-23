@@ -1,4 +1,4 @@
-# Mattbox
+# Mattbox Party Pack
 
 Party games played like a game show. One **big screen** (a laptop on the TV) shows the game to the
 room, and everyone plays on their own phone after joining with a 4-letter code or a QR code. Nothing
