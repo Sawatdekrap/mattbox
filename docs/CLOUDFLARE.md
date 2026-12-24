@@ -55,20 +55,62 @@ It speaks PeerJS's protocol, so the pages keep using the PeerJS library.
 - **Say why.** Accept the WebSocket and send PeerJS's `ERROR` message with a reason before closing,
   because browsers hide the status of a refused one. The pages would need to read it.
 
+## Who stays connected
+
+Game traffic doesn't go through the signalling server, but one side does stay connected to it:
+
+| Who        | WebSocket to the signalling server                                                                                                  |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Phone      | Brief: it swaps a few KB of setup, then disconnects once its data channel opens                                                     |
+| Big screen | Open for the whole game, so late joiners and phones that reconnect can find it. When idle it only sends a heartbeat every 5 seconds |
+
+If signalling goes down mid-game, play continues but nobody can join or rejoin. Networks that block
+device-to-device links need a relay (TURN), which is separate: see [To decide](#to-decide).
+
 ## Cost
 
-Free plan, from Cloudflare's docs in December 2026. Check the
-[current pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/) first.
+**Signalling should be free up to about 4,000 one-hour games a day. Hosting the games too would be free
+up to about 28.**
 
-| Limit                   | Free allowance    | A one-hour game with 24 phones (estimate)            |
-| ----------------------- | ----------------- | ---------------------------------------------------- |
-| Worker requests         | 100,000 a day     | About 25, plus rejoins                               |
-| Durable Object requests | 100,000 a day     | About 100: connections, and 1/20 for each message in |
-| Durable Object duration | 13,000 GB-s a day | Next to nothing with hibernation                     |
-| Static files            | Unlimited         |                                                      |
+Prices are from Cloudflare's docs in December 2026. Check the current
+[Durable Objects](https://developers.cloudflare.com/durable-objects/platform/pricing/) and
+[Workers](https://developers.cloudflare.com/workers/platform/pricing/) pricing first.
 
-So around 1,000 of those games a day. Past a free limit, requests fail until 00:00 UTC rather than
-costing money.
+| What                    | Free plan         | Paid plan, $5 a month minimum                 |
+| ----------------------- | ----------------- | --------------------------------------------- |
+| Worker requests         | 100,000 a day     | 10 million a month, then $0.30 per million    |
+| Durable Object requests | 100,000 a day     | 1 million a month, then $0.15 per million     |
+| Durable Object duration | 13,000 GB-s a day | 400,000 GB-s a month, then $12.50 per million |
+| Static files, bandwidth | Free              | Free                                          |
+
+- A new WebSocket is one request, and 20 messages in count as one. Messages out are free.
+- Past a free limit, requests fail until 00:00 UTC rather than costing money.
+- Paid overages round up to the next million units.
+
+### By traffic
+
+**These are estimates, not measurements.** They assume one-hour games with 8 phones, spread evenly over a
+30-day month. Each phone connects twice, using its own id (step 2 below). When the games are hosted too,
+each phone sends about one message a second, which is a guess to check before relying on it.
+
+| Games a day | Signalling only     | Games hosted too   |
+| ----------- | ------------------- | ------------------ |
+| 5           | $0                  | $0                 |
+| 50          | $0                  | About $18 a month  |
+| 500         | $0                  | About $96 a month  |
+| 5,000       | About $5.50 a month | About $890 a month |
+
+| One game uses           | Signalling only                | Games hosted too |
+| ----------------------- | ------------------------------ | ---------------- |
+| Durable Object requests | About 25 (75 with 24 phones)   | About 1,460      |
+| Durable Object duration | Under 1 GB-s, with hibernation | 450 GB-s         |
+| What runs out first     | Requests                       | Duration         |
+
+- **Signalling with 24 phones** is free up to about 1,300 games a day.
+- **Hosting costs are mostly running time.** The games' timers keep the Durable Object awake, and it's
+  billed for 128 MB throughout. Past the paid allowance that's about $0.006 for each hour of play.
+- **Signalling depends on hibernation.** Without it, the big screen's open WebSocket is billed for the
+  whole game, and the free limit drops to the same 28 or so games a day as hosting.
 
 ## Steps
 
@@ -91,5 +133,5 @@ costing money.
   $0.05 per GB. It needs short-lived credentials, which this Worker could hand out.
 - **Hosting games there too** is a different project: `GameHub` in a Durable Object, with every page on
   a WebSocket as in server mode. Nothing would depend on WebRTC, and phones wouldn't need to share a
-  Wi-Fi. But every tap would cross the internet and running time would count against the limits. It
+  Wi-Fi. But every tap would cross the internet, and it costs far more ([By traffic](#by-traffic)). It
   moves away from the free, local direction in [ROADMAP.md](ROADMAP.md).
