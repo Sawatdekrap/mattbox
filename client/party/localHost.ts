@@ -9,6 +9,8 @@ import type { PartyKind } from '../../src/game/protocol';
 import { Dictionary } from '../../src/game/wobble/dictionary';
 import type { DictionaryLease } from '../../src/game/wobble/dictionary';
 import dictionaryUrl from '../../src/game/wobble/words.dawg?url';
+import { IdleWatch, idleCover } from './hostIdle';
+import type { IdleCover } from './hostIdle';
 import {
   CHANNEL,
   peerIdFor,
@@ -31,6 +33,9 @@ import type { PartySocket, SocketEvents, SocketOpener } from './socket';
  * The tab is the server, so it has to stay open and awake: it holds a screen wake lock, and asks
  * before the page is closed or reloaded while phones are connected. A reload starts a fresh game
  * under the same code where it can, so phones find their way back to it by themselves.
+ *
+ * With no phones and nobody touching it for a while, it pauses: it leaves the signaling server and
+ * lets the screen sleep until someone's back (hostIdle.ts). The game itself stays as it was.
  */
 
 /** How long to keep trying to take back a code after a reload, while the old tab's claim expires. */
@@ -81,6 +86,12 @@ class LocalHost {
   private sweep?: ReturnType<typeof setInterval>;
   private wakeLock?: WakeLockSentinel;
   private ended = false;
+  private readonly idle = new IdleWatch();
+  private cover?: IdleCover;
+  /** Off the signaling server until someone comes back to the big screen. */
+  private paused = false;
+  /** Someone came back, and the signaling server hasn't let this screen back in yet. */
+  private resuming = false;
   /** Set when the host has chosen to reload, so closing the page doesn't ask again. */
   reloading = false;
 
@@ -249,15 +260,59 @@ class LocalHost {
     // Losing the signaling server only stops new phones joining; reconnect to it in the background.
     let wait = 1000;
     peer.on('disconnected', () => {
-      if (this.peer !== peer || peer.destroyed) return;
+      if (this.peer !== peer || peer.destroyed || this.paused) return;
+      if (this.resuming) this.cover?.stillTrying();
       setTimeout(() => {
-        if (this.peer === peer && !peer.destroyed && peer.disconnected) peer.reconnect();
+        if (this.peer === peer && !peer.destroyed && peer.disconnected && !this.paused) {
+          peer.reconnect();
+        }
       }, wait);
       wait = Math.min(wait * 2, 15_000);
     });
-    peer.on('open', () => (wait = 1000));
-    peer.on('error', error => log.warn({ type: error.type }, 'signaling error'));
-    this.sweep = setInterval(() => this.dropQuietPhones(), PING_EVERY_MS);
+    peer.on('open', () => {
+      wait = 1000;
+      if (!this.resuming) return;
+      this.resuming = false;
+      this.idle.used();
+      this.cover?.hide();
+    });
+    peer.on('error', error => {
+      log.warn({ type: error.type }, 'signaling error');
+      // Another game took the code while this one was paused. Nobody's connected, so start afresh:
+      // a reload tries for the code again, then picks a new one.
+      if (this.resuming && error.type === 'unavailable-id') location.reload();
+    });
+    this.idle.used();
+    const used = () => this.idle.used();
+    addEventListener('pointerdown', used, true);
+    addEventListener('keydown', used, true);
+    this.sweep = setInterval(() => {
+      // Counted before quiet phones go: after the computer sleeps, they're all quiet at once.
+      if (this.phoneCount > 0) this.idle.used();
+      this.dropQuietPhones();
+      if (this.idle.isIdle) this.pause();
+    }, PING_EVERY_MS);
+  }
+
+  /** Nobody's using this screen: leave the signaling server and let the screen sleep. */
+  private pause(): void {
+    if (this.paused || this.resuming || this.ended) return;
+    log.info({ code: this.code }, 'paused: nobody is here');
+    this.paused = true;
+    this.cover ??= idleCover(() => this.resume());
+    this.cover.ask();
+    // Only leaves the signaling server. The peer keeps its id to reconnect with.
+    this.peer?.disconnect();
+    void this.wakeLock?.release().catch(() => {});
+  }
+
+  /** Someone's back: take the code up again. The cover goes once phones can join. */
+  private resume(): void {
+    log.info({ code: this.code }, 'resuming');
+    this.paused = false;
+    this.resuming = true;
+    this.takeWakeLock();
+    if (this.peer?.disconnected) this.peer.reconnect();
   }
 
   private acceptPhone(channel: DataConnection): void {
@@ -275,6 +330,7 @@ class LocalHost {
       }
       return;
     }
+    this.idle.used();
     const phone: { link?: HubLink; lastHeard: number } = { lastHeard: Date.now() };
     const connection: Connection = {
       get isOpen() {
@@ -349,20 +405,27 @@ class LocalHost {
 
   /** Keeps the screen on while hosting, taking the lock again whenever the tab comes back. */
   private keepAwake(): void {
-    if (!('wakeLock' in navigator) || this.wakeLockWanted) return;
+    if (this.wakeLockWanted) return;
     this.wakeLockWanted = true;
-    const take = () => {
-      if (this.ended || document.visibilityState !== 'visible') return;
-      navigator.wakeLock
-        .request('screen')
-        .then(lock => (this.wakeLock = lock))
-        .catch(() => {
-          // Refused (no user gesture yet, low battery, insecure page): the screen may sleep.
-        });
-    };
+    const take = () => this.takeWakeLock();
     document.addEventListener('visibilitychange', take);
     addEventListener('pointerdown', take, { once: true });
     take();
+  }
+
+  private takeWakeLock(): void {
+    if (!('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+    if (this.ended || this.paused || (this.wakeLock && !this.wakeLock.released)) return;
+    navigator.wakeLock
+      .request('screen')
+      .then(lock => {
+        this.wakeLock = lock;
+        // Paused or ended while asking.
+        if (this.paused || this.ended) void lock.release().catch(() => {});
+      })
+      .catch(() => {
+        // Refused (no user gesture yet, low battery, insecure page): the screen may sleep.
+      });
   }
 
   private wakeLockWanted = false;

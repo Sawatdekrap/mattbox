@@ -108,6 +108,9 @@ peer works between two tabs on one computer.
   player. Test it: reload a player tab mid-round.
 - **The big screen can reload too.** Peer to peer, that starts a fresh game under the same code and
   phones rejoin it. Don't assume game state survives a reload.
+- **Idle big screens pause.** With no phones connected and nobody touching it for 10 minutes, a big
+  screen leaves signalling and shows "Still there?" (`client/party/hostIdle.ts`). It's shared by every
+  game, and its cover catches the key or click that brings the screen back.
 - **Old and new pages meet.** After a deploy, a phone can have a different build from its big screen.
   They sort it out by reloading (`client/party/version.ts`), but only if they can still connect: keep
   `enter-party`, `party-entered` and `PEER_ID_PREFIX` working with older pages.

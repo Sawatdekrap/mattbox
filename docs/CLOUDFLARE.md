@@ -64,6 +64,9 @@ Game traffic doesn't go through the signalling server, but one side does stay co
 | Phone      | Brief: it swaps a few KB of setup, then disconnects once its data channel opens                                                     |
 | Big screen | Open for the whole game, so late joiners and phones that reconnect can find it. When idle it only sends a heartbeat every 5 seconds |
 
+A big screen left with no phones and nobody touching it disconnects after 10 minutes, until someone
+comes back to it ([SIGNALING.md](SIGNALING.md#what-we-use)).
+
 If signalling goes down mid-game, play continues but nobody can join or rejoin. Networks that block
 device-to-device links need a relay (TURN), which is separate: see [To decide](#to-decide).
 

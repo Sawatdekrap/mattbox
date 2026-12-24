@@ -44,6 +44,11 @@ candidates than this. What adds connections:
 - The big screen makes 5 rounds of tries to claim a code. If it loses signalling mid-game, it keeps
   trying to get it back, waiting 1 second at first and up to 15.
 
+**Idle big screens let go.** After 10 minutes with no phones connected and no click or key press on it,
+a big screen disconnects from signalling and covers its code with "Still there?"
+(`client/party/hostIdle.ts`). Coming back is one new connection. While it's paused, its code answers
+"no game with that code", and another game could take it: the big screen then reloads to get a new one.
+
 ### Working with it
 
 - **Don't load-test against the public server.** Use `npm run dev:client:local` instead. The limit is

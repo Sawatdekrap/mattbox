@@ -68,6 +68,10 @@ where the browser allows it (only on `https://` or `localhost`), and asks before
 reloading while phones are connected. Host from a laptop or desktop browser (cast or plug into the
 TV). Many smart-TV browsers have weak WebRTC support.
 
+**A big screen nobody is using pauses itself.** After 10 minutes with no phones connected and no click
+or key press, it asks "Still there?", stops taking new phones and lets the screen sleep. Any click or
+key brings it back, normally with the same code.
+
 **Networks that keep devices apart** (common on office, hotel and guest Wi-Fi): phones can't reach
 the big screen directly. PeerJS's default settings include a public TURN relay, which usually covers
 this, at the cost of routing game traffic through it. If phones can't connect, the join page says
