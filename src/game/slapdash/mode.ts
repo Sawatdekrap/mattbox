@@ -27,6 +27,8 @@ export interface Table {
   scored(player: Contender): void;
   /** Tells a phone that the tap on one of its pads was wrong. */
   wrong(slot: Slot): void;
+  /** Tells a phone that the tap on one of its pads was right, and whose icon belongs there. */
+  right(slot: Slot, look: number): void;
   /** Ends the match. `ranking` is best first, with players who tied grouped together. */
   finish(ranking: string[][], winners: string[]): void;
 }

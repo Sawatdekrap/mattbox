@@ -3,6 +3,7 @@ import type { PartyClient } from '../party';
 import type { PartyRole } from '../protocol';
 import { SlapdashGame } from './game';
 import type { Cell, ModeId } from './messages';
+import { introMs } from './intros';
 import { LOOKS } from './shared';
 
 /** Drives time by hand: scheduled steps run only as the test moves the clock past them. */
@@ -85,8 +86,12 @@ function setup(count: number, mode: ModeId = 'rush') {
   const idOf = (phone: FakeClient): string => phone.last('state')!.you;
   const phoneOf = (id: string): FakeClient => phones.find(phone => idOf(phone) === id)!;
   const hold = (phone: FakeClient, on = true) => game.handle(phone, { t: 'hold', on });
-  const start = () => {
+  const toReady = () => {
     game.handle(host, { t: 'start' });
+    game.handle(host, { t: 'skip' });
+  };
+  const start = () => {
+    toReady();
     for (const phone of phones) hold(phone);
     game.advance(700 + 3000);
   };
@@ -100,7 +105,7 @@ function setup(count: number, mode: ModeId = 'rush') {
   const tap = (at: { phone: string; half: number; cell?: Cell | null }, ms = 0) =>
     game.handle(phoneOf(at.phone), { t: 'tap', half: at.half, n: at.cell?.n ?? 0, ms });
   const player = (index: number) => game.players.get(idOf(phones[index]))!;
-  return { game, host, phones, idOf, hold, start, view, lit, tap, player };
+  return { game, host, phones, idOf, hold, toReady, start, view, lit, tap, player };
 }
 
 describe('looks', () => {
@@ -119,10 +124,49 @@ describe('looks', () => {
   });
 });
 
+describe('the intro', () => {
+  it.each(['rush', 'echo', 'elimination'] as const)(
+    'plays before %s, then ends by itself',
+    mode => {
+      const { game, host, view } = setup(2, mode);
+      game.handle(host, { t: 'start' });
+      expect(view()).toMatchObject({ phase: 'intro', introAt: game.clock });
+      game.advance(introMs(mode) - 1);
+      expect(game.phase).toBe('intro');
+      game.advance(1);
+      expect(game.phase).toBe('ready');
+      expect(game.idle).toBe(true);
+    }
+  );
+
+  it('can be skipped by the big screen or the first player only', () => {
+    const { game, host, phones, hold } = setup(2);
+    game.handle(host, { t: 'start' });
+    game.handle(phones[1], { t: 'skip' });
+    expect(game.phase).toBe('intro');
+    game.handle(phones[0], { t: 'skip' });
+    expect(game.phase).toBe('ready');
+    // The skipped intro's end mustn't interrupt what comes next.
+    phones.forEach(phone => hold(phone));
+    game.advance(3700);
+    game.advance(introMs('rush'));
+    expect(game.phase).toBe('play');
+  });
+
+  it('does nothing at any other time', () => {
+    const { game, host, start } = setup(2);
+    game.handle(host, { t: 'skip' });
+    expect(game.phase).toBe('lobby');
+    start();
+    game.handle(host, { t: 'skip' });
+    expect(game.phase).toBe('play');
+  });
+});
+
 describe('holding to start', () => {
   it('waits until every phone is held at once', () => {
-    const { game, host, phones, hold } = setup(3);
-    game.handle(host, { t: 'start' });
+    const { game, phones, hold, toReady } = setup(3);
+    toReady();
     expect(game.phase).toBe('ready');
     hold(phones[0]);
     hold(phones[1]);
@@ -140,8 +184,8 @@ describe('holding to start', () => {
   });
 
   it('is called off when someone lets go straight away', () => {
-    const { game, host, phones, hold } = setup(2);
-    game.handle(host, { t: 'start' });
+    const { game, phones, hold, toReady } = setup(2);
+    toReady();
     phones.forEach(phone => hold(phone));
     game.advance(300);
     hold(phones[1], false);
@@ -150,8 +194,8 @@ describe('holding to start', () => {
   });
 
   it('waits for a phone that joins late, and not for one that leaves', () => {
-    const { game, host, phones, hold } = setup(2);
-    game.handle(host, { t: 'start' });
+    const { game, phones, hold, toReady } = setup(2);
+    toReady();
     hold(phones[0]);
     const late = fakeClient('player');
     game.connect(late);
@@ -165,8 +209,8 @@ describe('holding to start', () => {
   });
 
   it('counts a phone that locks as let go', () => {
-    const { game, host, phones, hold } = setup(2);
-    game.handle(host, { t: 'start' });
+    const { game, phones, hold, toReady } = setup(2);
+    toReady();
     phones.forEach(phone => hold(phone));
     game.handle(phones[0], { t: 'awake', on: false });
     game.advance(5000);
@@ -178,11 +222,11 @@ describe('holding to start', () => {
     game.handle(phones[1], { t: 'start' });
     expect(game.phase).toBe('lobby');
     game.handle(phones[0], { t: 'start' });
-    expect(game.phase).toBe('ready');
+    expect(game.phase).toBe('intro');
   });
 
-  it('needs two players for last one standing', () => {
-    const { game, host } = setup(1, 'last');
+  it('needs two players for elimination', () => {
+    const { game, host } = setup(1, 'elimination');
     game.handle(host, { t: 'start' });
     expect(game.phase).toBe('lobby');
   });
@@ -259,7 +303,7 @@ describe('rush', () => {
       expect(lit()[0].half).not.toBe(at.half);
     }
     game.advance(30_000);
-    expect(game.results).toMatchObject({ solo: true });
+    expect(game.results).toMatchObject({ together: true });
     expect(player(0).score).toBe(5);
     expect(player(0).wins).toBe(0);
   });
@@ -313,9 +357,9 @@ describe('rush', () => {
 });
 
 describe('echo', () => {
-  /** Watches a go until it's time to repeat it, and returns the pads that lit up. */
+  /** Watches a run until it's time to play it back, and returns the hops. */
   function watch(t: ReturnType<typeof setup>) {
-    const run: { phone: string; half: number }[] = [];
+    const run: ReturnType<typeof t.lit> = [];
     let seen = 0;
     for (let guard = 0; guard < 5000 && t.view().match?.stage !== 'repeat'; guard += 1) {
       t.game.advance(20);
@@ -328,66 +372,99 @@ describe('echo', () => {
     }
     return run;
   }
+  const playBack = (t: ReturnType<typeof setup>, run: ReturnType<typeof watch>) => {
+    for (const at of run) t.tap({ ...at, cell: null });
+  };
 
-  it('shows each player a run on whole phones, and lets them repeat it', () => {
+  it('hops between phones as a different player each time', () => {
+    const t = setup(4, 'echo');
+    t.start();
+    const looks = new Set([...t.game.players.values()].map(player => player.look));
+    for (let round = 0; round < 6; round += 1) {
+      const run = watch(t);
+      for (const [index, at] of run.entries()) {
+        expect(looks).toContain(at.cell.look);
+        if (index === 0) continue;
+        expect(at.cell.look).not.toBe(run[index - 1].cell.look);
+        expect(at.phone).not.toBe(run[index - 1].phone);
+      }
+      playBack(t, run);
+      t.game.advance(1300);
+    }
+  });
+
+  it('has the team play it back, on whole phones, and they all score', () => {
     const t = setup(3, 'echo');
     t.start();
     expect(t.phones[0].last('pad')).toMatchObject({ whole: true });
     const run = watch(t);
     expect(run).toHaveLength(3);
-    const { turn } = t.view().match;
-    for (const at of run) t.tap({ ...at, cell: null });
+    expect(t.view().match).toMatchObject({ turn: null, lives: 3 });
+    t.tap({ ...run[0], cell: null });
+    const shown = t.phones.find(phone => t.idOf(phone) === run[0].phone)!.last('right');
+    expect(shown).toMatchObject({ look: run[0].cell.look });
+    playBack(t, run.slice(1));
     expect(t.view().match.stage).toBe('pass');
-    expect(t.game.players.get(turn)!.score).toBe(3);
-    t.game.advance(1000);
-    expect(t.view().match.turn).not.toBe(turn);
+    expect([...t.game.players.values()].map(player => player.score)).toEqual([3, 3, 3]);
+    t.game.advance(1300);
+    expect(watch(t)).toHaveLength(4);
   });
 
-  it('puts a player out on a wrong phone, and gives the round to who is left', () => {
+  it('never tells the phones or the big screen who is next', () => {
+    const t = setup(3, 'echo');
+    t.start();
+    watch(t);
+    expect(t.view().match.turn).toBeNull();
+    for (const phone of t.phones) {
+      expect(phone.last('pad')).toMatchObject({ cells: [null, null] });
+      expect(phone.last('pad')!.press).not.toHaveProperty('look');
+    }
+  });
+
+  it('costs a life for a wrong phone or a slow one, and ends after 3', () => {
     const t = setup(2, 'echo');
     t.start();
-    const [first] = watch(t);
-    const wrong = t.game.board.slots().find(slot => slot.phone !== first.phone)!;
-    t.tap(wrong);
-    expect(t.view().match.stage).toBe('miss');
-    t.game.advance(2000);
-    const run = watch(t);
-    const { turn } = t.view().match;
-    for (const at of run) t.tap({ ...at, cell: null });
-    t.game.advance(1000);
-    expect(t.game.results).toMatchObject({ winners: [turn] });
+    playBack(t, watch(t));
+    t.game.advance(1300);
+    for (const lives of [2, 1, 0]) {
+      const run = watch(t);
+      // A miss gives a new run of the same length.
+      expect(run).toHaveLength(4);
+      if (lives === 1) t.game.advance(8000);
+      else t.tap(t.game.board.slots().find(slot => slot.phone !== run[0].phone)!);
+      expect(t.view().match).toMatchObject({ stage: 'miss', lives });
+      expect([...t.game.players.values()].some(player => player.out)).toBe(false);
+      t.game.advance(2600);
+    }
+    expect(t.game.results).toMatchObject({ together: true, winners: [] });
+    expect(t.game.results!.standings.map(s => [s.place, s.score])).toEqual([
+      [1, 3],
+      [1, 3],
+    ]);
+    expect(t.player(0).wins).toBe(0);
+    expect(t.game.idle).toBe(true);
   });
 
-  it('is shared when everyone left misses in the same round', () => {
-    const t = setup(2, 'echo');
-    t.start();
-    // Nobody taps anything: too slow is a miss.
-    t.game.advance(60_000);
-    expect(t.game.phase).toBe('results');
-    expect(t.game.results!.winners).toHaveLength(2);
-  });
-
-  it('gets a hop longer each round, and plays solo on two halves', () => {
+  it('plays solo on two halves', () => {
     const t = setup(1, 'echo');
     t.start();
     expect(t.phones[0].last('pad')).toMatchObject({ whole: false });
     for (const length of [3, 4, 5]) {
       const run = watch(t);
       expect(run).toHaveLength(length);
-      for (const at of run) t.tap({ ...at, cell: null });
-      t.game.advance(1000);
+      playBack(t, run);
+      t.game.advance(1300);
     }
     t.game.advance(60_000);
     expect(t.game.results!.standings[0].score).toBe(5);
   });
 
-  it('starts a go again when a phone drops out of it', () => {
+  it('starts a new run, without losing a life, when a phone drops out', () => {
     const t = setup(3, 'echo');
     t.start();
     watch(t);
-    const { turn } = t.view().match;
     t.game.disconnect(t.phones[2]);
-    expect(t.view().match).toMatchObject({ stage: 'intro', turn });
+    expect(t.view().match).toMatchObject({ stage: 'intro', lives: 3 });
     expect(watch(t)).toHaveLength(3);
   });
 
@@ -402,17 +479,18 @@ describe('echo', () => {
     expect(t.view().match.stage).toBe('intro');
   });
 
-  it('moves on when the player whose go it is is removed', () => {
+  it('starts a new run without a player who is removed', () => {
     const t = setup(3, 'echo');
     t.start();
-    const { turn } = t.view().match;
-    t.game.handle(t.host, { t: 'kick', pid: turn });
-    expect(t.view().match.turn).not.toBe(turn);
-    expect(t.game.phase).toBe('play');
+    watch(t);
+    const { look } = t.player(1);
+    t.game.handle(t.host, { t: 'kick', pid: t.idOf(t.phones[1]) });
+    expect(t.view().match).toMatchObject({ stage: 'intro', lives: 3 });
+    expect(watch(t).some(at => at.cell.look === look)).toBe(false);
   });
 });
 
-describe('last one standing', () => {
+describe('elimination', () => {
   function untilFlash(t: ReturnType<typeof setup>) {
     for (let guard = 0; guard < 2000 && t.view().match?.stage !== 'flash'; guard += 1) {
       t.game.advance(10);
@@ -421,7 +499,7 @@ describe('last one standing', () => {
   }
 
   it('flashes everyone still in, and the slowest is out until one is left', () => {
-    const t = setup(4, 'last');
+    const t = setup(4, 'elimination');
     t.start();
     for (let left = 4; left > 1; left -= 1) {
       untilFlash(t);
@@ -441,7 +519,7 @@ describe('last one standing', () => {
   });
 
   it('never shows a trick that looks like someone still in', () => {
-    const t = setup(3, 'last');
+    const t = setup(3, 'elimination');
     t.start();
     const alive = new Set([...t.game.players.values()].map(player => player.look));
     let tricks = 0;
@@ -463,7 +541,7 @@ describe('last one standing', () => {
   });
 
   it('goes by the time on the phone, but only up to a point', () => {
-    const t = setup(2, 'last');
+    const t = setup(2, 'elimination');
     t.start();
     untilFlash(t);
     const [first, second] = t.lit();
@@ -479,7 +557,7 @@ describe('last one standing', () => {
   });
 
   it('does not believe an impossible time', () => {
-    const t = setup(3, 'last');
+    const t = setup(3, 'elimination');
     t.start();
     untilFlash(t);
     t.game.advance(2000);
@@ -490,7 +568,7 @@ describe('last one standing', () => {
   });
 
   it('puts out everyone who does not tap in time', () => {
-    const t = setup(4, 'last');
+    const t = setup(4, 'elimination');
     t.start();
     untilFlash(t);
     const [at] = t.lit();
@@ -502,7 +580,7 @@ describe('last one standing', () => {
   });
 
   it('gives up with no winner when nobody is tapping', () => {
-    const t = setup(3, 'last');
+    const t = setup(3, 'elimination');
     t.start();
     t.game.advance(60_000);
     expect(t.game.phase).toBe('results');
@@ -510,7 +588,7 @@ describe('last one standing', () => {
   });
 
   it('plays the round again when a phone drops out with an icon on it', () => {
-    const t = setup(3, 'last');
+    const t = setup(3, 'elimination');
     t.start();
     untilFlash(t);
     const at = t.lit()[0];
@@ -521,7 +599,7 @@ describe('last one standing', () => {
   });
 
   it('pauses while there are more players in than pads', () => {
-    const t = setup(4, 'last');
+    const t = setup(4, 'elimination');
     t.start();
     for (const phone of t.phones.slice(1)) t.game.handle(phone, { t: 'awake', on: false });
     expect(t.view().match.stage).toBe('paused');

@@ -11,25 +11,31 @@ what is specific to Slapdash.
 
 ## Where things are
 
-| Path                                              | What                                                                         |
-| ------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `src/game/slapdash/game.ts`                       | Players, lobby, hold to start, countdown, results. Hands play over to a mode |
-| `src/game/slapdash/mode.ts`                       | `Mode`, what each mode implements, and `Table`, what the game gives it       |
-| `src/game/slapdash/rush.ts`, `echo.ts`, `last.ts` | The modes' rules                                                             |
-| `src/game/slapdash/board.ts`                      | `Board`: the phones on the table and what's lit on each half                 |
-| `src/game/slapdash/messages.ts`                   | Types for every message, both ways (types only)                              |
-| `src/game/slapdash/shared.ts`                     | The modes' names and words, and the 24 looks                                 |
-| `client/slapdash/index.html`, `play.ts`           | Phone page                                                                   |
-| `client/slapdash/host.html`, `host.ts`            | Big screen                                                                   |
-| `client/slapdash/common.ts`, `common.css`         | Shared by both: connection, sound, the icons                                 |
+| Path                                                     | What                                                                         |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `src/game/slapdash/game.ts`                              | Players, lobby, hold to start, countdown, results. Hands play over to a mode |
+| `src/game/slapdash/mode.ts`                              | `Mode`, what each mode implements, and `Table`, what the game gives it       |
+| `src/game/slapdash/rush.ts`, `echo.ts`, `elimination.ts` | The modes' rules                                                             |
+| `src/game/slapdash/intros.ts`                            | Each intro's words and step lengths, which the game uses to time it          |
+| `src/game/slapdash/board.ts`                             | `Board`: the phones on the table and what's lit on each half                 |
+| `src/game/slapdash/messages.ts`                          | Types for every message, both ways (types only)                              |
+| `src/game/slapdash/shared.ts`                            | The modes' names and words, and the 24 looks                                 |
+| `client/slapdash/index.html`, `play.ts`                  | Phone page                                                                   |
+| `client/slapdash/host.html`, `host.ts`                   | Big screen                                                                   |
+| `client/slapdash/introScript.ts`                         | What happens in each intro, as data: lights, taps, scores (no DOM)           |
+| `client/slapdash/intro.ts`                               | Draws an intro on the big screen                                             |
+| `client/slapdash/common.ts`, `common.css`                | Shared by both: connection, sound, the icons                                 |
 
 ## Flow
 
-lobby → ready → countdown → play → results.
+lobby → intro → ready → countdown → play → results.
 
 - **Lobby.** Joining gives you a look (an icon in a colour) that nobody else has. The big screen or
   the VIP picks the mode and starts.
-- **Ready: phones on the table.** Each phone shows one big button. The game moves on only while every
+- **Intro: look at the big screen.** Every start, "Play again" included, begins with the mode's
+  scripted how-to on the big screen, about 14 s long. Meanwhile every phone says "Look at the big
+  screen" in big letters. The big screen (button or Enter) or the VIP can skip it.
+- **Ready: phones on the table.** The big screen says "Back to your phones". Each phone shows one big button. The game moves on only while every
   connected phone has its button held, for 0.7 s together. Letting go calls it off. Someone who
   joins now has to hold too, and a phone that disconnects isn't waited for.
 - **Countdown.** 3 seconds, with the mode's one-line how-to. Hands can come off.
@@ -45,20 +51,21 @@ else's.
   play, so at least half the pads are dark. Tap an icon and its owner scores, the pad goes dark,
   and the icon joins a queue to pop up on another dark pad, on a different phone when there is one.
   The wait shrinks from 0.55 s to 0.2 s over the match. Most taps wins, and ties share it.
-- **Echo** (from 1 player). Each phone is one pad with its own note. On your go, every phone shows
-  your icon, then it hops from phone to phone; tap them in the same order. A wrong phone, or 5 s
-  without a tap, and you're out. Everyone left gets a go at each length, then runs get a hop longer
-  and slightly faster. Runs start at 3 hops, plus one for every 6 players past the first, up to 6.
-  The last one left wins, and if everyone left misses in the same round they share it. With one phone
-  its two halves are the pads, and the match runs until you miss.
-- **Last one standing** (from 2 players). Dark for 2 to 7.5 s, with tricks in most rounds: flashes of
+- **Echo** (from 1 player). Everyone plays as one team, with no turns. Each phone is one pad with its
+  own note. A run hops from phone to phone, as a different player's icon each time, then the room
+  plays it back: each hop is for the player whose icon it was, and they work out between them who's
+  next and where. The game only checks that it was the right phone. All correct, and the next run is a
+  hop longer and slightly faster. A wrong phone, or 8 s without a tap, costs one of the team's 3
+  lives, and they get a new run of the same length. Runs start at 3 hops. The score is the longest
+  run, shared by everyone, and nobody gets a win for it. With one phone its two halves are the pads.
+- **Elimination** (from 2 players). Dark for 2 to 7.5 s, with tricks in most rounds: flashes of
   white, a colour with no icon, an icon in the wrong colours, or the look of someone who isn't in.
   Then everyone still in lights up at once. The slowest tapped is out, as is anyone not tapped in
   7 s, until one is left. Two rounds with no taps at all end the match with no winner.
 
 **Phones that drop out mid-match** (they lock, or lose the Wi-Fi): Rush moves their icons to other
-phones; Echo starts that go again with a new run; Last one standing plays the round again if an icon
-was on the phone. With too few phones left, Echo and Last one standing pause until some are back.
+phones; Echo starts a new run, without costing a life; Elimination plays the round again if an icon
+was on the phone. With too few phones left (none, for Echo), Echo and Elimination pause until some are back.
 
 ## Look and feel
 
@@ -79,6 +86,9 @@ was on the phone. With too few phones left, Echo and Last one standing pause unt
   colours as a coloured icon and ring on black, with different icons, so no two are confusable.
   The colours are the family other games use, spread further apart, because here they're how you
   find yourself.
+- **Mode icons** (`modeIconHTML`): ink on a badge in the mode's own colour. Rush is a stopwatch on
+  pink, Echo is a dot echoing outwards on sky blue, and Elimination is a knocked-out face on tomato.
+- **Lives** are pink hearts, faded once lost.
 - **Icons** are one flat colour with cut-out details, to read from any side of the table.
 - **Sound:** phones make the sounds for what's on them (a note per pad in Echo, a slap in Rush), so
   you can hear where things happen. The big screen does the countdown, a steady heartbeat under
@@ -89,11 +99,15 @@ was on the phone. With too few phones left, Echo and Last one standing pause unt
 - **Never give the moment away.** `flashAt` never goes into a message, and the heartbeat is steady.
 - **Tricks never look right.** A trick must not show the exact look of anyone still in. A test guards
   this.
+- **Echo never says who's next**, on any screen or in any message, until it's missed.
+- **Intros** follow the rules for Gauntlet's tutorials (`client/gauntlet/tutorial/README.md`): a few
+  steps, one idea each, no exclamation marks. They use its hand and gesture timing. If a mode's rules
+  change, change its intro.
 - **Mind the flashing.** Tricks are at least 0.5 s apart, to stay under 3 flashes a second, the
   usual limit for people sensitive to flashing. Keep it that way in new modes.
 - **Every lit pad has its own `n`**, and a tap names the one it was aimed at. The game drops taps on
   anything that has since changed.
-- **Phones time taps** in Last one standing from when their own screen lit up. The game believes them
+- **Phones time taps** in Elimination from when their own screen lit up. The game believes them
   up to 0.3 s, and waits that long for a late tap before calling the round.
 - **Rush sends scores alone, to the big screen only**, and each phone only its own pads. Don't
   broadcast the whole state on every slap: with 24 players that's a lot of traffic.
@@ -110,4 +124,6 @@ was on the phone. With too few phones left, Echo and Last one standing pause unt
 3. Create it in `createMode()` in `game.ts`.
 4. Give any new stage its words in `renderStage()` in `host.ts`, and scores in `scoreText()` there
    and in `play.ts`.
-5. Test it in `game.test.ts`, and add its rules here and in the README.
+5. Give it an icon in `MODE_ICONS` (`common.ts`) with a colour in `common.css`, words in `INTROS`
+   (`intros.ts`) and a script in `INTRO_SCRIPTS` (`introScript.ts`).
+6. Test it in `game.test.ts`, and add its rules here and in the README.

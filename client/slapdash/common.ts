@@ -4,10 +4,11 @@ import '@fontsource/baloo-2/latin-700.css';
 import '@fontsource/baloo-2/latin-800.css';
 import '@fontsource/bagel-fat-one/latin-400.css';
 import type {
+  ModeId,
   SlapdashClientMessage,
   SlapdashServerMessage,
 } from '../../src/game/slapdash/messages';
-import { LOOKS } from '../../src/game/slapdash/shared';
+import { ECHO_LIVES, LOOKS } from '../../src/game/slapdash/shared';
 import type { PartyRole } from '../../src/game/protocol';
 import { connectParty } from '../party/connection';
 import type { PartyConnection, PartyConnectionHandlers } from '../party/connection';
@@ -358,6 +359,29 @@ export function tileHTML(look: number | null, tint: number | null = look, extra 
     `<svg viewBox="-4 -4 108 108" aria-hidden="true">${icon}</svg></span>`
   );
 }
+
+/** Each mode's icon, ink on a badge in the mode's own colour (`--c`, in common.css). */
+const MODE_ICONS: Record<ModeId, string> = {
+  // A stopwatch.
+  rush: '<path d="M38 2 H62 V14 H56 V22 H44 V14 H38 Z"/><path class="line" d="M78 24 L85 31"/><circle cx="50" cy="59" r="37"/><path class="cut-line" d="M50 38 V60 L64 68"/>',
+  // One hop, echoing outwards.
+  echo: '<circle cx="18" cy="50" r="15"/><path class="line" d="M42 28 A31 31 0 0 1 42 72 M60 14 A51 51 0 0 1 60 86 M79 3 A69 69 0 0 1 79 97"/>',
+  // Knocked out.
+  elimination:
+    '<circle cx="50" cy="50" r="45"/><path class="cut-line" d="M25 31 L41 47 M41 31 L25 47 M59 31 L75 47 M75 31 L59 47 M33 72 C40 62 60 62 67 72"/>',
+};
+export const modeIconHTML = (mode: ModeId): string =>
+  `<span class="mode-icon ${mode}"><svg viewBox="0 0 100 100" aria-hidden="true">${MODE_ICONS[mode]}</svg></span>`;
+
+/** The team's lives in Echo: full hearts, then empty ones. */
+export const heartsHTML = (lives: number): string =>
+  `<span class="hearts" role="img" aria-label="${lives} ${lives === 1 ? 'life' : 'lives'} left">` +
+  Array.from(
+    { length: ECHO_LIVES },
+    (_, index) =>
+      `<svg class="${index < lives ? '' : 'gone'}" viewBox="0 0 100 100" aria-hidden="true">${ICONS.heart}</svg>`
+  ).join('') +
+  '</span>';
 
 /** The logo: two pads, slapped down at an angle, and the name. */
 export const logoHTML = (): string =>

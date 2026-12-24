@@ -87,10 +87,10 @@ export class Board {
     for (const slot of this.slots()) this.light(slot, lit);
   }
 
-  /** What a phone draws and plays by itself when a pad is tapped, or null for nothing. */
-  onPress(look: number | null, note: (slot: Slot) => number = () => 0): void {
-    this.press = look === null ? null : { look, notes: [0, 0] };
-    this.pressNote = note;
+  /** Has phones flash a pad and play its note by themselves when it's tapped, or null to stop. */
+  onPress(note: ((slot: Slot) => number) | null): void {
+    this.press = note && { notes: [0, 0] };
+    this.pressNote = note ?? (() => 0);
     this.touchAll();
   }
 
@@ -104,7 +104,6 @@ export class Board {
       whole: this.whole,
       cells: [...cells],
       press: this.press && {
-        look: this.press.look,
         notes: [this.pressNote({ phone, half: 0 }), this.pressNote({ phone, half: 1 })],
       },
     });

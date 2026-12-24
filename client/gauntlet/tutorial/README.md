@@ -164,6 +164,7 @@ A prompt that's enough to start one:
 | `script.ts` | The shape of a script, and its timing |
 | `gestures.ts` | The hand gestures, as sums |
 | `gestureLayer.ts`, `gestures.css`, `art.ts` | How the hands and marks are drawn |
+| `hand.ts` | The hand itself. Slapdash's intros use it and `gestures.ts` too |
 | `anchors.ts` | Pointing at things in the game |
 | `player.ts`, `tutorial.css` | Plays a script on a phone: clock, dimming, card, and real touches |
 | `preview.ts`, `gallery.ts` | The two dev-only pages. Never built or deployed |

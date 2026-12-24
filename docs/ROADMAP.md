@@ -27,6 +27,14 @@ How it works today is in the README ("How it connects"). In short:
   the "Connection lost" banner, then a fatal message after about 45 s).
 - Server-mode builds still bundle PeerJS (unused). Make it a dynamic import if size matters.
 
+## To do: nicer lobby screens
+
+Each game's lobby (big screen and phones) sits on a plain colour. Bring them up to the standard of the
+game selection screen on the landing page, with a moving background and more life, in each game's own
+theme and palette. The landing page's drifting shapes (`client/decor.ts`, and `drift` in
+`client/landing.css`) are a starting point. Keep it still under `prefers-reduced-motion`, and keep all
+24 players readable on top.
+
 ## Later, optional: hosting on Cloudflare
 
 Not needed for local play, but kept open as an option. Any of these can be added without changing

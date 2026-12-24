@@ -1,7 +1,8 @@
 import { Board } from './board';
 import type { Slot } from './board';
 import { Echo } from './echo';
-import { LastStanding } from './last';
+import { Elimination } from './elimination';
+import { introMs } from './intros';
 import type {
   MatchView,
   ModeId,
@@ -74,8 +75,8 @@ const isHalf = (value: unknown): value is 0 | 1 => value === 0 || value === 1;
  * Slapdash: everyone's phone goes face up on the table, and together they're the board. Each player
  * is an icon in a colour, and any player's icon can light up on any phone.
  *
- * The game is the referee. It runs the lobby, waits for a held start button on every phone, counts
- * down, and hands over to a mode (rush.ts, echo.ts, last.ts), which lights pads on the Board and is
+ * The game is the referee. It runs the lobby, gives the big screen time to show how to play, waits for a held start button on every phone, counts
+ * down, and hands over to a mode (rush.ts, echo.ts, elimination.ts), which lights pads on the Board and is
  * told about taps. It can't know whose finger tapped a phone, so a tap counts for the icon's owner,
  * never for the phone's.
  */
@@ -88,6 +89,7 @@ export class SlapdashGame implements PartyGame {
   private mode: Mode | null = null;
   private modeId: ModeId = 'rush';
   private startsAt = 0;
+  private introAt = 0;
   private readonly clients = new Map<PartyClient, ClientState>();
   private readonly onPlayersChanged: () => void;
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -163,12 +165,16 @@ export class SlapdashGame implements PartyGame {
         break;
       }
       case 'start': {
-        if (isBoss) this.toReady();
+        if (isBoss) this.toIntro();
+        break;
+      }
+      case 'skip': {
+        if (isBoss && this.phase === 'intro') this.toReady();
         break;
       }
       case 'lobby': {
         // The VIP can go back too, but only the big screen can stop a match that's being played.
-        if (isHost || (isBoss && (this.phase === 'ready' || this.phase === 'results'))) {
+        if (isHost || (isBoss && this.phase !== 'countdown' && this.phase !== 'play')) {
           this.toLobby();
         }
         break;
@@ -372,10 +378,19 @@ export class SlapdashGame implements PartyGame {
     this.broadcastState();
   }
 
-  /** Phones on the table, please. */
-  private toReady(): void {
+  /** The big screen acts out how to play, and the phones say to look at it. */
+  private toIntro(): void {
     if ((this.phase !== 'lobby' && this.phase !== 'results') || !this.enoughPlayers()) return;
     this.toLobby();
+    this.phase = 'intro';
+    this.introAt = this.now();
+    this.broadcastState();
+    this.schedule('step', introMs(this.settings.mode), () => this.toReady());
+  }
+
+  /** Phones on the table, please. */
+  private toReady(): void {
+    this.cancelAll();
     this.phase = 'ready';
     this.broadcastState();
   }
@@ -434,6 +449,7 @@ export class SlapdashGame implements PartyGame {
       }
     },
     wrong: slot => this.sendToPlayer(slot.phone, { t: 'wrong', half: slot.half }),
+    right: (slot, look) => this.sendToPlayer(slot.phone, { t: 'right', half: slot.half, look }),
     finish: (ranking, winners) => this.finish(ranking, winners),
   };
 
@@ -453,8 +469,8 @@ export class SlapdashGame implements PartyGame {
       case 'echo': {
         return new Echo(this.table);
       }
-      case 'last': {
-        return new LastStanding(this.table);
+      case 'elimination': {
+        return new Elimination(this.table);
       }
     }
   }
@@ -495,7 +511,7 @@ export class SlapdashGame implements PartyGame {
   private finish(ranking: string[][], winners: string[]): void {
     this.cancelAll();
     this.mode = null;
-    const solo = this.contenders().length === 1;
+    const together = this.modeId === 'echo' || this.contenders().length === 1;
     const standings: Standing[] = [];
     for (const group of ranking) {
       const place = standings.length + 1;
@@ -504,13 +520,13 @@ export class SlapdashGame implements PartyGame {
         if (player) standings.push({ id, place, score: player.score });
       }
     }
-    if (!solo) {
+    if (!together) {
       for (const id of winners) {
         const player = this.players.get(id);
         if (player) player.wins += 1;
       }
     }
-    this.results = { mode: this.modeId, solo, winners: [...winners], standings };
+    this.results = { mode: this.modeId, together, winners: [...winners], standings };
     this.phase = 'results';
     this.broadcastState();
   }
@@ -534,6 +550,7 @@ export class SlapdashGame implements PartyGame {
       settings: { ...this.settings },
       vip: this.vipId(),
       you: state?.playerId ?? null,
+      ...(this.phase === 'intro' && { introAt: this.introAt }),
       ...((this.phase === 'countdown' || this.phase === 'play') && { match: this.matchView() }),
       ...(this.phase === 'results' && this.results && { results: this.results }),
     };
@@ -554,6 +571,7 @@ export class SlapdashGame implements PartyGame {
       turn: null,
       length: 0,
       done: 0,
+      lives: 0,
       justOut: [],
       ...this.mode?.view(),
     };

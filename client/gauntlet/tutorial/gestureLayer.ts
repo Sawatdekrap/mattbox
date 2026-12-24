@@ -1,7 +1,7 @@
 /** Draws gestures (see gestures.ts) in an SVG, in the same style for every tutorial. */
 import { svgEl, svgShapes } from '../common';
-import { HAND } from './art';
 import type { GestureFrame, HandPose, Point } from './gestures';
+import { HAND } from './hand';
 import './gestures.css';
 
 const TOUCH_R = 17;

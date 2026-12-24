@@ -2,138 +2,108 @@ import { sameSlot } from './board';
 import type { Slot } from './board';
 import type { Stage } from './messages';
 import type { Contender, Mode, Table } from './mode';
+import { ECHO_LIVES } from './shared';
 
 const FIRST_LENGTH = 3;
-/** Big rooms start on longer runs, so the early rounds don't drag: one more hop per this many. */
-const PLAYERS_PER_EXTRA_HOP = 6;
-const MAX_FIRST_LENGTH = 6;
 
-const INTRO_MS = 1300;
-/** Dark, before the first hop. */
-const BREATH_MS = 600;
-const HOP_START_MS = 560;
+const INTRO_MS = 1600;
+const HOP_START_MS = 620;
 const HOP_STEP_MS = 35;
-const HOP_MIN_MS = 260;
+const HOP_MIN_MS = 300;
 const HOP_GAP_MS = 180;
-/** Too slow with a tap counts as a miss. */
-const TAP_LIMIT_MS = 5000;
-const PASS_MS = 1000;
-const MISS_MS = 2000;
+/** Too slow with a tap counts as a miss. Long enough for the room to talk about who's next. */
+const TAP_LIMIT_MS = 8000;
+const PASS_MS = 1300;
+const MISS_MS = 2600;
+
+/** One hop of a run: whose icon lights up, and where. */
+interface Hop {
+  player: string;
+  look: number;
+  pad: Slot;
+}
 
 /**
- * Echo: each phone is one pad. Players take turns: your icon hops from phone to phone, then you tap
- * the phones in the same order. Miss and you're out. Everyone gets a go at each length, then runs
- * get a hop longer and a little faster. The last one left wins, and if everyone left misses in the
- * same round, they share it.
+ * Echo: everyone plays together, with no turns. Each phone is one pad. A run hops from phone to
+ * phone, as a different player's icon each time, then the room plays it back in order, working out
+ * between them who's next and where. Get it right and the next run is a hop longer and a little
+ * faster. A miss costs one of the team's 3 lives, and they try a new run of the same length.
+ *
+ * The game can't tell whose finger tapped, so it only checks that it was the right phone.
  */
 export class Echo implements Mode {
   private stage: Stage = 'intro';
-  private round = 0;
-  private length = 0;
-  /** Still in at the start of this round, and who has had their go. */
-  private alive: string[] = [];
-  private toPlay: string[] = [];
-  private missed: string[] = [];
-  /** Earlier rounds' misses, first round first. */
-  private readonly out: string[][] = [];
-  private turn: string | null = null;
+  private round = 1;
+  private length = FIRST_LENGTH;
+  private lives = ECHO_LIVES;
   private pads: Slot[] = [];
-  private run: Slot[] = [];
+  private run: Hop[] = [];
   private done = 0;
+  /** Whose hop was just missed. Null until then, as the room has to work out who's next. */
+  private turn: string | null = null;
 
   constructor(private readonly table: Table) {}
 
   view() {
-    const { stage, round, turn, length, done } = this;
-    return { stage, round, turn, length, done };
+    const { stage, round, turn, length, done, lives } = this;
+    return { stage, round, turn, length, done, lives };
   }
 
   start(): void {
-    this.alive = this.table.contenders().map(player => player.id);
-    const extra = Math.floor((this.alive.length - 1) / PLAYERS_PER_EXTRA_HOP);
-    this.length = Math.min(MAX_FIRST_LENGTH, FIRST_LENGTH + extra) - 1;
-    this.nextRound();
+    this.beginRun();
   }
 
-  private nextRound(): void {
-    this.round += 1;
-    this.length += 1;
-    this.missed = [];
-    this.toPlay = [...this.alive];
-    this.nextTurn();
-  }
-
-  private nextTurn(): void {
-    const next = this.toPlay.shift();
-    if (next) {
-      this.turn = next;
-      this.beginTurn();
-      return;
-    }
-    const through = this.alive.filter(id => !this.missed.includes(id));
-    const solo = this.table.contenders().length === 1;
-    if (through.length > 1 || (solo && through.length === 1)) {
-      if (this.missed.length > 0) this.out.push(this.missed);
-      this.alive = through;
-      this.nextRound();
-      return;
-    }
-    // One left wins. If everyone left missed this round, they share the win.
-    const ranking = through.length > 0 ? [through, this.missed] : [this.missed];
-    this.table.finish([...ranking, ...[...this.out].reverse()], ranking[0]);
-  }
-
-  private get player(): Contender | undefined {
-    return this.table.contenders().find(player => player.id === this.turn);
-  }
-
-  /** Shows whose go it is on every phone, then a fresh run. Also restarts a go. */
-  private beginTurn(): void {
+  /** A fresh run at the current length. */
+  private beginRun(): void {
     const { board } = this.table;
-    const player = this.player;
-    if (!player) return this.nextTurn();
     // On a table with a single phone, its two halves are the pads.
     board.reset(board.phones.length > 1);
     this.pads = board.slots();
     this.done = 0;
+    this.turn = null;
     if (this.pads.length === 0) {
       this.table.cancel('step');
       return this.enter('paused');
     }
-    this.run = [];
-    while (this.run.length < this.length) {
-      const last = this.run.at(-1) ?? null;
-      // With only two pads, never repeating one would just alternate.
-      const choices =
-        this.pads.length > 2 ? this.pads.filter(pad => !sameSlot(pad, last)) : this.pads;
-      this.run.push(choices[this.table.random(choices.length)]);
-    }
-    board.lightAll({ kind: 'icon', look: player.look });
+    this.run = this.plan(this.table.contenders());
     this.enter('intro');
     this.table.schedule('step', INTRO_MS, () => {
-      board.lightAll(null);
-      board.flush();
-      this.table.schedule('step', BREATH_MS, () => {
-        this.enter('show');
-        this.hop(0);
-      });
+      this.enter('show');
+      this.hop(0);
     });
+  }
+
+  private plan(players: Contender[]): Hop[] {
+    const { random } = this.table;
+    const run: Hop[] = [];
+    while (run.length < this.length) {
+      const last = run.at(-1);
+      // With only two pads, never repeating one would just alternate.
+      const pads =
+        this.pads.length > 2
+          ? this.pads.filter(pad => !sameSlot(pad, last?.pad ?? null))
+          : this.pads;
+      const others = players.length > 1 ? players.filter(({ id }) => id !== last?.player) : players;
+      const { id, look } = others[random(others.length)];
+      run.push({ player: id, look, pad: pads[random(pads.length)] });
+    }
+    return run;
   }
 
   private hop(index: number): void {
     const { board } = this.table;
-    const pad = this.run[index];
-    if (!pad) {
-      board.onPress(this.player?.look ?? null, slot => this.note(slot));
+    const hop = this.run[index];
+    if (!hop) {
+      board.onPress(slot => this.note(slot));
       this.enter('repeat');
       this.awaitTap();
       return;
     }
     const lit = Math.max(HOP_MIN_MS, HOP_START_MS - HOP_STEP_MS * (this.round - 1));
-    board.light(pad, { kind: 'icon', look: this.player?.look ?? null, note: this.note(pad) });
+    board.light(hop.pad, { kind: 'icon', look: hop.look, note: this.note(hop.pad) });
     board.flush();
     this.table.schedule('step', lit, () => {
-      board.light(pad, null);
+      board.light(hop.pad, null);
       board.flush();
       this.table.schedule('step', HOP_GAP_MS, () => this.hop(index + 1));
     });
@@ -141,24 +111,30 @@ export class Echo implements Mode {
 
   tap(slot: Slot): void {
     if (this.stage !== 'repeat') return;
-    // A phone that came back mid-go isn't part of this run.
+    // A phone that came back mid-run isn't part of it.
     if (!this.pads.some(pad => sameSlot(pad, slot))) return;
-    if (!sameSlot(slot, this.run[this.done])) {
+    const hop = this.run[this.done];
+    if (!sameSlot(slot, hop.pad)) {
       this.table.wrong(slot);
       this.miss();
       return;
     }
+    this.table.right(slot, hop.look);
     this.done += 1;
     if (this.done < this.run.length) {
       this.table.update();
       this.awaitTap();
       return;
     }
-    const player = this.player;
-    if (player) player.score = Math.max(player.score, this.length);
+    // The run belongs to the whole team, so they all score it.
+    for (const player of this.table.contenders()) player.score = this.length;
     this.table.board.onPress(null);
     this.enter('pass');
-    this.table.schedule('step', PASS_MS, () => this.nextTurn());
+    this.table.schedule('step', PASS_MS, () => {
+      this.round += 1;
+      this.length += 1;
+      this.beginRun();
+    });
   }
 
   private awaitTap(): void {
@@ -167,34 +143,33 @@ export class Echo implements Mode {
 
   private miss(): void {
     const { board } = this.table;
-    const player = this.player;
+    const hop = this.run[this.done];
+    this.lives -= 1;
+    this.turn = hop.player;
     board.onPress(null);
-    if (player) {
-      player.out = true;
-      this.missed.push(player.id);
-      // The pad they needed.
-      board.light(this.run[this.done], { kind: 'icon', look: player.look });
-    }
+    // Where it should have been, and whose.
+    board.light(hop.pad, { kind: 'icon', look: hop.look });
     this.enter('miss');
-    this.table.schedule('step', MISS_MS, () => this.nextTurn());
+    this.table.schedule('step', MISS_MS, () => {
+      if (this.lives > 0) return this.beginRun();
+      this.table.finish([this.table.contenders().map(player => player.id)], []);
+    });
   }
 
   phonesChanged(): void {
     const gone = this.pads.some(pad => !this.table.board.phones.includes(pad.phone));
-    // A run with a phone missing can't be repeated, so that go starts again with a new one.
+    // A run with a phone missing can't be played back, so it starts again with a new one.
     if (this.stage === 'paused' || (gone && this.stage !== 'pass' && this.stage !== 'miss')) {
-      this.beginTurn();
+      this.beginRun();
     } else {
       this.table.board.flush();
     }
   }
 
   left(playerId: string): void {
-    const without = (ids: string[]): string[] => ids.filter(id => id !== playerId);
-    this.alive = without(this.alive);
-    this.toPlay = without(this.toPlay);
-    this.missed = without(this.missed);
-    if (this.turn === playerId) this.nextTurn();
+    const running = this.stage === 'intro' || this.stage === 'show' || this.stage === 'repeat';
+    // Nobody's there to spot their icon any more.
+    if (running && this.run.some(hop => hop.player === playerId)) this.beginRun();
     else this.table.update();
   }
 

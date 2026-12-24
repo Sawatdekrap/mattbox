@@ -3,7 +3,7 @@
  * Types only: nothing here ends up in a bundle.
  */
 
-export type ModeId = 'rush' | 'echo' | 'last';
+export type ModeId = 'rush' | 'echo' | 'elimination';
 
 export interface Settings {
   mode: ModeId;
@@ -12,17 +12,18 @@ export interface Settings {
 }
 
 /**
- * lobby → ready → countdown → play → results. In `ready` the phones go on the table, and the game
- * moves on only while every one of them has its start button held down.
+ * lobby → intro → ready → countdown → play → results. In `intro` the big screen acts out how to play
+ * while the phones say to look at it, until it ends or is skipped. In `ready` the phones go on the
+ * table, and the game moves on only while every one of them has its start button held down.
  */
-export type Phase = 'lobby' | 'ready' | 'countdown' | 'play' | 'results';
+export type Phase = 'lobby' | 'intro' | 'ready' | 'countdown' | 'play' | 'results';
 
 /**
  * Where a mode is within `play`.
  *
  * - Rush: always `go`.
- * - Echo: `intro` (whose go it is), `show` (the hops), `repeat`, then `pass` or `miss`.
- * - Last one standing: `wait`, `flash`, then `out` (or `nobody`, if nobody tapped).
+ * - Echo: `intro` (get ready), `show` (the hops), `repeat`, then `pass` or `miss`.
+ * - Elimination: `wait`, `flash`, then `out` (or `nobody`, if nobody tapped).
  * - Any: `paused`, when too few phones are left on the table to carry on.
  */
 export type Stage =
@@ -55,11 +56,11 @@ export interface PlayerView {
   /** Knocked out of this match. */
   out: boolean;
   /**
-   * Rush: icons tapped. Echo: the longest run repeated. Last one standing: fastest tap in ms.
+   * Rush: icons tapped. Echo: the longest run the team repeated. Elimination: fastest tap in ms.
    * 0 when there's none yet.
    */
   score: number;
-  /** Last one standing: the tap in the round just played, in ms. */
+  /** Elimination: the tap in the round just played, in ms. */
   tapMs: number | null;
 }
 
@@ -71,12 +72,17 @@ export interface MatchView {
   /** Rush: when it ends. */
   endsAt: number | null;
   round: number;
-  /** Echo: whose go it is. */
+  /**
+   * Echo: whose hop was just missed. It never says who's next: that's for the room to
+   * work out.
+   */
   turn: string | null;
-  /** Echo: hops in this round's runs, and how many have been repeated on this go. */
+  /** Echo: hops in this round's runs, and how many have been repeated so far. */
   length: number;
   done: number;
-  /** Last one standing: who just went out. */
+  /** Echo: the team's lives left. */
+  lives: number;
+  /** Elimination: who just went out. */
   justOut: string[];
 }
 
@@ -89,7 +95,8 @@ export interface Standing {
 
 export interface ResultsView {
   mode: ModeId;
-  solo: boolean;
+  /** Nobody to beat: one player on their own, or a team (Echo). */
+  together: boolean;
   /** More than one when they tied; empty when nobody earned it. */
   winners: string[];
   standings: Standing[];
@@ -105,6 +112,8 @@ export interface StateMessage {
   vip: string | null;
   /** Public id of this phone's own player. */
   you: string | null;
+  /** When the intro started, on the game's clock. The mode is the one in `settings`. */
+  introAt?: number;
   match?: MatchView;
   results?: ResultsView;
 }
@@ -133,8 +142,8 @@ export interface PadMessage {
   /** The whole phone is one pad, drawn from cells[0]. */
   whole: boolean;
   cells: [Cell | null, Cell | null];
-  /** Echo: what a tap on each pad looks and sounds like, drawn by the phone at once. */
-  press: { look: number; notes: [number, number] } | null;
+  /** Echo: a tap flashes the pad and plays its note, done by the phone at once. */
+  press: { notes: [number, number] } | null;
 }
 
 /** Rush: a player's new score, for the big screen. */
@@ -150,6 +159,8 @@ export type SlapdashServerMessage =
   | ScoreMessage
   /** This phone's private rejoin key, and what it's remembered by. */
   | { t: 'you'; pid: string; name: string; look: number }
+  /** Echo: the tap on this pad was right, and this is whose icon was there. */
+  | { t: 'right'; half: 0 | 1; look: number }
   /** Echo: the tap on this pad was wrong. */
   | { t: 'wrong'; half: 0 | 1 }
   | { t: 'kicked' };
@@ -167,5 +178,7 @@ export type SlapdashClientMessage =
   | { t: 'tap'; half: number; n: number; ms: number }
   | { t: 'settings'; settings: Partial<Settings> }
   | { t: 'start' }
+  /** Ends the intro early. */
+  | { t: 'skip' }
   | { t: 'lobby' }
   | { t: 'kick'; pid: string };

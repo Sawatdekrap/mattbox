@@ -20,6 +20,7 @@ import {
   esc,
   listNames,
   logoHTML,
+  modeIconHTML,
   now,
   ordinal,
   partyCodeFromUrl,
@@ -122,6 +123,8 @@ function onMessage(m: SlapdashServerMessage): void {
       return applyState(m);
     case 'pad':
       return onPad(m);
+    case 'right':
+      return onRight(m.half, m.look);
     case 'wrong':
       return onWrong(m.half);
     case 'you':
@@ -149,7 +152,8 @@ function applyState(s: StateMessage): void {
   if (!you || editing) return showJoin(you ? undefined : removedNote);
   if (s.phase !== 'lobby') void keepAwake();
   if (s.phase === 'lobby') showLobby(you);
-  else if (s.phase === 'ready') showReady(you);
+  else if (s.phase === 'intro') showLook();
+  else if (s.phase === 'ready') showReady(you, before);
   else if (s.phase === 'results') showResults(you, before);
   else if (!you.inMatch) showWait(you);
   else if (s.phase === 'countdown') showCountdown();
@@ -234,12 +238,12 @@ function showLobby(you: PlayerView): void {
       ? 'Nobody else yet, so tell your friends to scan the code.'
       : `You're in with ${others} other ${others === 1 ? 'player' : 'players'}.`;
   const mode = modeInfo(S.settings.mode);
-  $('#lobbyMode').innerHTML = `<b>${esc(mode.label)}</b>${esc(mode.blurb)}`;
+  $('#lobbyMode').innerHTML = `<b>${modeIconHTML(mode.id)}${esc(mode.label)}</b>${esc(mode.blurb)}`;
   $('#vipBox').hidden = !isVip();
   if (!isVip()) return;
   $('#modePicks').innerHTML = MODES.map(
     m =>
-      `<button type="button" class="pick" role="radio" aria-checked="${m.id === mode.id}" data-v="${m.id}">${esc(m.label)}</button>`
+      `<button type="button" class="pick" role="radio" aria-checked="${m.id === mode.id}" data-v="${m.id}">${modeIconHTML(m.id)}${esc(m.label)}</button>`
   ).join('');
   const missing = mode.minPlayers - here;
   const start = $<HTMLButtonElement>('#vipStart');
@@ -259,11 +263,20 @@ $('#modePicks').addEventListener('click', e => {
 $('#vipStart').addEventListener('click', () => net.send({ t: 'start' }));
 $('#vipAgain').addEventListener('click', () => net.send({ t: 'start' }));
 $('#vipLobby').addEventListener('click', () => net.send({ t: 'lobby' }));
+$('#skipIntro').addEventListener('click', () => net.send({ t: 'skip' }));
 $('#readyBack').addEventListener('click', () => net.send({ t: 'lobby' }));
 
 function showWait(you: PlayerView): void {
   showScreen('wait');
   $('#waitTile').innerHTML = tileHTML(you.look);
+}
+
+/** The big screen is showing how to play. */
+function showLook(): void {
+  if (!S.settings) return;
+  showScreen('look');
+  $('#lookTv').innerHTML = modeIconHTML(S.settings.mode);
+  $('#skipIntro').hidden = !isVip();
 }
 
 // ---------------------------------------------------------------- hold to start
@@ -315,8 +328,12 @@ for (const el of [holdBtn, $('#pads')]) {
   el.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
 }
 
-function showReady(you: PlayerView): void {
+function showReady(you: PlayerView, before: Phase | null): void {
   showScreen('ready');
+  if (before === 'intro') {
+    sound.pop();
+    buzz([40, 60, 40]);
+  }
   $('#holdTile').innerHTML = tileHTML(you.look);
   renderHold();
   // A reconnect forgets the hold, but the thumb may still be there.
@@ -431,7 +448,7 @@ $('#pads').addEventListener('pointerdown', e => {
   if (press) {
     // Echo: the pad lights and sounds under the finger. The game says if it was wrong.
     net.send({ t: 'tap', half: index, n: cell?.n ?? 0, ms });
-    effect(pad, tileHTML(press.look, press.look, 'in'), 220);
+    effect(pad, tileHTML(null, null, 'in'), 220);
     sound.note(press.notes[index]);
     buzz(12);
     return;
@@ -454,6 +471,11 @@ $('#pads').addEventListener('pointerdown', e => {
   buzz(15);
 });
 
+/** Echo: the right phone, so it shows whose icon was there. */
+function onRight(half: 0 | 1, look: number): void {
+  effect(pads[half], tileHTML(look, look, 'in'), 420);
+}
+
 function onWrong(half: 0 | 1): void {
   effect(pads[half], `<svg class="nope" viewBox="0 0 100 100">${CROSS}</svg>`, 720);
   sound.bad();
@@ -475,12 +497,14 @@ function showResults(you: PlayerView, before: Phase | null): void {
   const winners = r.winners.map(byId).filter(p => p !== undefined);
   const mineRow = r.standings.find(s => s.id === you.id);
   // Every phone shows the winner: they're all still on the table.
-  const shown = r.solo || winners.length === 0 ? [you] : winners;
+  const shown = r.together || winners.length === 0 ? [you] : winners;
   $('#resTiles').innerHTML = shown.map(p => tileHTML(p.look)).join('');
   $('#resTiles').classList.toggle('many', shown.length > 2);
-  const won = r.winners.includes(you.id) && !r.solo;
-  $('#resTitle').textContent = r.solo
-    ? 'Nice going'
+  const won = r.winners.includes(you.id) && !r.together;
+  $('#resTitle').textContent = r.together
+    ? r.standings.length > 1
+      ? 'Nice teamwork'
+      : 'Nice going'
     : winners.length === 0
       ? 'No winner this time'
       : winners.length > 3
@@ -490,7 +514,7 @@ function showResults(you: PlayerView, before: Phase | null): void {
           : `${winners[0].name} wins!`;
   $('#resMine').textContent = !mineRow
     ? "You're in for the next match"
-    : r.solo || won
+    : r.together || won
       ? scoreText(r, mineRow.score)
       : `${you.name}: ${ordinal(mineRow.place)}. ${scoreText(r, mineRow.score)}`;
   $('#resVip').hidden = !isVip();

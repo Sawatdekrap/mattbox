@@ -24,12 +24,12 @@ export const MODES: readonly ModeInfo[] = [
     id: 'echo',
     label: 'Echo',
     minPlayers: 1,
-    blurb: 'Your icon hops from phone to phone. Tap the phones in the same order.',
-    how: 'On your go, watch your icon hop from phone to phone, then tap them in the same order.',
+    blurb: 'Icons hop from phone to phone. Play it back together, in the same order.',
+    how: 'Watch which icon lights up where, then tap them back in order, together. You share 3 lives.',
   },
   {
-    id: 'last',
-    label: 'Last one standing',
+    id: 'elimination',
+    label: 'Elimination',
     minPlayers: 2,
     blurb: 'Wait for it, then find your icon and tap it. The slowest is out.',
     how: 'Ignore the tricks. When everyone’s icons light up, tap yours. The slowest is out.',
@@ -37,6 +37,9 @@ export const MODES: readonly ModeInfo[] = [
 ];
 
 export const modeInfo = (id: ModeId): ModeInfo => MODES.find(mode => mode.id === id) ?? MODES[0];
+
+/** The team's lives in Echo. */
+export const ECHO_LIVES = 3;
 
 export const RUSH_SECONDS: readonly number[] = [30, 60, 90];
 

@@ -290,14 +290,14 @@ with lives left wins.
 
 Everyone puts their phone face up in the middle of the table, and together the phones are the board.
 Each player is an icon in a colour, which can light up on **any** phone. Joining gives you yours.
-Once a match is started, every phone shows a big button, and it begins when all of them are being
-held down at once.
+Once a match is started, the big screen acts out how to play, which can be skipped. Then every phone
+shows a big button, and it begins when all of them are being held down at once.
 
-| Mode              | How to play                                                                                                                                                                                                               | Players |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| Rush              | Each phone is two halves, lit with someone's icon or dark. Tap yours and it goes dark, then pops up somewhere else, faster and faster. Tap someone else's and they get the point. Most taps in 30, 60 or 90 seconds wins. | 1–24    |
-| Echo              | Players take turns. Your icon hops from phone to phone, each with its own note: tap them in the same order. Miss and you're out. Runs get a hop longer each round.                                                        | 1–24    |
-| Last one standing | Dark phones, and maybe a few tricks, for a few seconds or more. Then everyone's icons light up at once. The slowest to be tapped is out, until one is left.                                                               | 2–24    |
+| Mode        | How to play                                                                                                                                                                                                                                  | Players |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| Rush        | Each phone is two halves, lit with someone's icon or dark. Tap yours and it goes dark, then pops up somewhere else, faster and faster. Tap someone else's and they get the point. Most taps in 30, 60 or 90 seconds wins.                    | 1–24    |
+| Echo        | Everyone plays as a team. Icons hop from phone to phone, a different player's each time. Then play it back together, each tapping the phone where their icon was, in order. Each run is a hop longer. A mistake costs one of 3 shared lives. | 1–24    |
+| Elimination | Dark phones, and maybe a few tricks, for a few seconds or more. Then everyone's icons light up at once. The slowest to be tapped is out, until one is left.                                                                                  | 2–24    |
 
 - **Big screen:** the mode and match length, who's holding their phone, then a card for each player
   with their score, whose go it is and who's out. Click a player in the lobby to remove them.

@@ -28,10 +28,10 @@ const OUT_MS = 2600;
 const MAX_EMPTY_ROUNDS = 2;
 
 /**
- * Last one standing: dark pads, and maybe a few tricks, for nobody knows how long. Then every icon
+ * Elimination: dark pads, and maybe a few tricks, for nobody knows how long. Then every icon
  * still in lights up somewhere at once. The slowest to be tapped is out, until one is left.
  */
-export class LastStanding implements Mode {
+export class Elimination implements Mode {
   private stage: Stage = 'wait';
   private round = 0;
   private flashAt = 0;

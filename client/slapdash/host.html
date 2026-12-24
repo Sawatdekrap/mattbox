@@ -53,12 +53,32 @@
     </div>
   </section>
 
+  <!-- How to play, acted out -->
+  <section id="h-intro" class="screen">
+    <p class="mode-name" id="introMode"></p>
+    <div class="intro-card" id="introCard" aria-live="polite">
+      <h2 id="introTitle"></h2>
+      <p id="introText"></p>
+    </div>
+    <div class="intro-stage" aria-hidden="true">
+      <div class="intro-phones" id="introPhones"></div>
+      <svg class="intro-hands" id="introHands"></svg>
+    </div>
+    <div class="intro-tally" id="introTally" aria-hidden="true"></div>
+    <footer class="foot">
+      <button id="introBack" class="btn ghost" type="button">Back to the lobby</button>
+      <div class="intro-dots" id="introDots" aria-hidden="true"></div>
+      <button id="skipBtn" class="btn" type="button">Skip the intro</button>
+    </footer>
+  </section>
+
   <!-- Holding to start, the countdown and play -->
   <section id="h-table" class="screen">
     <header class="head">
       <p class="mode-name" id="modeName"></p>
       <h2 class="headline" id="headline" aria-live="polite"></h2>
       <p class="sub" id="sub"></p>
+      <p class="lives" id="lives" hidden></p>
     </header>
     <div class="cards" id="cards"></div>
     <footer class="foot">

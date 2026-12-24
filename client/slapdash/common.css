@@ -97,6 +97,31 @@ button:focus-visible, a:focus-visible { outline: 3px solid #fff; outline-offset:
 .tile .line.thin { stroke-width: 9; }
 .tile .line.fat { stroke-width: 20; }
 
+/* ------------------------------------------------------------ modes and lives */
+
+.mode-icon {
+  --bg: var(--c);
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.7em;
+  height: 1.7em;
+  border-radius: 0.45em;
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: inset 0 -0.12em 0 rgba(0, 0, 0, 0.2);
+}
+.mode-icon.rush { --c: var(--pink); }
+.mode-icon.echo { --c: #4dd8ff; }
+.mode-icon.elimination { --c: var(--tomato); }
+.mode-icon svg { width: 68%; height: 68%; overflow: visible; display: block; fill: currentColor; }
+.mode-icon .line { fill: none; stroke: currentColor; stroke-width: 12; stroke-linecap: round; }
+.mode-icon .cut-line { fill: none; stroke: var(--bg); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+
+.hearts { display: inline-flex; gap: 0.3em; }
+.hearts svg { width: 1em; height: 1em; fill: var(--pink); }
+.hearts svg.gone { fill: rgba(255, 244, 227, 0.18); }
+
 /* ------------------------------------------------------------ logo */
 
 .logo {

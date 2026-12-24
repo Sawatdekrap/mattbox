@@ -17,8 +17,10 @@ import {
   confetti,
   connect,
   esc,
+  heartsHTML,
   listNames,
   logoHTML,
+  modeIconHTML,
   now,
   ordinal,
   partyCodeFromUrl,
@@ -28,6 +30,8 @@ import {
   sound,
   tileHTML,
 } from './common';
+import { playIntro } from './intro';
+import type { Intro } from './intro';
 
 /** The latest state from the game, before the first one arrives too. */
 interface HostState {
@@ -82,9 +86,13 @@ function applyState(s: StateMessage): void {
   const before = { phase: S.phase, stage: S.match?.stage, round: S.match?.round };
   S = s;
   clearInterval(clock);
+  if (s.phase !== 'intro') stopIntro();
   if (s.phase === 'lobby') {
     show('lobby');
     renderLobby();
+  } else if (s.phase === 'intro') {
+    show('intro');
+    renderIntro(s);
   } else if (s.phase === 'results') {
     show('results');
     renderResults(before.phase);
@@ -129,7 +137,7 @@ addEventListener('pointerdown', () => setTimeout(renderSound, 150));
 addEventListener('keydown', () => setTimeout(renderSound, 150));
 renderSound();
 
-/** A heartbeat under Last one standing's wait. It's steady, so it never gives the moment away. */
+/** A heartbeat under Elimination's wait. It's steady, so it never gives the moment away. */
 let thumper: ReturnType<typeof setInterval> | undefined;
 function setThumping(on: boolean): void {
   if (on && thumper === undefined) thumper = setInterval(() => sound.thump(), 900);
@@ -219,11 +227,6 @@ $('#lobbyPlayers').addEventListener('click', e => {
   if (el?.dataset.id) net.send({ t: 'kick', pid: el.dataset.id });
 });
 
-$('#lobbyPlayers').addEventListener('click', e => {
-  const el = (e.target as Element).closest<HTMLElement>('.lp');
-  if (el?.dataset.id) net.send({ t: 'kick', pid: el.dataset.id });
-});
-
 function renderSettings(): void {
   const st = S.settings;
   if (!st) return;
@@ -231,7 +234,7 @@ function renderSettings(): void {
   $('#modes').innerHTML = MODES.map(
     m =>
       `<button type="button" class="mode" role="radio" aria-checked="${m.id === st.mode}" data-v="${m.id}">` +
-      `<b>${esc(m.label)}</b><span>${esc(m.blurb)}</span></button>`
+      `<b>${modeIconHTML(m.id)}${esc(m.label)}</b><span>${esc(m.blurb)}</span></button>`
   ).join('');
   $('#lengthRow').classList.toggle('off', st.mode !== 'rush');
   $('#lengthChips').innerHTML = RUSH_SECONDS.map(
@@ -270,6 +273,28 @@ $('#lengthChips').addEventListener('click', e => {
 });
 $('#startBtn').addEventListener('click', () => net.send({ t: 'start' }));
 
+// ---------------------------------------------------------------- the intro
+
+let intro: Intro | null = null;
+
+function renderIntro(s: StateMessage): void {
+  if (s.introAt === undefined || intro?.startsAt === s.introAt) return;
+  stopIntro();
+  intro = playIntro(
+    s.settings.mode,
+    s.introAt,
+    here().map(p => p.look)
+  );
+}
+
+function stopIntro(): void {
+  intro?.destroy();
+  intro = null;
+}
+
+$('#skipBtn').addEventListener('click', () => net.send({ t: 'skip' }));
+$('#introBack').addEventListener('click', () => net.send({ t: 'lobby' }));
+
 // ---------------------------------------------------------------- the table
 
 const cardEls = new Map<string, HTMLElement>();
@@ -286,7 +311,10 @@ function renderTable(before: Before): void {
   if (!st) return;
   const entered = before.phase !== S.phase || before.stage !== S.match?.stage;
   const mode = modeInfo(S.match?.mode ?? st.mode);
-  $('#modeName').textContent = mode.label;
+  $('#modeName').innerHTML = `${modeIconHTML(mode.id)}${esc(mode.label)}`;
+  const lives = $('#lives');
+  lives.hidden = S.match?.mode !== 'echo' || S.phase !== 'play';
+  if (S.match) lives.innerHTML = heartsHTML(S.match.lives);
   if (!$('#stopBtn').classList.contains('armed')) {
     $('#stopBtn').textContent = S.phase === 'ready' ? 'Back to the lobby' : 'Stop match';
   }
@@ -299,7 +327,8 @@ function renderTable(before: Before): void {
   if (S.phase === 'ready') {
     const all = here();
     const held = all.filter(p => p.holding).length;
-    headline('Phones on the table', '', entered);
+    headline('Back to your phones', '', entered);
+    if (before.phase === 'intro') sound.good();
     $('#sub').textContent =
       held === all.length && held > 0
         ? 'Keep holding…'
@@ -349,24 +378,28 @@ function renderStage(match: MatchView, entered: boolean, before: Before): void {
     }
     case 'intro':
     case 'show': {
-      headline(nameHTML(who), '', entered && match.stage === 'intro');
-      sub.textContent = `Watch your icon. ${match.length} hops.`;
+      headline('Watch the phones', '', entered && match.stage === 'intro');
+      sub.textContent = `${match.length} hops. Remember who and where.`;
       break;
     }
     case 'repeat': {
-      headline(nameHTML(who));
-      sub.textContent = `Your go. ${match.done} of ${match.length} tapped.`;
+      headline(match.done === 0 ? 'Play it back' : "Who's next?", '', entered);
+      sub.textContent = `${match.done} of ${match.length} tapped`;
       break;
     }
     case 'pass': {
       headline('Got it!', 'good', entered);
-      sub.textContent = who ? `${who.name} repeated all ${match.length} hops` : '';
+      sub.textContent = `All ${match.length} hops. The next run is one longer.`;
       if (entered) sound.good();
       break;
     }
     case 'miss': {
       headline('Missed it', 'bad', entered);
-      sub.textContent = who ? `${who.name} is out` : '';
+      sub.textContent =
+        (who ? `That one was ${who.name}. ` : '') +
+        (match.lives === 0
+          ? 'That was your last life.'
+          : `${match.lives} ${match.lives === 1 ? 'life' : 'lives'} left.`);
       if (entered) sound.lose();
       break;
     }
@@ -467,15 +500,13 @@ function renderCard(p: PlayerView, el: HTMLElement): void {
     if (p.out) state.push('out');
     if (match.justOut.includes(p.id) || (match.stage === 'miss' && match.turn === p.id)) {
       state.push('just');
-    } else if (match.turn === p.id) {
-      state.push('on');
     }
-    if (match.mode === 'last') {
+    if (match.mode === 'elimination') {
       value = p.tapMs !== null ? seconds(p.tapMs) : p.out ? 'Out' : '';
       word = p.tapMs === null;
     } else if (match.mode === 'echo') {
-      value = p.out ? 'Out' : p.score ? String(p.score) : '';
-      word = p.out;
+      // The team scores together, so the cards only show whose hop was missed.
+      value = '';
     } else {
       value = String(p.score);
     }
@@ -508,10 +539,13 @@ function renderResults(before: Phase | null): void {
   const r = S.results;
   if (!r) return;
   const winners = r.winners.map(byId).filter(p => p !== undefined);
-  const solo = r.solo ? byId(r.standings[0]?.id) : undefined;
-  const shown = solo ? [solo] : winners;
-  const title = solo
-    ? scoreText(r, r.standings[0].score)
+  const team = r.together ? r.standings.map(s => byId(s.id)).filter(p => p !== undefined) : [];
+  const shown = r.together ? team : winners;
+  const best = r.standings[0]?.score ?? 0;
+  const title = r.together
+    ? r.mode === 'echo' && best
+      ? `Longest run: ${best} hops`
+      : scoreText(r, best)
     : winners.length === 0
       ? 'No winner this time. Rematch?'
       : winners.length > 4
@@ -522,7 +556,7 @@ function renderResults(before: Phase | null): void {
   $('#winner').innerHTML =
     `<div class="tiles ${shown.length > 3 ? 'many' : ''}">${shown.map(p => tileHTML(p.look)).join('')}</div>` +
     `<h2 class="res-title">${esc(title)}</h2>`;
-  $('#resList').innerHTML = solo
+  $('#resList').innerHTML = r.together
     ? ''
     : r.standings
         .map(s => {
@@ -536,13 +570,13 @@ function renderResults(before: Phase | null): void {
         })
         .join('');
   $('#resList').classList.toggle('many', r.standings.length > 8);
-  $('.res-main').classList.toggle('crowd', r.standings.length > 8);
-  $('#resMode').textContent = modeInfo(r.mode).label;
+  $('.res-main').classList.toggle('crowd', !r.together && r.standings.length > 8);
+  $('#resMode').innerHTML = `${modeIconHTML(r.mode)}${esc(modeInfo(r.mode).label)}`;
   const missing = modeInfo(S.settings?.mode ?? r.mode).minPlayers - here().length;
   $<HTMLButtonElement>('#againBtn').disabled = missing > 0;
   if (before && before !== 'results') {
     sound.fanfare();
-    if (winners.length && !r.solo) confetti(200);
+    if (r.together ? team.length > 1 && best : winners.length) confetti(200);
   }
 }
 
@@ -597,7 +631,8 @@ $('#stopBtn').addEventListener('click', () => {
 
 addEventListener('keydown', e => {
   if (e.target instanceof Element && e.target.closest('button, input')) return;
-  if ((S.phase === 'lobby' || S.phase === 'results') && e.key === 'Enter') {
-    net.send({ t: 'start' });
-  }
+  // A held key mustn't start a match and then skip straight past its intro.
+  if (e.key !== 'Enter' || e.repeat) return;
+  if (S.phase === 'lobby' || S.phase === 'results') net.send({ t: 'start' });
+  else if (S.phase === 'intro') net.send({ t: 'skip' });
 });

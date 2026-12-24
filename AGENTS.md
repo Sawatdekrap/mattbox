@@ -53,8 +53,9 @@ words against Wobble's dictionary. Written in TypeScript.
 
 Everyone's phones go face up on the table and together become the board. Each player is an icon in a
 colour that can light up on any phone, and play starts once every phone's button is held down. Three
-modes: Rush (tap your icon wherever it pops up), Echo (repeat its hops from phone to phone) and Last
-one standing (slowest to spot theirs is out). Theme: phones on a dark walnut table, lit up like
+modes: Rush (tap your icon wherever it pops up), Echo (play back its hops from phone to phone, as a
+team with 3 lives) and Elimination (slowest to spot theirs is out). Each starts with a scripted intro
+on the big screen. Theme: phones on a dark walnut table, lit up like
 arcade pads. Written in TypeScript.
 
 ## Commands
