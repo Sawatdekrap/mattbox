@@ -15,6 +15,8 @@ Prefer changes that keep it that way. Nothing is ruled out, but anything that ne
 online service is a bigger decision: raise it with the user rather than slipping it in. A Node server mode exists for playing
 without internet. Optional Cloudflare hosting is a later idea. Both are in
 [docs/ROADMAP.md](docs/ROADMAP.md).
+Ideas we've tried and put away for now, with what's needed to pick them back up, are in
+[docs/SHELF.md](docs/SHELF.md).
 
 How it all fits together, how to run it, and the player-facing rules of each game are in
 [README.md](README.md).

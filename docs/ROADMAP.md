@@ -48,3 +48,8 @@ and hosting is just static files.
 Browsers can't accept incoming connections, so peer-to-peer play always needs internet to set up.
 For no-internet play, use server mode (`npm start` on a laptop on the LAN). Later this could be
 packaged as a desktop app (Tauri or Electron).
+
+## On the shelf
+
+Ideas we've tried and parked, such as a computer-voiced mad libs rap, are written up in
+[SHELF.md](SHELF.md) with what it would take to pick each one back up.
