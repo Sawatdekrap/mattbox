@@ -49,17 +49,30 @@ lose a life, and the last one standing wins. Letters get harder as the match goe
 without the bomb can heckle with reactions. Theme: a cartoon bomb on a velvet-plum stage. Checks
 words against Wobble's dictionary. Written in TypeScript.
 
+### Slapdash: [client/slapdash/AGENTS.md](client/slapdash/AGENTS.md)
+
+Everyone's phones go face up on the table and together become the board. Each player is an icon in a
+colour that can light up on any phone, and play starts once every phone's button is held down. Three
+modes: Rush (tap your icon wherever it pops up), Echo (repeat its hops from phone to phone) and Last
+one standing (slowest to spot theirs is out). Theme: phones on a dark walnut table, lit up like
+arcade pads. Written in TypeScript.
+
 ## Commands
 
 ```bash
-npm run dev:client      # Vite dev server on :5173, peer to peer. Add `-- --host` for phones.
-npm test                # vitest
-npm run typecheck       # server and client tsconfigs
-npm run format          # Prettier (TypeScript)
-npm run build:static    # the site, into dist/
+npm run dev:client:local # Vite dev server on :5173, peer to peer. Add `-- --host` for phones.
+npm run dev:client       # The same through PeerJS's public server, as on the live site. Rate-limited.
+npm test                 # vitest
+npm run typecheck        # server and client tsconfigs
+npm run format           # Prettier (TypeScript)
+npm run build:static     # the site, into dist/
 ```
 
-**To try a change in a browser,** run `npm run dev:client`. Open a game's big screen
+**Use `dev:client:local` for testing.** PeerJS's public server can block a whole network for about an
+hour after too many connections: see [docs/SIGNALING.md](docs/SIGNALING.md). The plan for running our
+own is in [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md).
+
+**To try a change in a browser,** run `npm run dev:client:local`. Open a game's big screen
 (`/gauntlet/host.html`) in one tab and its player page (`/gauntlet/?code=ABCD`) in another. Peer to
 peer works between two tabs on one computer.
 
@@ -110,7 +123,8 @@ peer works between two tabs on one computer.
      or drop out.
    - It works from 1 player, unless the design needs others. Then it can set a minimum. There's no
      field for that yet: add `minPlayers` to `PartyKindInfo` in `protocol.ts`, have the game refuse
-     to start below it, and show "Waiting for N more players" on the big screen.
+     to start below it, and show "Waiting for N more players" on the big screen. (Slapdash has a
+     minimum per mode, in its own `MODES`.)
    - Pick a one-line theme and a palette that fills the roles in [docs/STYLE.md](docs/STYLE.md).
 2. **Rules:** `src/game/<game>/game.ts`, a class implementing `PartyGame` (`connect`, `disconnect`,
    `handle`, `stop`, `playerCount`). Keep it browser-safe and tested. Drive its timers through

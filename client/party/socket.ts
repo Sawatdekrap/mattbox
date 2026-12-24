@@ -36,6 +36,10 @@ export interface SocketOpener {
 export const CLOSE_NOT_FOUND = 4004;
 /** The link didn't open or went quiet: a network problem worth retrying. */
 export const CLOSE_LOST = 4008;
+/** The signaling server is up but turned this page away, usually for too many connections. */
+export const CLOSE_REFUSED = 4011;
+/** The signaling server couldn't be reached at all. */
+export const CLOSE_NO_SIGNALING = 4012;
 /** Trying again won't help: a big screen that can't host here. The reason says why. */
 export const CLOSE_FATAL = 4010;
 

@@ -11,7 +11,8 @@ How it works today is in the README ("How it connects"). In short:
 - The site is static files (`npm run build:static` → `dist/`).
 - The big screen's tab runs `GameHub` (`client/party/localHost.ts`).
 - Phones connect with PeerJS data channels (`client/party/peer.ts`).
-- Signaling uses PeerJS's free public server, which has no uptime guarantee.
+- Signaling uses PeerJS's free public server, which has no uptime guarantee and an unpublished rate
+  limit that a full room may come close to. See [SIGNALING.md](SIGNALING.md).
 - **Server mode** (`VITE_NET=server`, the Node server) still works, for play with no internet.
 
 ## Next: iterate on local play
@@ -32,12 +33,12 @@ Not needed for local play, but kept open as an option. Any of these can be added
 the games, because signaling is isolated in `client/party/peer.ts` (`SIGNALING`, `PEER_ID_PREFIX`)
 and hosting is just static files.
 
-- **Static hosting on Cloudflare Pages**, for a stable public address to put in QR codes. `dist/` is
-  ready to deploy as is.
+- **Static hosting on Cloudflare**, for a stable public address to put in QR codes. `dist/` is ready to
+  deploy as is.
 - **Our own signaling on a Cloudflare Worker with a Durable Object per room**, in place of the PeerJS
   public server. It would be reliable, under our control, and within the free tier, since signaling
   is a few KB per phone and hibernating WebSockets make idle rooms nearly free. The Worker could also
-  reject duplicate codes and log failed joins.
+  reject duplicate codes and log failed joins. The plan is in [CLOUDFLARE.md](CLOUDFLARE.md).
 - **TURN credentials** from Cloudflare Realtime TURN, issued by the same Worker (TURN needs a server
   holding a secret key). This is for client-isolated networks, if PeerJS's public TURN isn't enough.
 - **Alternative:** Trystero (signaling over public Nostr, MQTT or BitTorrent relays) needs no backend

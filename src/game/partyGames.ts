@@ -2,6 +2,7 @@ import { FuseGame } from './fuse/game';
 import { GauntletGame } from './gauntlet/game';
 import type { PartyGame } from './party';
 import type { PartyKind } from './protocol';
+import { SlapdashGame } from './slapdash/game';
 import type { DictionaryLease } from './wobble/dictionary';
 import { WobbleGame } from './wobble/game';
 
@@ -32,6 +33,7 @@ export function partyGameFactory(sources: PartyGameSources): CreatePartyGame {
       const { dictionary, release } = sources.leaseWobbleDictionary();
       return new FuseGame({ dictionary, onPlayersChanged, onStop: release });
     },
+    slapdash: ({ onPlayersChanged }) => new SlapdashGame({ onPlayersChanged }),
   };
   return (kind, hooks) => factories[kind](hooks);
 }

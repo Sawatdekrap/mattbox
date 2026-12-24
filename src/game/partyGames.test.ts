@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { FuseGame } from './fuse/game';
 import { GauntletGame } from './gauntlet/game';
 import { partyGameFactory } from './partyGames';
+import { SlapdashGame } from './slapdash/game';
 import { leaseWobbleDictionary } from './wobble/dictionaryFile';
 import { WobbleGame } from './wobble/game';
 
@@ -53,6 +54,19 @@ describe('partyGameFactory', () => {
     game.handle(phone, { t: 'join', name: 'Ada' });
 
     expect(game).toBeInstanceOf(FuseGame);
+    expect(game.playerCount).toBe(1);
+    expect(onPlayersChanged).toHaveBeenCalledOnce();
+    game.stop();
+  });
+
+  it('creates Slapdash, reporting player changes', () => {
+    const onPlayersChanged = vi.fn();
+    const game = createPartyGame('slapdash', { code: 'BCDF', onPlayersChanged });
+    const phone = { role: 'player' as const, send: vi.fn() };
+    game.connect(phone);
+    game.handle(phone, { t: 'join', name: 'Ada' });
+
+    expect(game).toBeInstanceOf(SlapdashGame);
     expect(game.playerCount).toBe(1);
     expect(onPlayersChanged).toHaveBeenCalledOnce();
     game.stop();

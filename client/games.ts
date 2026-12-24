@@ -62,6 +62,17 @@ const F = {
   sun: '#ffc93c',
   spark: '#ff8a3d',
 };
+/* Slapdash's colours, from client/slapdash/common.css and its players' looks. */
+const S = {
+  ink: '#1c0f08',
+  glass: '#0d0806',
+  paper: '#fff4e3',
+  red: '#ff5a4e',
+  sky: '#4dd8ff',
+  sun: '#ffcb3d',
+  green: '#34e07a',
+  pink: '#ff7cc4',
+};
 const SPARK = 'M0 -13 L3.5 -4 L12 -5 L5 1.5 L9 10 L0 5 L-9 10 L-5 1.5 L-12 -5 L-3.5 -4 Z';
 
 /** A paper letter tile, 26 units square. */
@@ -73,6 +84,12 @@ function fuseTile(letter: string): string {
 
 const HEART = 'M0 9 C-15 -1 -11 -15 0 -7 C11 -15 15 -1 0 9 Z';
 const STAR = 'M0 -14 L4 -5 L13 -4 L6 3 L8 12 L0 7 L-8 12 L-6 3 L-13 -4 L-4 -5 Z';
+
+/** A little phone lying on the table, one half lit. */
+function slapdashPhone(color: string): string {
+  return `<rect x="-11" y="-18" width="22" height="36" rx="5" fill="${S.glass}" stroke-width="3"/>
+    <rect x="-8" y="-15" width="16" height="14" rx="2.5" fill="${color}" stroke="none"/>`;
+}
 
 export const GAME_CARDS: Record<PartyKind, GameCard> = {
   fuse: {
@@ -103,6 +120,24 @@ export const GAME_CARDS: Record<PartyKind, GameCard> = {
         r: -8,
         svg: `<path d="${SPARK}" transform="scale(1.1)" fill="${F.spark}" stroke-width="2.5"/>`,
       },
+    ],
+  },
+  slapdash: {
+    blurb: 'Put every phone on the table, then find your icon and slap it first.',
+    head: `<rect x="-25" y="-40" width="50" height="78" rx="11" fill="${S.glass}"/>
+      <rect x="-19" y="-34" width="38" height="32" rx="5" fill="${S.red}" stroke="none"/>
+      <rect x="-19" y="0" width="38" height="32" rx="5" fill="${S.sky}" stroke="none"/>
+      <g stroke="none">
+        <circle cx="-9" cy="-18" r="5.5" fill="${S.paper}"/><circle cx="9" cy="-18" r="5.5" fill="${S.paper}"/>
+        <circle cx="-8.2" cy="-17" r="2.8" fill="${S.ink}"/><circle cx="9.8" cy="-17" r="2.8" fill="${S.ink}"/>
+      </g>
+      <path d="M-10 12 Q0 25 10 12 Z" fill="${S.ink}" stroke-width="3" stroke-linejoin="round"/>`,
+    bits: [
+      { x: 22, y: -8, r: -18, svg: slapdashPhone(S.sun) },
+      { x: 0, y: 36, r: 14, svg: slapdashPhone(S.green) },
+      { x: 126, y: 6, r: 16, svg: slapdashPhone(S.pink) },
+      { x: 162, y: 60, r: -12, svg: slapdashPhone(S.sky) },
+      { x: 174, y: 122, r: 24, svg: slapdashPhone(S.red) },
     ],
   },
   wobble: {

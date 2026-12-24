@@ -1,21 +1,40 @@
 import { Peer } from 'peerjs';
 import type { DataConnection, PeerOptions } from 'peerjs';
-import { CLOSE_LOST, CLOSE_NOT_FOUND } from './socket';
+import { CLOSE_LOST, CLOSE_NO_SIGNALING, CLOSE_NOT_FOUND, CLOSE_REFUSED } from './socket';
 import type { PartySocket, SocketOpener } from './socket';
 
 /**
  * Peer-to-peer play: the big screen runs the game in its own tab (localHost.ts) and each phone opens
  * a WebRTC data channel straight to it, over the local network when they share one.
  *
- * WebRTC needs a matchmaker to introduce the two ends: the signaling server. This uses PeerJS's free
- * public one, which only carries the few KB of setup per connection; game traffic never goes through
- * it. A big screen registers as the peer `PEER_ID_PREFIX + code`, so a phone that knows the code
- * knows whom to call. To run your own signaling server later, change SIGNALING (docs/ROADMAP.md).
+ * WebRTC needs a matchmaker to introduce the two ends: the signaling server. By default this uses
+ * PeerJS's free public one, which only carries the few KB of setup per connection; game traffic never
+ * goes through it. A big screen registers as the peer `PEER_ID_PREFIX + code`, so a phone that knows
+ * the code knows whom to call. VITE_SIGNALING points it at another server (docs/SIGNALING.md).
  */
 export const PEER_ID_PREFIX = 'mattbox-party-v1-';
 
-/** Signaling and ICE settings. Unset fields use PeerJS's defaults (its cloud server, Google STUN, PeerJS TURN). */
-export const SIGNALING: PeerOptions = { debug: 1 };
+/**
+ * Signaling and ICE settings. Unset fields use PeerJS's defaults (its cloud server, Google STUN,
+ * PeerJS TURN). `server` is VITE_SIGNALING, and `page` the address it's relative to.
+ */
+export function signalingOptions(server: string | undefined, page: string): PeerOptions {
+  if (!server) return { debug: 1 };
+  const url = new URL(server, page);
+  const secure = url.protocol === 'https:';
+  return {
+    debug: 1,
+    host: url.hostname,
+    port: Number(url.port) || (secure ? 443 : 80),
+    path: url.pathname.endsWith('/') ? url.pathname : `${url.pathname}/`,
+    secure,
+  };
+}
+
+export const SIGNALING = signalingOptions(
+  import.meta.env.VITE_SIGNALING,
+  globalThis.location?.href
+);
 
 export const peerIdFor = (code: string): string => PEER_ID_PREFIX + code;
 
@@ -49,6 +68,8 @@ export function peerOpener(): SocketOpener {
       let channel: DataConnection | undefined;
       let open = false;
       let done = false;
+      /** The signaling server has let this phone in, so any trouble after this is with the link. */
+      let signaled = false;
       let lastHeard = Date.now();
       const timers: ReturnType<typeof setTimeout>[] = [];
 
@@ -61,16 +82,23 @@ export function peerOpener(): SocketOpener {
         if (closeCode !== null) events.close(closeCode);
       };
 
+      /**
+       * Why the link didn't open. Browsers hide the reason a WebSocket failed, but PeerJS first
+       * fetches an id over HTTP: with one in hand the server is up, and it's the WebSocket it refused.
+       */
+      const failure = () => (signaled ? CLOSE_LOST : peer?.id ? CLOSE_REFUSED : CLOSE_NO_SIGNALING);
+
       if (!supportsWebRtc()) {
         queueMicrotask(() => finish(CLOSE_LOST));
       } else {
         peer = new Peer(SIGNALING);
-        timers.push(setTimeout(() => finish(CLOSE_LOST), OPEN_TIMEOUT_MS));
+        timers.push(setTimeout(() => finish(failure()), OPEN_TIMEOUT_MS));
         peer.on('error', error => {
-          finish(error.type === 'peer-unavailable' ? CLOSE_NOT_FOUND : CLOSE_LOST);
+          finish(error.type === 'peer-unavailable' ? CLOSE_NOT_FOUND : failure());
         });
         peer.on('open', () => {
           if (done || !peer) return;
+          signaled = true;
           channel = peer.connect(peerIdFor(code), CHANNEL);
           channel.on('open', () => {
             if (done) return;

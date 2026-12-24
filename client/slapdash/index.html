@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#54301f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Slapdash</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./common.css">
+  <link rel="stylesheet" href="./phone.css">
+</head>
+<body class="phone">
+  <div id="conn" class="conn" hidden>Reconnecting…</div>
+
+  <!-- Join -->
+  <section id="s-join" class="screen">
+    <h1 class="logo" id="joinLogo" aria-label="Slapdash"></h1>
+    <p class="lede">Everyone's phones, one table, one game.</p>
+    <form id="joinForm" class="join-form" autocomplete="off">
+      <div id="codeField" class="code-field" hidden>
+        <label for="code">Game code</label>
+        <input id="code" maxlength="4" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="ABCD" pattern="[A-Za-z]{4}" inputmode="text">
+        <p class="fine">It's on the big screen.</p>
+      </div>
+      <label for="name">Your name</label>
+      <input id="name" maxlength="16" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Type a name" required>
+      <p id="joinNote" class="note" role="status" hidden></p>
+      <button class="btn big" type="submit">Join the game</button>
+    </form>
+    <a class="link back" href="../">Back to the lobby</a>
+  </section>
+
+  <!-- Lobby -->
+  <section id="s-lobby" class="screen">
+    <div class="me-card">
+      <div id="lobbyTile" class="big-tile"></div>
+      <h2 id="lobbyName"></h2>
+      <p class="look-name" id="lookName"></p>
+      <button id="editMe" class="link" type="button">Change name</button>
+    </div>
+    <p class="status" id="lobbyStatus"></p>
+    <div id="lobbyMode" class="mode-now"></div>
+    <div id="vipBox" class="vip" hidden>
+      <div class="mode-picks" id="modePicks" role="radiogroup" aria-label="Game mode"></div>
+      <p id="vipNote">You joined first, so you can pick the mode and start from here too.</p>
+      <button id="vipStart" class="btn big" type="button">Start</button>
+    </div>
+  </section>
+
+  <!-- Phones on the table: hold to start -->
+  <section id="s-ready" class="screen">
+    <div class="ready-top">
+      <h2>Put your phone on the table</h2>
+      <p>Lay it flat where everyone can reach it, then hold the button.</p>
+    </div>
+    <button id="holdBtn" class="hold" type="button" aria-pressed="false">
+      <span id="holdTile"></span>
+      <b id="holdText">Hold to start</b>
+    </button>
+    <div class="ready-foot">
+      <p id="holdCount" role="status"></p>
+      <button id="readyBack" class="link" type="button" hidden>Back</button>
+    </div>
+  </section>
+
+  <!-- Countdown -->
+  <section id="s-count" class="screen">
+    <p class="count-num" id="countNum" aria-live="assertive"></p>
+    <p class="count-how" id="countHow"></p>
+  </section>
+
+  <!-- The pads -->
+  <section id="s-pads" class="screen">
+    <div id="pads" class="pads"><div class="pad" data-half="0"></div><div class="pad" data-half="1"></div></div>
+    <p id="padNote" class="pad-note" role="status" hidden></p>
+  </section>
+
+  <!-- Joined mid-match -->
+  <section id="s-wait" class="screen">
+    <div id="waitTile" class="big-tile"></div>
+    <h2>You're in for the next match</h2>
+    <p class="status">Keep an eye on the table until then.</p>
+  </section>
+
+  <!-- Results -->
+  <section id="s-results" class="screen">
+    <div id="resTiles" class="res-tiles"></div>
+    <h2 class="res-title" id="resTitle"></h2>
+    <p class="res-mine" id="resMine"></p>
+    <div id="resVip" class="vip" hidden>
+      <button id="vipAgain" class="btn big" type="button">Play again</button>
+      <button id="vipLobby" class="btn ghost" type="button">Change mode</button>
+    </div>
+    <p class="status" id="resWait">The host will start the next match.</p>
+  </section>
+
+  <script type="module" src="./play.ts"></script>
+</body>
+</html>

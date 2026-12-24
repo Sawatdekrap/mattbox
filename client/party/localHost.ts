@@ -206,7 +206,8 @@ class LocalHost {
       }
       if (round >= OFFLINE_RETRY_MS.length) {
         throw new Error(
-          "Can't reach the signaling server. Check this screen's internet connection."
+          "Can't get a game code from the service that connects phones. Check this screen's internet " +
+            'connection. If lots of phones have joined from here lately, it can take about an hour to clear.'
         );
       }
       await sleep(OFFLINE_RETRY_MS[round]);

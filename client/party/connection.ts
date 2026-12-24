@@ -15,7 +15,13 @@ import type {
 import type { LocalHost } from './localHost';
 import { NET_MODE } from './mode';
 import { peerOpener, QUIET_LIMIT_MS } from './peer';
-import { CLOSE_FATAL, CLOSE_NOT_FOUND, webSocketOpener } from './socket';
+import {
+  CLOSE_FATAL,
+  CLOSE_NO_SIGNALING,
+  CLOSE_NOT_FOUND,
+  CLOSE_REFUSED,
+  webSocketOpener,
+} from './socket';
 import type { PartySocket, SocketOpener } from './socket';
 
 export interface PartyConnectionHandlers {
@@ -127,6 +133,20 @@ const CANT_ENTER: ReadonlySet<ErrorCode> = new Set([
   'party_not_host',
   'party_unreachable',
 ]);
+
+/** What to tell a phone that can't get through to its big screen, by how its last try failed. */
+function unreachableText(closeCode: number): string {
+  if (closeCode === CLOSE_REFUSED) {
+    return (
+      "The service that connects phones isn't letting new ones in. If lots have joined from this " +
+      'Wi-Fi lately, it can take about an hour to clear.'
+    );
+  }
+  if (closeCode === CLOSE_NO_SIGNALING) {
+    return "Can't reach the service that connects phones. Check your internet connection and try again.";
+  }
+  return "Can't reach that game's big screen. Join the same Wi-Fi as the big screen and try again.";
+}
 
 /** Failed attempts at a code this page has never been in before it says the screen is unreachable. */
 const FIRST_JOIN_TRIES = 3;
@@ -329,17 +349,19 @@ export function connectParty(
         // sent nothing for longer than that.
         lostSince ??= Math.max(lastHeard, Date.now() - QUIET_LIMIT_MS);
         if (Date.now() - lostSince > PARTY_HOST_GRACE_SECONDS * 1000) {
-          giveUp('party_not_found', 'This game has ended.');
+          // Only a phone that could ask for the big screen knows that it's gone.
+          if (closeCode === CLOSE_REFUSED || closeCode === CLOSE_NO_SIGNALING) {
+            giveUp('party_unreachable', unreachableText(closeCode));
+          } else {
+            giveUp('party_not_found', 'This game has ended.');
+          }
           return;
         }
       } else if (closeCode === CLOSE_NOT_FOUND) {
         giveUp('party_not_found', 'There is no game with that code.');
         return;
       } else if ((firstTries += 1) >= FIRST_JOIN_TRIES) {
-        giveUp(
-          'party_unreachable',
-          "Can't reach that game's big screen. Join the same Wi-Fi as the big screen and try again."
-        );
+        giveUp('party_unreachable', unreachableText(closeCode));
         return;
       }
     }

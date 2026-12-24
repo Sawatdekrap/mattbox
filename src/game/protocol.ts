@@ -46,6 +46,11 @@ export const PARTY_KINDS = {
     path: 'fuse/',
     maxPlayers: 24,
   },
+  slapdash: {
+    label: 'Slapdash',
+    path: 'slapdash/',
+    maxPlayers: 24,
+  },
 } as const satisfies Record<string, PartyKindInfo>;
 
 export type PartyKind = keyof typeof PARTY_KINDS;
@@ -90,8 +95,9 @@ export type ErrorCode =
   /** Entering as a big screen without the party's host token. */
   | 'party_not_host'
   /**
-   * Peer-to-peer only, raised by the page itself: the big screen with that code is online, but this
-   * page can't open a connection to it (usually a Wi-Fi network that keeps devices apart).
+   * Peer-to-peer only, raised by the page itself: it can't get through to the big screen. Either the
+   * signaling server is out of reach or turning phones away, or the Wi-Fi keeps devices apart. The
+   * message says which.
    */
   | 'party_unreachable';
 

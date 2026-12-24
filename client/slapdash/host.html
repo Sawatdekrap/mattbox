@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#54301f">
+  <title>Slapdash: big screen</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./common.css">
+  <link rel="stylesheet" href="./host.css">
+</head>
+<body class="host">
+  <div id="conn" class="conn" hidden>Connection lost. Reconnecting…</div>
+  <div id="ended" class="ended" hidden>
+    <p id="endedText">This game has ended.</p>
+    <a class="btn" href="../">Back to the lobby</a>
+  </div>
+  <button id="soundBtn" class="sound-btn" type="button"></button>
+
+  <!-- Lobby -->
+  <section id="h-lobby" class="screen">
+    <div class="lobby-join">
+      <h1 class="logo" id="logo" aria-label="Slapdash"></h1>
+      <p class="tagline">Put every phone on the table. Find your icon. Slap it.</p>
+      <div class="join-card">
+        <img id="qr" alt="QR code that opens the game on your phone" width="240" height="240">
+        <p class="join-lead">Scan with your phone camera, or go to this address and enter the code</p>
+        <p class="url" id="joinUrl"></p>
+        <p class="code" id="joinCode" aria-label="Game code"></p>
+      </div>
+    </div>
+
+    <div class="lobby-main">
+      <div class="players-head">
+        <h2>Players</h2>
+        <span id="playerCount"></span>
+      </div>
+      <div class="lobby-players" id="lobbyPlayers">
+        <p id="lobbyEmpty" class="lobby-empty">Nobody's here yet. Scan the code to be first in.</p>
+      </div>
+
+      <div class="modes" id="modes" role="radiogroup" aria-label="Game mode"></div>
+      <div class="length" id="lengthRow">
+        <span>Match length</span>
+        <div class="chips" id="lengthChips" role="radiogroup" aria-label="Match length"></div>
+      </div>
+
+      <div class="start-row">
+        <button id="startBtn" class="btn huge" type="button">Start</button>
+        <p id="startHint" class="start-hint"></p>
+        <button class="btn ghost end-game" type="button">End game</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Holding to start, the countdown and play -->
+  <section id="h-table" class="screen">
+    <header class="head">
+      <p class="mode-name" id="modeName"></p>
+      <h2 class="headline" id="headline" aria-live="polite"></h2>
+      <p class="sub" id="sub"></p>
+    </header>
+    <div class="cards" id="cards"></div>
+    <footer class="foot">
+      <p id="footText"></p>
+      <button id="stopBtn" class="btn ghost" type="button">Stop match</button>
+    </footer>
+  </section>
+
+  <!-- Results -->
+  <section id="h-results" class="screen">
+    <div class="res-main">
+      <div class="winner" id="winner"></div>
+      <ol class="res-list" id="resList"></ol>
+    </div>
+    <aside class="res-side">
+      <p class="res-mode" id="resMode"></p>
+      <button id="againBtn" class="btn huge" type="button">Play again</button>
+      <button id="lobbyBtn" class="btn ghost" type="button">Change mode</button>
+      <button class="btn ghost end-game" type="button">End game</button>
+    </aside>
+  </section>
+
+  <script type="module" src="./host.ts"></script>
+</body>
+</html>

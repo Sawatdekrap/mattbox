@@ -7,6 +7,7 @@ shows the game to the room, and everyone plays on their own phone after joining 
 - **Wobble:** a word hunt.
 - **Gauntlet:** a battle royale of quick minigames.
 - **Fuse:** a word bomb, passed round the room before it goes off.
+- **Slapdash:** every phone goes on the table, and you hunt for your icon and slap it.
 
 ## How it connects
 
@@ -22,6 +23,9 @@ By default the games are **peer to peer**: there is no game server to run or pay
   [PeerJS](https://peerjs.com) signaling server: the big screen registers under its game code, and a
   phone that knows the code asks for it. Only a few KB of setup per phone goes through it, so the big
   screen and the phones need internet access to connect, but not to play.
+- That server is **rate-limited**: too many phones joining at once from one network can block new ones
+  for about an hour. See [docs/SIGNALING.md](docs/SIGNALING.md), and
+  [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md) for the plan to run our own.
 
 There is also a **server mode** (`VITE_NET=server`). Every page connects to the Node server over a
 WebSocket, which runs the games, as before. Use it to play with no internet access at all. See
@@ -282,10 +286,33 @@ with lives left wins.
 - **Pages:** `client/fuse/index.html` (players) and `host.html` (big screen), in TypeScript. Rules in
   `src/game/fuse/`.
 
+### Slapdash
+
+Everyone puts their phone face up in the middle of the table, and together the phones are the board.
+Each player is an icon in a colour, which can light up on **any** phone. Joining gives you yours.
+Once a match is started, every phone shows a big button, and it begins when all of them are being
+held down at once.
+
+| Mode              | How to play                                                                                                                                                                                                               | Players |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| Rush              | Each phone is two halves, lit with someone's icon or dark. Tap yours and it goes dark, then pops up somewhere else, faster and faster. Tap someone else's and they get the point. Most taps in 30, 60 or 90 seconds wins. | 1–24    |
+| Echo              | Players take turns. Your icon hops from phone to phone, each with its own note: tap them in the same order. Miss and you're out. Runs get a hop longer each round.                                                        | 1–24    |
+| Last one standing | Dark phones, and maybe a few tricks, for a few seconds or more. Then everyone's icons light up at once. The slowest to be tapped is out, until one is left.                                                               | 2–24    |
+
+- **Big screen:** the mode and match length, who's holding their phone, then a card for each player
+  with their score, whose go it is and who's out. Click a player in the lobby to remove them.
+  **Stop match** goes back to the lobby. Enter starts a match.
+- **Phones:** the first player to join can pick the mode and start from theirs. Phones ask the screen
+  to stay on, where the browser allows it (`https://` only). One that locks or drops out has its
+  icons moved to the others, and its owner plays on.
+- **Pages:** `client/slapdash/index.html` (players) and `host.html` (big screen), in TypeScript.
+  Rules in `src/game/slapdash/`, with a file for each mode.
+
 ## Development
 
 ```bash
-npm run dev:client          # peer to peer: Vite on :5173 with hot reload. Nothing else to run.
+npm run dev:client:local    # peer to peer: Vite on :5173 with hot reload, and its own signaling server.
+npm run dev:client          # the same, with PeerJS's public signaling server (rate-limited), as when live.
 npm run dev                 # server mode: game server on :3000 (restarts on change)...
 npm run dev:client:server   # ...and Vite on :5173 in server mode (proxies /ws to :3000)
 npm run typecheck
@@ -306,6 +333,7 @@ computer, open the big screen in one tab and the player page (`/gauntlet/?code=A
 | `src/game/wobble/`                | Wobble's rules, board solver and dictionary (`dictionaryFile.ts` reads it in Node)            |
 | `src/game/gauntlet/`              | Gauntlet's match rules, and its minigames' plans, bars and scoring                            |
 | `src/game/fuse/`                  | Fuse's rules, and its prompts (sorted by how many words fit) and example words                |
+| `src/game/slapdash/`              | Slapdash's players, table of phones, and a file of rules for each mode                        |
 | `client/index.html`               | The landing page: `main.ts` and the modules it imports, and `landing.css`                     |
 | `client/party/connection.ts`      | The game pages' link: host or enter by code, reconnects, gives up when the big screen is gone |
 | `client/party/localHost.ts`       | Peer to peer: the game server inside the big screen's tab                                     |
@@ -314,3 +342,4 @@ computer, open the big screen in one tab and the player page (`/gauntlet/?code=A
 | `client/wobble/`                  | Wobble's player page (`index.html`) and big screen (`host.html`)                              |
 | `client/gauntlet/`                | Gauntlet's player page, big screen, and each minigame's phone side                            |
 | `client/fuse/`                    | Fuse's player page (`index.html`) and big screen (`host.html`)                                |
+| `client/slapdash/`                | Slapdash's player page (`index.html`) and big screen (`host.html`)                            |
