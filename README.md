@@ -6,6 +6,7 @@ shows the game to the room, and everyone plays on their own phone after joining 
 
 - **Wobble:** a word hunt.
 - **Gauntlet:** a battle royale of quick minigames.
+- **Fuse:** a word bomb, passed round the room before it goes off.
 
 ## How it connects
 
@@ -105,7 +106,7 @@ instance, and expect a restart to end them. Behind a path prefix, open it with a
   `PARTY_HOST_GRACE_SECONDS` (30), so a reload or a Wi-Fi blip doesn't end it. Peer to peer, each
   phone keeps trying to reach the big screen for that long. Phones still in the game go back to the
   join screen and are told it ended. Phones coming and going never end a game.
-- Each kind sets its own player limit (24 for both games), and can let in more connections than
+- Each kind sets its own player limit (24 for every game), and can let in more connections than
   players (`maxConnections`), because a phone that reconnects keeps its old connection until the
   heartbeat drops it. Server mode runs at most `MAX_GAMES` (10) at once; peer to peer, each big screen
   runs one.
@@ -159,9 +160,9 @@ alongside the board and stops as soon as no word starts with the letters so far.
   and a sorted array of strings, built from the JSON word list at runtime) took 86–95 MB, and
   needed a higher memory limit. The new one also loads in about 15 ms instead of 130 ms, and solves
   boards about 3× faster (about 2 ms for a 10×10 board).
-- **Loaded only while Wobble is played.** The dictionary itself holds about 1.5 MB. Wobble games
-  share one copy (`leaseWobbleDictionary`): it loads when the first one starts and is dropped when
-  the last one ends.
+- **Loaded only while Wobble or Fuse is played.** Fuse checks words against the same list. The
+  dictionary itself holds about 1.5 MB. Wobble games share one copy (`leaseWobbleDictionary`): it
+  loads when the first one starts and is dropped when the last one ends.
 
 ### Gauntlet
 
@@ -239,6 +240,42 @@ the first rounds are easy and lives go faster and faster. The last player standi
 - **Tutorials for minigames:** every minigame must have one. The rules, the hand gestures and how to
   build one are in [`client/gauntlet/tutorial/README.md`](client/gauntlet/tutorial/README.md).
 
+### Fuse
+
+A word bomb. The big screen shows a bomb in the middle of a ring of players, with a few letters on it
+(a prompt, such as ING or THY). Whoever holds the bomb types a word containing those letters,
+together and in order, on their phone. The room watches them type it, and a good word passes the
+bomb to the next player round the ring. Wrong words cost only time. The bomb's fuse is hidden and keeps
+burning from player to player: whoever holds it when it goes off loses a life, and the last player
+with lives left wins.
+
+- **Words:** must contain the prompt, be longer than it (the prompt alone doesn't count), be in
+  Wobble's dictionary, and not have been played yet this match. One slip onto a neighbouring key is
+  forgiven, when only one real word fits.
+- **The fuse:** a secret random time (Short 8–20 s, Classic 15–40 s, Long 25–60 s), lit at the start
+  and after every explosion. Each word adds up to 2, 3 or 4 s, less the more is left, and never past
+  the fuse's longest. A word that leaves less than a turn's minimum (5, 8 or 10 s) tops it up, so
+  everyone gets a few seconds with the bomb.
+- **Explosions:** the holder loses a life. The big screen shows "It could have been" with up to three
+  words that fit, then plays the first for them as a consolation, and the next player gets new
+  letters.
+- **Letters:** every 2- and 3-letter chunk, sorted by how many words contain it. **Rising** (the
+  default) starts easy and gets harder as words are played; Easy, Medium and Hard stay put.
+- **Bonus lives:** use every letter of the alphabet except J, Q, X and Z, over as many words as it
+  takes, to earn a life, up to 3. The phone's keyboard marks the letters you still need.
+- **Reactions:** everyone without the bomb, including players who are out, can send emoji that float
+  up from their seat on the big screen.
+- **Big screen:** settings (lives 1–3, fuse, letters), the ring of players, the bomb, the holder's
+  word as they type it, and the results. Click a player to remove them. **Stop match** goes back to
+  the lobby. Enter starts a match.
+- **Phones:** their own keyboard on your turn (keys act on touch down, a touch between keys takes
+  the nearest, and holding delete clears the word), and
+  your bonus letters and reactions otherwise. The VIP can start matches. Players who join mid-match
+  wait for the next one, a phone that's away is skipped, and a phone that reloads mid-turn still has
+  the bomb. One player plays solo until the bomb gets them.
+- **Pages:** `client/fuse/index.html` (players) and `host.html` (big screen), in TypeScript. Rules in
+  `src/game/fuse/`.
+
 ## Development
 
 ```bash
@@ -262,6 +299,7 @@ computer, open the big screen in one tab and the player page (`/gauntlet/?code=A
 | `src/game/random.ts`, `timers.ts` | Web Crypto randomness and timer helpers, so game rules run in browsers                        |
 | `src/game/wobble/`                | Wobble's rules, board solver and dictionary (`dictionaryFile.ts` reads it in Node)            |
 | `src/game/gauntlet/`              | Gauntlet's match rules, and its minigames' plans, bars and scoring                            |
+| `src/game/fuse/`                  | Fuse's rules, and its prompts (sorted by how many words fit) and example words                |
 | `client/index.html`               | The landing page: `main.ts` and the modules it imports, and `landing.css`                     |
 | `client/party/connection.ts`      | The game pages' link: host or enter by code, reconnects, gives up when the big screen is gone |
 | `client/party/localHost.ts`       | Peer to peer: the game server inside the big screen's tab                                     |
@@ -269,3 +307,4 @@ computer, open the big screen in one tab and the player page (`/gauntlet/?code=A
 | `client/party/socket.ts`          | The link types, and server mode's WebSocket                                                   |
 | `client/wobble/`                  | Wobble's player page (`index.html`) and big screen (`host.html`)                              |
 | `client/gauntlet/`                | Gauntlet's player page, big screen, and each minigame's phone side                            |
+| `client/fuse/`                    | Fuse's player page (`index.html`) and big screen (`host.html`)                                |

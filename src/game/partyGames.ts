@@ -1,3 +1,4 @@
+import { FuseGame } from './fuse/game';
 import { GauntletGame } from './gauntlet/game';
 import type { PartyGame } from './party';
 import type { PartyKind } from './protocol';
@@ -13,7 +14,7 @@ export interface PartyGameHooks {
 
 /** What the games need from where they run: the Node server reads files, a browser fetches. */
 export interface PartyGameSources {
-  /** Wobble's dictionary, held until the game stops. */
+  /** Wobble's dictionary, which Fuse uses too, held until the game stops. */
   leaseWobbleDictionary(): DictionaryLease;
 }
 
@@ -27,6 +28,10 @@ export function partyGameFactory(sources: PartyGameSources): CreatePartyGame {
       return new WobbleGame({ dictionary, onPlayersChanged, onStop: release });
     },
     gauntlet: ({ onPlayersChanged }) => new GauntletGame({ onPlayersChanged }),
+    fuse: ({ onPlayersChanged }) => {
+      const { dictionary, release } = sources.leaseWobbleDictionary();
+      return new FuseGame({ dictionary, onPlayersChanged, onStop: release });
+    },
   };
   return (kind, hooks) => factories[kind](hooks);
 }

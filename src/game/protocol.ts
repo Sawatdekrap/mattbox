@@ -41,6 +41,11 @@ export const PARTY_KINDS = {
     path: 'gauntlet/',
     maxPlayers: 24,
   },
+  fuse: {
+    label: 'Fuse',
+    path: 'fuse/',
+    maxPlayers: 24,
+  },
 } as const satisfies Record<string, PartyKindInfo>;
 
 export type PartyKind = keyof typeof PARTY_KINDS;

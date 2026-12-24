@@ -155,6 +155,7 @@ flat, offset drop shadows, never blurred ones.
 - **Destructive big-screen buttons take two clicks** within 3 seconds ("Click again to end").
 - **Reduced motion and audio unlock** each have a CSS side and a JS side. Change both together.
 - **After changing the word lists** (`EXTRA_WORDS`), run `npm run build:dictionary` and commit
-  `words.dawg`. A test fails while it's out of date.
+  `words.dawg`. A test fails while it's out of date. Fuse checks words against the same
+  dictionary and sorts its prompts by it, so try Fuse too.
 - **Game rules must run in browsers.** The big screen runs `game.ts` itself when playing peer to
   peer, and `src/game/browserSafe.test.ts` enforces this.

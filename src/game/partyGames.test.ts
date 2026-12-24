@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { FuseGame } from './fuse/game';
 import { GauntletGame } from './gauntlet/game';
 import { partyGameFactory } from './partyGames';
 import { leaseWobbleDictionary } from './wobble/dictionaryFile';
@@ -39,6 +40,19 @@ describe('partyGameFactory', () => {
     game.handle(phone, { t: 'join', name: 'Ada' });
 
     expect(game).toBeInstanceOf(GauntletGame);
+    expect(game.playerCount).toBe(1);
+    expect(onPlayersChanged).toHaveBeenCalledOnce();
+    game.stop();
+  });
+
+  it('creates Fuse with the shared dictionary, reporting player changes', () => {
+    const onPlayersChanged = vi.fn();
+    const game = createPartyGame('fuse', { code: 'BCDF', onPlayersChanged });
+    const phone = { role: 'player' as const, send: vi.fn() };
+    game.connect(phone);
+    game.handle(phone, { t: 'join', name: 'Ada' });
+
+    expect(game).toBeInstanceOf(FuseGame);
     expect(game.playerCount).toBe(1);
     expect(onPlayersChanged).toHaveBeenCalledOnce();
     game.stop();

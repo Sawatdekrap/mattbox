@@ -47,7 +47,7 @@ const log = {
   warn: (fields: object, message: string) => console.warn(`[host] ${message}`, fields),
 };
 
-/** Fetches Wobble's dictionary from the site, once. Only a big screen hosting Wobble needs it. */
+/** Fetches Wobble's dictionary from the site, once. Only a big screen hosting Wobble or Fuse needs it. */
 let dictionary: Promise<Dictionary> | undefined;
 function loadDictionary(): Promise<Dictionary> {
   dictionary ??= fetch(dictionaryUrl)
@@ -151,9 +151,9 @@ class LocalHost {
   private async setUp(): Promise<void> {
     if (!supportsWebRtc()) throw new Error('This browser has no WebRTC, so phones could not join.');
     const kind = this.prepared?.kind;
-    if (kind === 'wobble') {
+    if (kind === 'wobble' || kind === 'fuse') {
       this.wobbleDictionary ??= await loadDictionary().catch(() => {
-        throw new Error("Couldn't load Wobble's word list.");
+        throw new Error("Couldn't load the word list.");
       });
     }
     if (!this.peer) await this.claimCode(this.prepared?.preferCode);

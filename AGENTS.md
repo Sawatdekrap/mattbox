@@ -38,6 +38,15 @@ duels, and so on. Miss the round's bar and lose one of 3 lives. The bar rises ev
 last one standing wins. Every minigame has a scripted tutorial. Theme: a late-night arcade, with flat
 vector shapes and chunky ink outlines. Written in TypeScript.
 
+### Fuse: [client/fuse/AGENTS.md](client/fuse/AGENTS.md)
+
+A word bomb. The bomb goes round a ring of players on the big screen with a few letters on it, and
+whoever holds it types a word containing them on their phone, live for the room to see, to pass it
+on. Its fuse is hidden and keeps burning from player to player: if it goes off in your hands you
+lose a life, and the last one standing wins. Letters get harder as the match goes on, and everyone
+without the bomb can heckle with reactions. Theme: a cartoon bomb on a velvet-plum stage. Checks
+words against Wobble's dictionary. Written in TypeScript.
+
 ## Commands
 
 ```bash

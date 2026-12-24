@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#3d1a4f">
+  <title>Fuse: big screen</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./common.css">
+  <link rel="stylesheet" href="./host.css">
+</head>
+<body class="host">
+  <div id="conn" class="conn" hidden>Connection lost. Reconnecting…</div>
+  <div id="ended" class="ended" hidden>
+    <p id="endedText">This game has ended.</p>
+    <a class="btn" href="../">Back to the lobby</a>
+  </div>
+  <button id="soundBtn" class="sound-btn" type="button"></button>
+
+  <!-- Lobby -->
+  <section id="h-lobby" class="screen">
+    <div class="lobby-join">
+      <h1 class="logo" id="logo" aria-label="Fuse"></h1>
+      <p class="tagline">Type a word with the letters on the bomb, then it's someone else's problem.</p>
+      <div class="join-card">
+        <img id="qr" alt="QR code that opens the game on your phone" width="240" height="240">
+        <p class="join-lead">Scan with your phone camera, or go to this address and enter the code</p>
+        <p class="url" id="joinUrl"></p>
+        <p class="code" id="joinCode" aria-label="Game code"></p>
+      </div>
+    </div>
+
+    <div class="lobby-main">
+      <div class="players-head">
+        <h2>Players</h2>
+        <span id="playerCount"></span>
+      </div>
+      <div class="lobby-players" id="lobbyPlayers">
+        <p id="lobbyEmpty" class="lobby-empty">Nobody's here yet. Scan the code to be first in.</p>
+      </div>
+
+      <div class="settings">
+        <div class="setting">
+          <span class="s-label">Lives</span>
+          <div class="chips" id="livesChips" role="radiogroup" aria-label="Lives"></div>
+        </div>
+        <div class="setting">
+          <span class="s-label">Fuse</span>
+          <div class="chips" id="fuseChips" role="radiogroup" aria-label="Fuse"></div>
+          <p class="s-help" id="fuseHelp"></p>
+        </div>
+        <div class="setting">
+          <span class="s-label">Letters</span>
+          <div class="chips" id="promptChips" role="radiogroup" aria-label="Letters"></div>
+          <p class="s-help" id="promptHelp"></p>
+        </div>
+      </div>
+
+      <div class="start-row">
+        <button id="startBtn" class="btn huge" type="button">Start match</button>
+        <p id="startHint" class="start-hint"></p>
+        <button class="btn ghost end-game" type="button">End game</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Countdown, turns and explosions -->
+  <section id="h-play" class="screen">
+    <div class="arena" id="arena">
+      <div class="seats" id="seats"></div>
+      <div class="core" id="core">
+        <div class="pointer" id="pointer" aria-hidden="true"><i></i></div>
+        <div class="bomb" id="bomb">
+          <div class="bomb-wrap"></div>
+          <div class="burst" id="burst"></div>
+          <div class="prompt" id="prompt" aria-live="polite"></div>
+        </div>
+        <p class="whose" id="whose" aria-live="polite"></p>
+        <div class="typed" id="typed" aria-live="off"></div>
+        <p class="verdict" id="verdict" aria-live="polite"></p>
+      </div>
+      <div class="overlay" id="overlay" aria-live="assertive"></div>
+    </div>
+    <header class="play-top">
+      <span class="pill" id="tierPill"></span>
+      <span class="pill" id="playedPill"></span>
+    </header>
+    <footer class="play-foot">
+      <p class="play-code">Join for the next match with code <b id="playCode"></b><span id="waiting"></span></p>
+      <button id="stopBtn" class="btn ghost" type="button">Stop match</button>
+    </footer>
+  </section>
+
+  <!-- Results -->
+  <section id="h-results" class="screen">
+    <div class="res-main">
+      <div class="winner" id="winner"></div>
+      <ol class="res-list" id="resList"></ol>
+    </div>
+    <aside class="res-side">
+      <p class="res-stat" id="resStat"></p>
+      <div class="res-longest" id="resLongest"></div>
+      <div class="res-actions">
+        <button id="againBtn" class="btn huge" type="button">Play again</button>
+        <button id="lobbyBtn" class="btn ghost" type="button">Change settings</button>
+        <button class="btn ghost end-game" type="button">End game</button>
+      </div>
+    </aside>
+  </section>
+
+  <script type="module" src="./host.ts"></script>
+</body>
+</html>

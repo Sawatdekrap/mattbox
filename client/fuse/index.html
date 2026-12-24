@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#3d1a4f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Fuse</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./common.css">
+  <link rel="stylesheet" href="./phone.css">
+</head>
+<body class="phone">
+  <div id="conn" class="conn" hidden>Reconnecting…</div>
+
+  <!-- Join -->
+  <section id="s-join" class="screen">
+    <h1 class="logo" id="joinLogo" aria-label="Fuse"></h1>
+    <p class="lede">Type a word before the bomb goes off.</p>
+    <form id="joinForm" class="join-form" autocomplete="off">
+      <div id="codeField" class="code-field" hidden>
+        <label for="code">Game code</label>
+        <input id="code" maxlength="4" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="ABCD" pattern="[A-Za-z]{4}" inputmode="text">
+        <p class="fine">It's on the big screen.</p>
+      </div>
+      <label for="name">Your name</label>
+      <input id="name" maxlength="16" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Type a name" required>
+      <p class="label" id="avatarLabel">Pick a buddy</p>
+      <div id="avatars" class="avatar-grid" role="radiogroup" aria-labelledby="avatarLabel"></div>
+      <p id="joinNote" class="note" hidden></p>
+      <button class="btn big" type="submit">Join the game</button>
+    </form>
+    <a class="link back" href="../">Back to the lobby</a>
+  </section>
+
+  <!-- Lobby -->
+  <section id="s-lobby" class="screen">
+    <div class="me-card">
+      <div id="lobbyAvatar"></div>
+      <h2 id="lobbyName"></h2>
+      <button id="editMe" class="link" type="button">Change name or buddy</button>
+    </div>
+    <p class="game-code">Game <b id="lobbyCode"></b></p>
+    <p class="status" id="lobbyStatus">You're in. The host will start the match.</p>
+    <ul id="lobbyRules" class="rules" aria-label="Match settings"></ul>
+    <div class="how">
+      <p>When the bomb's yours, type a word with its letters in it, in that order.</p>
+      <p>Use every lit letter on your keyboard, over as many words as it takes, to earn a life.</p>
+    </div>
+    <div id="lobbyPlayers" class="mini-players"></div>
+    <div id="vipBox" class="vip" hidden>
+      <p>You joined first, so you can start the match from here too.</p>
+      <button id="vipStart" class="btn big" type="button">Start match</button>
+    </div>
+  </section>
+
+  <!-- Countdown, turns and explosions -->
+  <section id="s-play" class="screen">
+    <header class="hud">
+      <div class="hud-me"><span id="hudAvatar"></span><span class="hud-hearts" id="hudHearts"></span></div>
+      <div class="hud-words"><b id="hudWords">0</b> <span>words</span></div>
+    </header>
+
+    <div class="stage" id="stage">
+      <p class="whose" id="whose" aria-live="polite"></p>
+      <div class="mini-bomb" id="miniBomb">
+        <div class="bomb-wrap"></div>
+        <div class="prompt" id="prompt"></div>
+      </div>
+      <div class="entry" id="entry" aria-live="polite"></div>
+      <p class="msg" id="msg" aria-live="assertive"></p>
+    </div>
+
+    <div class="keyboard" id="keyboard" hidden></div>
+
+    <div class="waiting" id="waitingBox">
+      <p class="tracker-label">Use these for a life</p>
+      <div class="tracker" id="tracker" aria-label="Bonus letters"></div>
+      <div class="reacts" id="reacts" role="group" aria-label="React"></div>
+    </div>
+
+    <div class="overlay" id="overlay" aria-live="assertive"></div>
+  </section>
+
+  <!-- Results -->
+  <section id="s-results" class="screen">
+    <div id="resAvatar" class="res-avatar"></div>
+    <h2 class="res-place" id="resPlace"></h2>
+    <p class="res-score" id="resScore"></p>
+    <p class="res-best" id="resBest"></p>
+    <div id="resVip" class="vip" hidden>
+      <button id="vipAgain" class="btn big" type="button">Play again</button>
+      <button id="vipLobby" class="btn ghost" type="button">Change settings</button>
+    </div>
+    <p class="status" id="resWait">The host will start the next match.</p>
+  </section>
+
+  <script type="module" src="./play.ts"></script>
+</body>
+</html>

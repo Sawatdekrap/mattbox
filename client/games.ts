@@ -51,10 +51,60 @@ const G = {
   sky: '#4dd8ff',
   lilac: '#c9a7ff',
 };
+/* Fuse's colours, from client/fuse/common.css. */
+const F = {
+  ink: '#1a0b22',
+  paper: '#fff5e6',
+  paperSide: '#e8cfae',
+  bomb: '#2b2236',
+  cap: '#9d8fb5',
+  cord: '#e9c58c',
+  sun: '#ffc93c',
+  spark: '#ff8a3d',
+};
+const SPARK = 'M0 -13 L3.5 -4 L12 -5 L5 1.5 L9 10 L0 5 L-9 10 L-5 1.5 L-12 -5 L-3.5 -4 Z';
+
+/** A paper letter tile, 26 units square. */
+function fuseTile(letter: string): string {
+  return `<rect x="-13" y="-11" width="26" height="26" rx="6" fill="${F.paperSide}"/>
+    <rect x="-13" y="-13" width="26" height="25" rx="6" fill="${F.paper}"/>
+    <text x="0" y="5.5" class="die-letter" fill="${F.ink}" stroke="none">${letter}</text>`;
+}
+
 const HEART = 'M0 9 C-15 -1 -11 -15 0 -7 C11 -15 15 -1 0 9 Z';
 const STAR = 'M0 -14 L4 -5 L13 -4 L6 3 L8 12 L0 7 L-8 12 L-6 3 L-13 -4 L-4 -5 Z';
 
 export const GAME_CARDS: Record<PartyKind, GameCard> = {
+  fuse: {
+    blurb: 'Pass the bomb round the room with a word, before its hidden fuse runs out.',
+    head: `<path d="M5 -26 C8 -40 20 -42 26 -34" fill="none" stroke="${F.cord}" stroke-width="5" stroke-linecap="round"/>
+      <path d="${SPARK}" transform="translate(27 -35)" fill="${F.sun}" stroke="${F.spark}" stroke-width="2"/>
+      <rect x="-9" y="-32" width="18" height="12" rx="3" fill="${F.cap}" stroke-width="3" transform="rotate(10 0 -26)"/>
+      <circle cx="0" cy="4" r="30" fill="${F.bomb}" stroke-width="3.5"/>
+      <ellipse cx="-13" cy="-9" rx="7" ry="4.5" fill="${F.paper}" stroke="none" transform="rotate(-35 -13 -9)"/>
+      <g stroke="none">
+        <circle cx="-9" cy="4" r="4.5" fill="${F.paper}"/><circle cx="9" cy="4" r="4.5" fill="${F.paper}"/>
+        <circle cx="-8.4" cy="5" r="2.3" fill="${F.ink}"/><circle cx="9.6" cy="5" r="2.3" fill="${F.ink}"/>
+      </g>
+      <ellipse cx="0" cy="17" rx="5" ry="4" fill="${F.ink}" stroke="none"/>`,
+    bits: [
+      {
+        x: 22,
+        y: -8,
+        r: -14,
+        svg: `<path d="${SPARK}" transform="scale(1.3)" fill="${F.sun}" stroke-width="2.5"/>`,
+      },
+      { x: 0, y: 34, r: -10, svg: fuseTile('I') },
+      { x: 126, y: 6, r: 12, svg: fuseTile('N') },
+      { x: 160, y: 66, r: 20, svg: fuseTile('G') },
+      {
+        x: 174,
+        y: 124,
+        r: -8,
+        svg: `<path d="${SPARK}" transform="scale(1.1)" fill="${F.spark}" stroke-width="2.5"/>`,
+      },
+    ],
+  },
   wobble: {
     blurb: 'Race to spell words on a board of letter dice.',
     head: `<rect x="-32" y="-28" width="64" height="62" rx="16" fill="${W.boneSide}"/>

@@ -22,6 +22,8 @@ export default defineConfig({
         'wobble-host': page('wobble/host.html'),
         gauntlet: page('gauntlet/index.html'),
         'gauntlet-host': page('gauntlet/host.html'),
+        fuse: page('fuse/index.html'),
+        'fuse-host': page('fuse/host.html'),
       },
     },
   },

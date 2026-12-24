@@ -155,6 +155,23 @@ export class Dictionary {
     return edge >= 0 && this.endsWord(edge);
   }
 
+  /** Calls `visit` with every word, in alphabetical order. */
+  forEachWord(visit: (word: string) => void): void {
+    const letters: string[] = [];
+    const walk = (node: number): void => {
+      if (node === 0) return;
+      for (let edge = node; ; edge += 1) {
+        const value = this.edges[edge];
+        letters.push(String.fromCodePoint(A + (value & LETTER)));
+        if (value & WORD_END) visit(letters.join(''));
+        walk(value >>> CHILD_SHIFT);
+        letters.pop();
+        if (value & LAST) return;
+      }
+    };
+    walk(this.root);
+  }
+
   /** The node's edge for `letter` (0-25), or -1. */
   private find(node: number, letter: number): number {
     if (node === 0) return -1;
