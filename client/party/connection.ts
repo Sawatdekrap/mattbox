@@ -12,6 +12,7 @@ import type {
   PartySummary,
   ServerMessage,
 } from '../../src/game/protocol';
+import { CHECK_EVERY_MS, HostUpdates, updateButton } from './hostUpdates';
 import type { LocalHost } from './localHost';
 import { NET_MODE } from './mode';
 import { peerOpener, QUIET_LIMIT_MS } from './peer';
@@ -23,6 +24,7 @@ import {
   webSocketOpener,
 } from './socket';
 import type { PartySocket, SocketOpener } from './socket';
+import { BUILD, findNewerBuild, isNewer, reloadIfOutdated, reloadOnceFor } from './version';
 
 export interface PartyConnectionHandlers {
   /** A message from the party game. */
@@ -50,6 +52,12 @@ export interface PartyConnection {
    * socket isn't connected.
    */
   end(): boolean;
+  /**
+   * Big screens call this on every state from the game: whether it's between matches (the lobby or
+   * the final results), and how many players it has. Only then does the page look for a newer build
+   * of the site, and reload or offer to (see hostUpdates.ts).
+   */
+  setBetweenMatches(between: boolean, players: number): void;
   /** The code of the party this page is in, once it has entered one. */
   readonly code: string | null;
 }
@@ -206,10 +214,20 @@ export function connectParty(
       ? webSocketOpener(appRoot)
       : role === 'player'
         ? peerOpener()
-        : import('./localHost').then(module => {
-            host = module.localHost();
-            return host.opener;
-          });
+        : import('./localHost').then(
+            module => {
+              host = module.localHost();
+              return host.opener;
+            },
+            async () => {
+              // Most likely a new build was published as this page loaded, replacing its files.
+              if (!(await reloadIfOutdated())) {
+                stopped = true;
+                handlers.onFatal("Couldn't load the game. Reload to try again.");
+              }
+              return new Promise<never>(() => {});
+            }
+          );
 
   let resolvedOpener = opener instanceof Promise ? undefined : opener;
   const openerReady = Promise.resolve(opener).then(ready => (resolvedOpener = ready));
@@ -269,6 +287,9 @@ export function connectParty(
         }
         if (p2pHost) saveLocalParty(message.party);
         handlers.onEntered(message.party);
+        // The big screen is running a newer build than this phone's page, so catch up with it. The
+        // page's address has the code by now, so it comes straight back.
+        if (role === 'player' && isNewer(message.build)) void reloadIfOutdated();
         break;
       }
       case 'party': {
@@ -341,6 +362,8 @@ export function connectParty(
     if (closeCode === CLOSE_FATAL) {
       stopped = true;
       handlers.onFatal(reason ?? 'This game could not start. Reload to try again.');
+      // A new build may have replaced files this page still wanted, such as the word list.
+      if (role === 'host') void reloadIfOutdated();
       return;
     }
     if (NET_MODE === 'p2p' && role === 'player' && code) {
@@ -427,6 +450,8 @@ export function connectParty(
     }
   });
 
+  const updates = role === 'host' && BUILD ? watchForUpdates(() => host) : undefined;
+
   connectTo();
 
   return {
@@ -461,8 +486,40 @@ export function connectParty(
     },
     send: data => sendRaw({ type: 'party', data }),
     end: () => sendRaw({ type: 'end-party' }),
+    setBetweenMatches: (between, players) => updates?.setState(between, players),
     get code() {
       return code;
     },
   };
+}
+
+/** A host who clicked or typed this recently may be choosing settings, which a reload would lose. */
+const HOST_BUSY_MS = 60_000;
+
+/** Starts keeping this big screen's page up to date. */
+function watchForUpdates(localHost: () => LocalHost | undefined): HostUpdates {
+  let lastInput = -Infinity;
+  const touched = () => (lastInput = Date.now());
+  addEventListener('pointerdown', touched, true);
+  addEventListener('keydown', touched, true);
+
+  const updates = new HostUpdates({
+    findNewer: findNewerBuild,
+    canReloadQuietly: () =>
+      !localHost()?.phoneCount &&
+      // A page can't go back to full screen by itself.
+      !document.fullscreenElement &&
+      Date.now() - lastInput > HOST_BUSY_MS,
+    reload: reloadOnceFor,
+    offer: updateButton(() => {
+      const host = localHost();
+      if (host) host.reloading = true;
+      location.reload();
+    }),
+  });
+  setInterval(() => updates.check(), CHECK_EVERY_MS);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') updates.check();
+  });
+  return updates;
 }

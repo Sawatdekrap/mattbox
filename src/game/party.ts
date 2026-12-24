@@ -56,6 +56,8 @@ export interface PartyOptions {
    */
   hostGraceMs: number;
   onHostGone: () => void;
+  /** The build of the site running the game, which clients are told on entering. */
+  build?: string;
 }
 
 /**
@@ -77,6 +79,7 @@ export class Party {
   private readonly hostToken = randomToken(18);
   private readonly hostGraceMs: number;
   private readonly onHostGone: () => void;
+  private readonly build?: string;
   private hostGoneTimer?: ReturnType<typeof setTimeout>;
 
   constructor({
@@ -88,6 +91,7 @@ export class Party {
     game,
     hostGraceMs,
     onHostGone,
+    build,
   }: PartyOptions) {
     this.code = code;
     this.kind = kind;
@@ -97,6 +101,7 @@ export class Party {
     this.game = game;
     this.hostGraceMs = hostGraceMs;
     this.onHostGone = onHostGone;
+    this.build = build;
     this.startHostGoneTimer();
   }
 
@@ -148,6 +153,7 @@ export class Party {
       party: this.summary(),
       role,
       ...(role === 'host' && { hostToken: this.hostToken }),
+      ...(this.build && { build: this.build }),
     });
     this.game.connect(client);
   }

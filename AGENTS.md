@@ -108,6 +108,9 @@ peer works between two tabs on one computer.
   player. Test it: reload a player tab mid-round.
 - **The big screen can reload too.** Peer to peer, that starts a fresh game under the same code and
   phones rejoin it. Don't assume game state survives a reload.
+- **Old and new pages meet.** After a deploy, a phone can have a different build from its big screen.
+  They sort it out by reloading (`client/party/version.ts`), but only if they can still connect: keep
+  `enter-party`, `party-entered` and `PEER_ID_PREFIX` working with older pages.
 - **No asset files.** Draw with SVG and CSS, synthesise sound, use the bundled fonts. See
   [docs/STYLE.md](docs/STYLE.md).
 - **Keep docs current.** If a change alters how a game plays, looks or sounds, update that game's
@@ -139,6 +142,7 @@ peer works between two tabs on one computer.
 4. **Pages:**
    - Add `client/<game>/index.html` (phone) and `client/<game>/host.html` (big screen), both
      connecting through `connectParty('player' | 'host', …)` in `client/party/connection.ts`.
+   - On every state, the big screen calls `setBetweenMatches`, so it can update itself between matches.
    - Add both to `build.rolldownOptions.input` in `vite.config.mts`.
 5. **Docs:**
    - Add `client/<game>/AGENTS.md`, covering what it is, the flow, rules, look and feel, and rules

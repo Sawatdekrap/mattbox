@@ -168,6 +168,7 @@ const MOODS: Record<Phase, Mood> = {
 function applyState(next: StateView): void {
   const previous = state;
   state = next;
+  net.setBetweenMatches(next.phase === 'lobby' || next.phase === 'winner', next.players.length);
   const changed = previous?.phase !== next.phase || previous.round?.n !== next.round?.n;
   document.body.dataset.phase = next.phase;
   if (changed) music.set(MOODS[next.phase], next.round?.n ?? 0);

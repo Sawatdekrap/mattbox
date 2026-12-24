@@ -115,6 +115,7 @@ function onMessage(m: WobbleServerMessage): void {
 function applyState(s: StateMessage): void {
   const prev = S.phase;
   S = s;
+  net.setBetweenMatches(s.phase === 'lobby' || s.phase === 'results', s.players.length);
   if (s.phase === 'lobby') {
     show('lobby');
     renderLobby();

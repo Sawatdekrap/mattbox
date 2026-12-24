@@ -126,8 +126,16 @@ export type ServerMessage =
   /**
    * Sent on host-party and enter-party, before any of the party game's own messages. Big screens
    * also get the party's host token, the secret they need to enter it as a big screen again.
+   * `build` is the build of the site the game is running, where the big screen runs it, so an older
+   * phone page knows to look for an update (client/party/version.ts).
    */
-  | { type: 'party-entered'; party: PartySummary; role: PartyRole; hostToken?: string }
+  | {
+      type: 'party-entered';
+      party: PartySummary;
+      role: PartyRole;
+      hostToken?: string;
+      build?: string;
+    }
   /** A message from the party game. */
   | { type: 'party'; data: unknown }
   | { type: 'error'; code: ErrorCode; message: string };

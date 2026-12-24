@@ -474,6 +474,8 @@ body[data-phase='lobby'] .corner-logo,
 body[data-phase='lobby'] .corner-code,
 body[data-phase='lobby'] .corner-btn,
 body[data-phase='winner'] .corner-btn { display: none; }
+/* The top left corner has the logo and code here (client/party/hostUpdates.css). */
+body[data-phase='winner'] .update-btn { top: auto; bottom: 1rem; }
 
 #h-lobby { display: none; gap: 4em; align-items: center; justify-content: center; }
 #h-lobby.active { display: flex; }

@@ -71,6 +71,23 @@ describe('GameHub', () => {
     expect(phone.last()).toEqual({ type: 'party', data: { echo: { t: 'hi' } } });
   });
 
+  it('tells phones which build the game is running, when it has one', () => {
+    for (const build of ['2026-01-02-abc', undefined]) {
+      const games = hub({ newCode: () => 'BCDF', build });
+      send(games.connect(page().connection, { canHost: true })!, {
+        type: 'host-party',
+        kind: 'wobble',
+        gameName: '',
+      });
+      const phone = page();
+      const link = games.connect(phone.connection, { canHost: false })!;
+      send(link, { type: 'enter-party', code: 'BCDF', role: 'player' });
+      const entered = phone.last() as Extract<ServerMessage, { type: 'party-entered' }>;
+      expect(entered.type).toBe('party-entered');
+      expect(entered.build).toBe(build);
+    }
+  });
+
   it('drops oversized messages unread', () => {
     const games = hub();
     const screen = page();

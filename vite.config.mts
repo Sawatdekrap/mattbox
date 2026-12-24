@@ -40,13 +40,29 @@ function localSignaling(port: number): Plugin {
   };
 }
 
+/**
+ * Stamps every built page with its build, for pages to tell when a newer one is out: see
+ * client/party/version.ts. The time comes first so that later builds sort later.
+ */
+function buildStamp(): Plugin {
+  const commit = process.env.GITHUB_SHA?.slice(0, 7) ?? 'local';
+  const content = `${new Date().toISOString()}-${commit}`;
+  return {
+    name: 'build-stamp',
+    apply: 'build',
+    transformIndexHtml: () => [
+      { tag: 'meta', attrs: { name: 'build', content }, injectTo: 'head-prepend' },
+    ],
+  };
+}
+
 export default defineConfig(async ({ command }) => {
   const signalingPort =
     command === 'serve' && process.env.VITE_SIGNALING === LOCAL_SIGNALING
       ? await freePort()
       : undefined;
   return {
-    plugins: signalingPort ? [localSignaling(signalingPort)] : [],
+    plugins: [buildStamp(), ...(signalingPort ? [localSignaling(signalingPort)] : [])],
     root: 'client',
     // Relative asset URLs so the client works when served under a path prefix (e.g. /games/).
     base: './',

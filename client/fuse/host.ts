@@ -111,6 +111,7 @@ function onMessage(m: FuseServerMessage): void {
 function applyState(s: StateMessage): void {
   const prev = { phase: S.phase, match: S.match, players: S.players };
   S = s;
+  net.setBetweenMatches(s.phase === 'lobby' || s.phase === 'results', s.players.length);
   if (s.phase === 'lobby') {
     show('lobby');
     renderLobby();

@@ -20,6 +20,7 @@ import {
   supportsWebRtc,
 } from './peer';
 import { CLOSE_FATAL } from './socket';
+import { BUILD } from './version';
 import type { PartySocket, SocketEvents, SocketOpener } from './socket';
 
 /**
@@ -80,6 +81,8 @@ class LocalHost {
   private sweep?: ReturnType<typeof setInterval>;
   private wakeLock?: WakeLockSentinel;
   private ended = false;
+  /** Set when the host has chosen to reload, so closing the page doesn't ask again. */
+  reloading = false;
 
   /** Says what the next game will be, before the loopback opens. */
   prepare(options: PrepareOptions): void {
@@ -167,6 +170,7 @@ class LocalHost {
       maxGames: 1,
       newCode: () => this.code!,
       log,
+      build: BUILD ?? undefined,
     });
     hub.onPartyEnded = () => this.endHosting();
     return hub;
@@ -375,7 +379,7 @@ export function localHost(): LocalHost {
     const host = instance;
     // Closing or reloading the tab ends the game for every phone, so check first.
     addEventListener('beforeunload', event => {
-      if (host.phoneCount > 0) event.preventDefault();
+      if (host.phoneCount > 0 && !host.reloading) event.preventDefault();
     });
   }
   return instance;

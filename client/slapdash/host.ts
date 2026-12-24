@@ -85,6 +85,7 @@ function onMessage(m: SlapdashServerMessage): void {
 function applyState(s: StateMessage): void {
   const before = { phase: S.phase, stage: S.match?.stage, round: S.match?.round };
   S = s;
+  net.setBetweenMatches(s.phase === 'lobby' || s.phase === 'results', s.players.length);
   clearInterval(clock);
   if (s.phase !== 'intro') stopIntro();
   if (s.phase === 'lobby') {

@@ -39,6 +39,8 @@ export interface GameHubOptions {
   /** Picks a new party's code. Default: a random code not in use. */
   newCode?: (taken: { has(code: string): boolean }) => string;
   log?: HubLog;
+  /** The build of the site running the games, passed on to each page that enters one. */
+  build?: string;
 }
 
 export interface ConnectOptions {
@@ -81,6 +83,7 @@ export class GameHub {
   private readonly partyHostGraceMs: number;
   private readonly newCode: (taken: { has(code: string): boolean }) => string;
   private readonly log: HubLog;
+  private readonly build?: string;
   /** Called when a party ends, with its code. */
   onPartyEnded?: (code: string) => void;
 
@@ -91,6 +94,7 @@ export class GameHub {
     this.partyHostGraceMs = options.partyHostGraceMs ?? PARTY_HOST_GRACE_SECONDS * 1000;
     this.newCode = options.newCode ?? (taken => newPartyCode(taken));
     this.log = options.log ?? quiet;
+    this.build = options.build;
   }
 
   get connectionCount(): number {
@@ -214,6 +218,7 @@ export class GameHub {
       hostGraceMs:
         info.hostGraceSeconds === undefined ? this.partyHostGraceMs : info.hostGraceSeconds * 1000,
       onHostGone: () => this.endParty(party, 'no big screen'),
+      build: this.build,
     });
     this.parties.set(code, party);
     this.log.info({ code, kind, gameName: party.name, games: this.parties.size }, 'party started');

@@ -31,6 +31,20 @@ There is also a **server mode** (`VITE_NET=server`). Every page connects to the 
 WebSocket, which runs the games, as before. Use it to play with no internet access at all. See
 [docs/ROADMAP.md](docs/ROADMAP.md) for where this is heading, including optional Cloudflare hosting.
 
+### Staying up to date
+
+Each deploy can change the pages, so every built page is stamped with its build
+(`client/party/version.ts`):
+
+- **Phones:** the big screen tells each phone which build it's running. A phone on an older page
+  reloads once and rejoins by itself.
+- **The big screen** looks for a newer build between matches. With nobody in the game it reloads by
+  itself. Otherwise it shows an **Update ready** button, which restarts the game under the same code
+  for phones to rejoin. It never interrupts a match.
+
+The dev server doesn't stamp pages, so try this with `build:static` and `preview:static`. In server
+mode only the big screen checks.
+
 ## Run it
 
 You need [Node.js](https://nodejs.org) 22.12 or later.
@@ -338,6 +352,8 @@ computer, open the big screen in one tab and the player page (`/gauntlet/?code=A
 | `client/party/connection.ts`      | The game pages' link: host or enter by code, reconnects, gives up when the big screen is gone |
 | `client/party/localHost.ts`       | Peer to peer: the game server inside the big screen's tab                                     |
 | `client/party/peer.ts`            | Peer to peer: PeerJS settings, phones' data channels, heartbeat                               |
+| `client/party/version.ts`         | The page's build, and reloading when a newer one is published                                 |
+| `client/party/hostUpdates.ts`     | When a big screen updates itself, and its Update ready button                                 |
 | `client/party/socket.ts`          | The link types, and server mode's WebSocket                                                   |
 | `client/wobble/`                  | Wobble's player page (`index.html`) and big screen (`host.html`)                              |
 | `client/gauntlet/`                | Gauntlet's player page, big screen, and each minigame's phone side                            |
