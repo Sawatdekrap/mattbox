@@ -1,4 +1,7 @@
 import type {
+  Award,
+  AwardKind,
+  BoomStep,
   BoomView,
   FuseClientMessage,
   FuseLength,
@@ -56,13 +59,27 @@ const FUSES: ReadonlySet<string> = new Set<FuseLength>(FUSE_OPTIONS.map(option =
 const LEVELS: ReadonlySet<string> = new Set<PromptLevel>(PROMPT_OPTIONS.map(option => option.id));
 
 const COUNTDOWN_MS = 3000;
-/** How long the explosion holds the stage before the next turn, or the results. */
-const BOOM_MS = 3600;
+/**
+ * How long each step of the scene after a boom lasts (see `BoomStep`), before the next step, the
+ * next turn, or the results.
+ */
+const BOOM_STEP_MS: Record<BoomStep, number> = {
+  boom: 1800,
+  life: 2200,
+  examples: 3000,
+  played: 2200,
+};
 /** Players who vanish from the lobby are dropped after this long. */
 const LOBBY_GHOST_MS = 90_000;
 const PRUNE_EVERY_MS = 10_000;
 /** Reactions from one player come at most this often. */
 const REACT_EVERY_MS = 350;
+/** How many highlights the results show, beside the longest word. */
+const AWARDS_SHOWN = 3;
+/** The order highlights are shown in. */
+const AWARD_ORDER: readonly AwardKind[] = ['closest', 'quickest', 'hardest', 'heckled'];
+/** It takes this many reactions in a match to be the most heckled. */
+const MIN_HECKLES = 3;
 
 interface Player {
   /** Public: every client sees it. */
@@ -83,6 +100,8 @@ interface Player {
   longest: string | null;
   earned: number;
   lastReact: number;
+  /** Reactions sent while this player held the bomb, this match. */
+  heckled: number;
 }
 
 interface Match {
@@ -104,6 +123,8 @@ interface Match {
   maxLives: number;
   lastWord: { pid: string; word: string } | null;
   longest: { pid: string; word: string } | null;
+  /** The best of each highlight so far, for the results. */
+  best: Partial<Record<Exclude<AwardKind, 'heckled'>, Award>>;
   boom: BoomView | null;
 }
 
@@ -355,6 +376,7 @@ export class FuseGame implements PartyGame {
       longest: null,
       earned: 0,
       lastReact: 0,
+      heckled: 0,
     };
     this.players.set(player.id, player);
     this.onPlayersChanged();
@@ -447,6 +469,7 @@ export class FuseGame implements PartyGame {
       player.words = 0;
       player.longest = null;
       player.earned = 0;
+      player.heckled = 0;
     }
     const now = this.now();
     this.match = {
@@ -465,6 +488,7 @@ export class FuseGame implements PartyGame {
       maxLives: Math.max(MAX_LIVES, lives),
       lastWord: null,
       longest: null,
+      best: {},
       boom: null,
     };
     this.results = null;
@@ -565,8 +589,9 @@ export class FuseGame implements PartyGame {
     };
     let word = typed;
     let result = verdict(typed);
-    // Not a word, or missing the letters: maybe a finger slipped onto the next key.
-    if (result === 'noprompt' || result === 'invalid') {
+    // Not a word, or missing the letters: maybe a finger slipped onto the next key. A real word that
+    // misses the letters was meant as typed, so it isn't changed into a different one.
+    if (result === 'invalid' || (result === 'noprompt' && !this.dictionary.has(typed))) {
       const fixed = fixTypo(typed, candidate => verdict(candidate) === 'ok');
       if (fixed) {
         word = fixed;
@@ -585,6 +610,7 @@ export class FuseGame implements PartyGame {
       match.longest = { pid: player.id, word };
     }
     match.lastWord = { pid: player.id, word };
+    this.noteHighlights(player, word);
 
     let fresh = '';
     for (const letter of BONUS_LETTERS) {
@@ -607,6 +633,71 @@ export class FuseGame implements PartyGame {
     this.startTurn(this.nextHolder(player.id), false);
   }
 
+  /** Keeps the best word so far for each highlight: the closest shave, quickest, and hardest. */
+  private noteHighlights(player: Player, word: string): void {
+    const match = this.match!;
+    const now = this.now();
+    const award = (kind: AwardKind, value: number): Award => ({
+      kind,
+      pid: player.id,
+      word,
+      prompt: match.prompt,
+      value,
+    });
+    const keep = (candidate: Award, lowerWins = true): void => {
+      const kind = candidate.kind as keyof Match['best'];
+      const held = match.best[kind];
+      if (!held || (lowerWins ? candidate.value < held.value : candidate.value > held.value)) {
+        match.best[kind] = candidate;
+      }
+    };
+    keep(award('closest', Math.max(0, match.explodesAt - now)));
+    keep(award('quickest', Math.max(0, now - match.turnStartedAt)));
+    keep(award('hardest', this.bank.count(match.prompt)));
+  }
+
+  /**
+   * Up to AWARDS_SHOWN highlights, picked at random from those the match had, each to a different
+   * player (and not whoever has the longest word) where that's possible, so the glory goes round.
+   */
+  private pickAwards(): Award[] {
+    const match = this.match!;
+    const candidates: Award[] = Object.values(match.best);
+    let heckled: Player | undefined;
+    for (const id of match.seats) {
+      const player = this.players.get(id);
+      if (player && player.heckled >= MIN_HECKLES && player.heckled > (heckled?.heckled ?? 0)) {
+        heckled = player;
+      }
+    }
+    if (heckled) {
+      candidates.push({
+        kind: 'heckled',
+        pid: heckled.id,
+        word: '',
+        prompt: '',
+        value: heckled.heckled,
+      });
+    }
+    // Shuffled, so a match with every highlight shows a different few each time.
+    for (let i = candidates.length - 1; i > 0; i -= 1) {
+      const j = randomInt(i + 1);
+      [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+    }
+    const picked: Award[] = [];
+    const taken = new Set(match.longest ? [match.longest.pid] : []);
+    for (const award of candidates) {
+      if (picked.length < AWARDS_SHOWN && !taken.has(award.pid)) {
+        picked.push(award);
+        taken.add(award.pid);
+      }
+    }
+    for (const award of candidates) {
+      if (picked.length < AWARDS_SHOWN && !picked.includes(award)) picked.push(award);
+    }
+    return picked.sort((a, b) => AWARD_ORDER.indexOf(a.kind) - AWARD_ORDER.indexOf(b.kind));
+  }
+
   /**
    * A word buys the bomb a little time: the fuse's whole bonus when it's nearly out, less the more is
    * left, and never past the fuse's longest. Then everyone gets at least a turn's minimum with it.
@@ -627,6 +718,11 @@ export class FuseGame implements PartyGame {
     const now = this.now();
     if (now - player.lastReact < REACT_EVERY_MS) return;
     player.lastReact = now;
+    const holder = this.phase === 'turn' && this.match?.holder;
+    if (holder) {
+      const target = this.players.get(holder);
+      if (target) target.heckled += 1;
+    }
     this.broadcast({ t: 'react', pid: player.id, e });
   }
 
@@ -635,26 +731,64 @@ export class FuseGame implements PartyGame {
     if (!match || this.phase !== 'turn' || !match.holder) return;
     const victim = this.players.get(match.holder);
     if (!victim) return;
-    victim.lives = Math.max(0, victim.lives - 1);
-    const out = victim.lives === 0;
-    if (out) match.out.push(victim.id);
     const examples = this.bank.examples(match.prompt, match.used);
-    // The consolation word sends the bomb on, so it's used up like any other. The last boom of a
-    // match sends it nowhere.
-    const played = this.isOver() ? null : (examples[0] ?? null);
-    if (played) match.used.add(played);
-    match.boom = { victim: victim.id, prompt: match.prompt, examples, played, out };
+    match.boom = {
+      step: 'boom',
+      victim: victim.id,
+      prompt: match.prompt,
+      examples,
+      played: null,
+      out: false,
+    };
     this.phase = 'boom';
     this.broadcastState();
-    this.schedule(BOOM_MS, () => {
+    this.schedule(BOOM_STEP_MS.boom, () => this.loseLife());
+  }
+
+  /** The second step after a boom: the victim loses a life, which may knock them out. */
+  private loseLife(): void {
+    const match = this.match!;
+    const boom = match.boom!;
+    const victim = this.players.get(boom.victim);
+    // A victim removed during the bang has nothing left to lose.
+    if (victim && match.seats.includes(victim.id)) {
+      victim.lives = Math.max(0, victim.lives - 1);
+      boom.out = victim.lives === 0;
+      if (boom.out) match.out.push(victim.id);
+    }
+    this.boomStep('life', () => this.boomStep('examples', () => this.playConsolation()));
+  }
+
+  /**
+   * The last step: the first example is played for the victim, as a consolation, and the bomb moves
+   * on with it. It's used up like any other word. The last boom of a match sends it nowhere.
+   */
+  private playConsolation(): void {
+    const match = this.match!;
+    const boom = match.boom!;
+    const next = (): void => {
       if (this.isOver()) {
         this.finishMatch();
         return;
       }
       this.lightFuse();
-      // New letters, since the big screen has just shown words for the old ones.
-      this.startTurn(this.nextHolder(victim.id), false);
-    });
+      // New letters, since everyone has just seen words for the old ones.
+      this.startTurn(this.nextHolder(boom.victim), false);
+    };
+    boom.played = this.isOver() ? null : (boom.examples[0] ?? null);
+    if (!boom.played) {
+      next();
+      return;
+    }
+    match.used.add(boom.played);
+    this.boomStep('played', next);
+  }
+
+  /** Moves the scene after a boom on to `step`, and then to `then` once it's had its time. */
+  private boomStep(step: BoomStep, then: () => void): void {
+    this.match!.boom!.step = step;
+    this.broadcastState();
+    this.schedule(BOOM_STEP_MS[step], then);
   }
 
   private finishMatch(): void {
@@ -676,6 +810,7 @@ export class FuseGame implements PartyGame {
       standings,
       solo: match.solo,
       longest: match.longest,
+      awards: this.pickAwards(),
       played: match.played,
     };
     match.holder = null;

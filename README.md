@@ -250,14 +250,16 @@ burning from player to player: whoever holds it when it goes off loses a life, a
 with lives left wins.
 
 - **Words:** must contain the prompt, be longer than it (the prompt alone doesn't count), be in
-  Wobble's dictionary, and not have been played yet this match. One slip onto a neighbouring key is
-  forgiven, when only one real word fits.
+  Wobble's dictionary, and not have been played yet this match. In words of 5 letters or more, one
+  slip onto a neighbouring key is forgiven, when only one real word fits, and the phone and big
+  screen show the word it counted as. A real word is never changed into another.
 - **The fuse:** a secret random time (Short 8–20 s, Classic 15–40 s, Long 25–60 s), lit at the start
   and after every explosion. Each word adds up to 2, 3 or 4 s, less the more is left, and never past
   the fuse's longest. A word that leaves less than a turn's minimum (5, 8 or 10 s) tops it up, so
   everyone gets a few seconds with the bomb.
-- **Explosions:** the holder loses a life. The big screen shows "It could have been" with up to three
-  words that fit, then plays the first for them as a consolation, and the next player gets new
+- **Explosions** play out in steps, about 9 seconds in all, on the big screen and phones together:
+  the bang, then the holder loses a life (or is out), then "It could have been" with up to three
+  words that fit, then the first is played for them as a consolation. Then the next player gets new
   letters.
 - **Letters:** every 2- and 3-letter chunk, sorted by how many words contain it. **Rising** (the
   default) starts easy and gets harder as words are played; Easy, Medium and Hard stay put.
@@ -265,6 +267,10 @@ with lives left wins.
   takes, to earn a life, up to 3. The phone's keyboard marks the letters you still need.
 - **Reactions:** everyone without the bomb, including players who are out, can send emoji that float
   up from their seat on the big screen.
+- **Results:** the longest word, and up to three highlights picked from Closest shave (the least
+  fuse left), Quickest draw, Hardest letters (the rarest ones played) and Most heckled (the most
+  reactions while holding the bomb), shared round different players where possible. Phones show any
+  you won.
 - **Big screen:** settings (lives 1–3, fuse, letters), the ring of players, the bomb, the holder's
   word as they type it, and the results. Click a player to remove them. **Stop match** goes back to
   the lobby. Enter starts a match.

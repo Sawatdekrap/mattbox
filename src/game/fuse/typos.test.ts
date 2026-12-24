@@ -9,15 +9,21 @@ describe('typos', () => {
   });
 
   it('fixes one slip onto a neighbouring key', () => {
-    const words = new Set(['sing', 'cat']);
-    expect(fixTypo('sinf', w => words.has(w))).toBe('sing');
-    expect(fixTypo('cst', w => words.has(w))).toBe('cat');
+    const words = new Set(['thing', 'cattle']);
+    expect(fixTypo('thinf', w => words.has(w))).toBe('thing');
+    expect(fixTypo('csttle', w => words.has(w))).toBe('cattle');
   });
 
   it('leaves words alone when the fix is a far key, two slips, or a guess between words', () => {
-    const words = new Set(['sing', 'cat', 'zat']);
-    expect(fixTypo('sinp', w => words.has(w))).toBeNull();
-    expect(fixTypo('sunf', w => words.has(w))).toBeNull();
-    expect(fixTypo('xat', w => words.has(w))).toBeNull();
+    const words = new Set(['thing', 'cattle', 'zattle']);
+    expect(fixTypo('thinp', w => words.has(w))).toBeNull();
+    expect(fixTypo('thunf', w => words.has(w))).toBeNull();
+    expect(fixTypo('xattle', w => words.has(w))).toBeNull();
+  });
+
+  it('leaves short words alone', () => {
+    const words = new Set(['sing', 'cat']);
+    expect(fixTypo('sinf', w => words.has(w))).toBeNull();
+    expect(fixTypo('cst', w => words.has(w))).toBeNull();
   });
 });

@@ -1,6 +1,7 @@
 /* Big screen: the lobby, the bomb going round the ring of players, and the results. */
 import QRCode from 'qrcode';
 import type {
+  BoomView,
   FuseServerMessage,
   MatchView,
   Phase,
@@ -23,6 +24,7 @@ import {
   $,
   $$,
   avatarHTML,
+  awardParts,
   BOMB_SVG,
   BURST_SVG,
   confetti,
@@ -30,6 +32,7 @@ import {
   esc,
   heartsHTML,
   logoHTML,
+  lostHeartsHTML,
   now,
   ordinal,
   partyCodeFromUrl,
@@ -501,7 +504,7 @@ function renderPlay(prev: { phase: Phase | null; match?: MatchView; players: Pla
     }
     const newTurn = prev.match?.turn !== match.turn;
     if (newTurn) {
-      if (prev.phase === 'turn') sound.whoosh();
+      if (prev.phase === 'turn' || prev.phase === 'boom') sound.whoosh();
       if (prev.phase === 'countdown') sound.go();
       showTyped(match.typing);
       replay(bomb, 'nudge');
@@ -511,52 +514,78 @@ function renderPlay(prev: { phase: Phase | null; match?: MatchView; players: Pla
     return;
   }
 
-  if (S.phase === 'boom' && match.boom) {
-    const boom = match.boom;
-    const victim = byId(boom.victim);
-    if (prev.phase !== 'boom') {
-      bomb.classList.remove('live');
+  if (S.phase === 'boom' && match.boom) renderBoom(match.boom, prev);
+}
+
+/**
+ * The scene after a boom, one step at a time as the game calls them: the bang, the life lost, what
+ * it could have been, and the word played for the victim to send the bomb on.
+ */
+function renderBoom(boom: BoomView, prev: { phase: Phase | null; match?: MatchView }): void {
+  const bomb = $('#bomb');
+  const typed = $('#typed');
+  const victim = byId(boom.victim);
+  const name = victim ? `<b>${esc(victim.name)}</b>` : 'Someone';
+  const entered = prev.phase !== 'boom' || prev.match?.boom?.step !== boom.step;
+  if (typedHold) clearTimeout(typedHold);
+  typedHold = null;
+  bomb.classList.remove('live');
+  if (entered) setVerdict('');
+
+  if (boom.step === 'boom') {
+    $('#whose').innerHTML = `It went off on ${name}`;
+    typed.className = 'typed';
+    typed.innerHTML = '';
+    if (entered) {
       replay(bomb, 'boom');
       if (!reducedMotion) replay(arena, 'quake');
       sound.boom();
+      overlay(`<span class="ov-boom">Boom!</span>`, 0, 'boom');
+    }
+    return;
+  }
+
+  $('#whose').innerHTML = boom.out ? `${name} is out` : `${name} loses a life`;
+
+  if (boom.step === 'life') {
+    typed.className = 'typed';
+    typed.innerHTML = '';
+    if (entered && victim) {
       const seat = seatEls.get(boom.victim);
       if (seat) replay(seat, 'hit');
+      sound.lose(boom.out);
       overlay(
-        `<span class="ov-boom">Boom!</span>` +
-          (victim && boom.out ? `<span class="ov-sub">${esc(victim.name)} is out</span>` : ''),
-        1700,
-        'boom'
+        `<span class="ov-life">${avatarHTML(victim)}` +
+          `<span class="ov-hearts">${lostHeartsHTML(victim.lives, S.match?.maxLives ?? 3)}</span></span>` +
+          `<span class="ov-sub ${boom.out ? 'out' : ''}">${boom.out ? `${name} is out!` : `${name} loses a life`}</span>`,
+        0,
+        'life'
       );
     }
-    typedHold = null;
-    $('#whose').innerHTML = victim
-      ? boom.out
-        ? `<b>${esc(victim.name)}</b> is out`
-        : `<b>${esc(victim.name)}</b> loses a life`
-      : '';
-    $('#typed').className = 'typed examples';
-    $('#typed').innerHTML = boom.examples.length
+    return;
+  }
+
+  clearOverlay();
+  if (boom.step === 'examples') {
+    typed.className = 'typed examples';
+    typed.innerHTML = boom.examples.length
       ? `<span class="ex-lead">It could have been</span>` +
         boom.examples.map(w => `<span class="ex">${wordHTML(w, boom.prompt)}</span>`).join('')
       : '';
-    setVerdict('');
-    if (prev.phase !== 'boom') playConsolation(boom.victim, boom.played);
+    return;
   }
-}
 
-/** A moment into the boom, the first example is played for the victim, and the bomb moves on. */
-let consolationTimer: ReturnType<typeof setTimeout> | null = null;
-function playConsolation(victim: string, word: string | null): void {
-  if (consolationTimer) clearTimeout(consolationTimer);
-  if (!word) return;
-  consolationTimer = setTimeout(() => {
-    consolationTimer = null;
-    if (S.phase !== 'boom' || S.match?.boom?.played !== word) return;
-    $('#typed .ex')?.classList.add('played');
-    seatToast(victim, word.toUpperCase(), 'consolation');
-    setVerdict(`The bomb moves on with ${word.toUpperCase()}`, 'soft');
-    sound.whoosh();
-  }, 1900);
+  // The word played for the victim, as if they'd typed it, and the bomb moves on.
+  const word = boom.played ?? '';
+  $('#whose').innerHTML = `Played for ${name}`;
+  typed.className = 'typed good';
+  typed.innerHTML = wordHTML(word, boom.prompt);
+  typed.style.setProperty('--len', String(Math.max(6, word.length)));
+  setVerdict('The bomb moves on', 'soft');
+  if (entered) {
+    seatToast(boom.victim, word.toUpperCase(), 'consolation');
+    sound.good(word.length);
+  }
 }
 
 function runCountdown(startsAt: number): void {
@@ -590,10 +619,14 @@ function onTried(m: TriedMessage): void {
     if (typedHold) clearTimeout(typedHold);
     typedHold = null;
     showTyped(m.word, 'good');
-    typedHold = setTimeout(() => {
-      typedHold = null;
-      if (S.phase === 'turn') showTyped(S.match?.typing ?? '');
-    }, 650);
+    // A fixed slip stays up a little longer, so the room can read the word it counted as.
+    typedHold = setTimeout(
+      () => {
+        typedHold = null;
+        if (S.phase === 'turn') showTyped(S.match?.typing ?? '');
+      },
+      m.typed ? 1400 : 650
+    );
     sound.good(m.word.length);
     if (m.life) {
       setTimeout(() => sound.life(), 250);
@@ -673,12 +706,26 @@ function renderResults(prevPhase: Phase | null): void {
     .join('');
   $('#resList').classList.toggle('many', r.standings.length > 10);
   $('#resStat').textContent = `${r.played} ${r.played === 1 ? 'word' : 'words'} played`;
-  const longest = r.longest;
-  const who = longest && byId(longest.pid);
-  $('#resLongest').innerHTML =
-    longest && who
-      ? `<h3>Longest word</h3><p class="rl-word">${esc(longest.word.toUpperCase())}</p><p>by ${esc(who.name)}</p>`
+  // The longest word, then the match's highlights.
+  // Solo, they're all the one player's, so they go without the name.
+  const card = (title: string, big: string, detail: string, pid: string): string => {
+    const who = byId(pid);
+    const by = r.solo || !who ? '' : `by ${who.name}`;
+    const line = [detail, by].filter(Boolean).join(', ');
+    return who
+      ? `<div class="res-card"><h3>${esc(title)}</h3><p class="rl-word">${big}</p>` +
+          `<p>${esc(line)}</p></div>`
       : '';
+  };
+  const longest = r.longest;
+  $('#resCards').innerHTML =
+    (longest ? card('Longest word', esc(longest.word.toUpperCase()), '', longest.pid) : '') +
+    r.awards
+      .map(award => {
+        const { title, big, detail } = awardParts(award);
+        return card(title, big, detail, award.pid);
+      })
+      .join('');
   if (prevPhase && prevPhase !== 'results') {
     sound.fanfare();
     if (winner) confetti(200);

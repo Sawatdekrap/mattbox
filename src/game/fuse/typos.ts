@@ -1,8 +1,12 @@
 /*
  * Forgiveness for fat fingers on the phone's keyboard: a word with one letter that's the key next to
  * the one meant. Only a swap for a neighbouring key counts, and only when exactly one word fits, so
- * the game never picks between words for a player.
+ * the game never picks between words for a player. Short words are left alone: one letter of three
+ * is a different word, not a slip.
  */
+
+/** Words shorter than this are never fixed. */
+export const MIN_TYPO_LENGTH = 5;
 
 const ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
 /** How far in from the left each row starts, in keys, as on a phone's keyboard. */
@@ -32,9 +36,10 @@ export function neighbours(letter: string): string {
 
 /**
  * The one word that `accepts` takes and differs from `word` by a single letter swapped for a
- * neighbouring key, or null if there's none, or more than one.
+ * neighbouring key, or null if there's none, or more than one, or `word` is too short to fix.
  */
 export function fixTypo(word: string, accepts: (candidate: string) => boolean): string | null {
+  if (word.length < MIN_TYPO_LENGTH) return null;
   let found: string | null = null;
   for (let at = 0; at < word.length; at += 1) {
     for (const letter of neighbours(word[at])) {

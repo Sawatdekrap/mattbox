@@ -3,7 +3,7 @@ import '@fontsource/baloo-2/latin-600.css';
 import '@fontsource/baloo-2/latin-700.css';
 import '@fontsource/baloo-2/latin-800.css';
 import '@fontsource/bagel-fat-one/latin-400.css';
-import type { FuseClientMessage, FuseServerMessage } from '../../src/game/fuse/messages';
+import type { Award, FuseClientMessage, FuseServerMessage } from '../../src/game/fuse/messages';
 import type { PartyRole } from '../../src/game/protocol';
 import { connectParty } from '../party/connection';
 import type { PartyConnection, PartyConnectionHandlers } from '../party/connection';
@@ -260,6 +260,19 @@ class Sound {
     this.tone(55, 1.2, { type: 'triangle', vol: 0.4, slide: 0.6 });
   }
 
+  /** A life lost: a sad slide down, and a low thud as well when it was the last one. */
+  lose(out = false): void {
+    [392, 370, 349].forEach((f, k) =>
+      this.tone(f, k === 2 ? 0.6 : 0.24, {
+        type: 'triangle',
+        vol: 0.2,
+        at: k * 0.26,
+        slide: k === 2 ? 0.75 : 0.97,
+      })
+    );
+    if (out) this.tone(98, 0.9, { type: 'sine', vol: 0.4, at: 0.78, slide: 0.5 });
+  }
+
   /** A life earned from the bonus letters. */
   life(): void {
     [0, 7, 12, 16, 19, 24].forEach((s, k) =>
@@ -329,6 +342,14 @@ export function heartsHTML(full: number, count: number): string {
     out += `<svg class="heart ${i < full ? 'full' : 'empty'}" viewBox="0 0 24 24" aria-hidden="true"><path d="${HEART}"/></svg>`;
   }
   return out;
+}
+
+/** Hearts for a life just lost: `left` full, then the one that's going, then any empty. */
+export function lostHeartsHTML(left: number, max: number): string {
+  return heartsHTML(left, Math.max(max, left + 1)).replace(
+    /class="heart empty"/,
+    'class="heart full lost"'
+  );
 }
 
 /**
@@ -424,6 +445,35 @@ export function confetti(amount = 160, origin?: { x: number; y: number }): void 
 }
 
 /** Says why a word was turned down, in a few words. */
+/** Seconds, to a tenth: "0.3 s". */
+const seconds = (ms: number): string => (ms < 100 ? 'under 0.1 s' : `${(ms / 1000).toFixed(1)} s`);
+
+/**
+ * How a highlight of the match reads: its title, the big part (a word, as HTML, or a count) and a
+ * line saying what it means. Whose it is goes with it, as each screen sees fit.
+ */
+export function awardParts(award: Award): { title: string; big: string; detail: string } {
+  const word = wordHTML(award.word, award.prompt);
+  switch (award.kind) {
+    case 'closest':
+      return { title: 'Closest shave', big: word, detail: `${seconds(award.value)} to spare` };
+    case 'quickest':
+      return { title: 'Quickest draw', big: word, detail: `in ${seconds(award.value)}` };
+    case 'hardest':
+      return {
+        title: 'Hardest letters',
+        big: word,
+        detail: `${award.prompt.toUpperCase()} is in ${award.value.toLocaleString('en-GB')} words`,
+      };
+    case 'heckled':
+      return {
+        title: 'Most heckled',
+        big: `${award.value} reactions`,
+        detail: 'while holding the bomb',
+      };
+  }
+}
+
 export function verdictText(result: string, prompt: string): string {
   const letters = prompt.toUpperCase();
   switch (result) {

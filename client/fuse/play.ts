@@ -1,5 +1,6 @@
 /* Player's phone: join, then type words on your turn, and heckle on everyone else's. */
 import type {
+  BoomView,
   FuseServerMessage,
   MatchView,
   Phase,
@@ -23,6 +24,7 @@ import {
   $,
   $$,
   avatarHTML,
+  awardParts,
   BOMB_SVG,
   buzz,
   confetti,
@@ -30,6 +32,7 @@ import {
   esc,
   heartsHTML,
   logoHTML,
+  lostHeartsHTML,
   now,
   ordinal,
   partyCodeFromUrl,
@@ -276,12 +279,41 @@ function setMsg(text: string, cls = '', ms = 0): void {
   el.textContent = text;
   el.className = `msg ${cls}`;
   if (msgTimer) clearTimeout(msgTimer);
-  msgTimer = ms ? setTimeout(() => setMsg(''), ms) : null;
+  msgTimer = ms ? setTimeout(restMsg, ms) : null;
 }
 
 /** Clears the message, unless one is still showing for a while (such as "Fixed a slip"). */
 function clearMsg(): void {
   if (!msgTimer) setMsg('');
+}
+
+/** The message that stays up while someone else has the bomb: "You're next!", or why you wait. */
+function restMsg(): void {
+  const you = S.you;
+  const match = S.match;
+  const p = mine();
+  if (S.phase !== 'turn' || !you || !match || holding()) return setMsg('');
+  const inMatch = !!p?.inMatch;
+  const out = inMatch && p!.lives <= 0;
+  if (match.next === you.id && inMatch && !out) setMsg("You're next!", 'next');
+  else if (out) setMsg("You're out. Cheer them on!", 'soft');
+  else if (!inMatch) setMsg("You're in for the next match", 'soft');
+  else setMsg('');
+}
+
+/** A word that just passed, held on screen a moment before the next one replaces it. */
+let goodWord: ReturnType<typeof setTimeout> | null = null;
+function holdGoodWord(word: string, ms: number): void {
+  dropGoodWord();
+  renderEntry(word, 'good');
+  goodWord = setTimeout(() => {
+    goodWord = null;
+    if (S.phase === 'turn') renderEntry(holding() ? entry : (S.match?.typing ?? ''));
+  }, ms);
+}
+function dropGoodWord(): void {
+  if (goodWord) clearTimeout(goodWord);
+  goodWord = null;
 }
 
 function overlay(html: string, ms = 0, cls = ''): void {
@@ -326,6 +358,9 @@ function showPlay(prev: { phase: Phase | null; match?: MatchView; players: Playe
   const out = inMatch && p!.lives <= 0;
   const before = prev.players.find(x => x.id === you.id);
   renderHud();
+  if (before && p && p.lives < before.lives) {
+    $('#hudHearts').querySelectorAll('.heart')[p.lives]?.classList.add('break');
+  }
   renderTracker();
 
   const stage = $('#stage');
@@ -369,6 +404,9 @@ function showPlay(prev: { phase: Phase | null; match?: MatchView; players: Playe
         sound.yours();
         buzz([60, 40, 60]);
         clearMsg();
+        // The bomb's back (playing solo): your last word gives way at once to the new one. A fixed
+        // slip still shows in the message underneath.
+        dropGoodWord();
       }
       $('#whose').textContent = 'Your turn! Type a word with';
       renderEntry(entry);
@@ -376,13 +414,11 @@ function showPlay(prev: { phase: Phase | null; match?: MatchView; players: Playe
     } else {
       const holder = byId(match.holder);
       $('#whose').innerHTML = holder ? `<b>${esc(holder.name)}</b> has the bomb` : '';
-      renderEntry(match.typing);
+      if (!goodWord) renderEntry(match.typing);
       const next = match.next === you.id && inMatch && !out;
       if (next && prev.match?.next !== you.id) buzz(30);
-      if (next) setMsg("You're next!", 'next');
-      else if (out) setMsg("You're out. Cheer them on!", 'soft');
-      else if (!inMatch) setMsg("You're in for the next match", 'soft');
-      else clearMsg();
+      // A message still showing for a while (such as "Fixed a slip") gives way to this after.
+      if (!msgTimer) restMsg();
     }
     if (before && p && p.lives > before.lives) {
       setMsg('+1 life!', 'life', 1600);
@@ -392,43 +428,83 @@ function showPlay(prev: { phase: Phase | null; match?: MatchView; players: Playe
     return;
   }
 
-  if (S.phase === 'boom' && match.boom) {
-    $('#miniBomb').classList.remove('live');
-    const boom = match.boom;
-    if (prev.phase !== 'boom') {
+  if (S.phase === 'boom' && match.boom) renderBoom(match.boom, prev);
+}
+
+/**
+ * The scene after a boom, in step with the big screen: the bang, the life lost, what it could have
+ * been, and the word played for the victim to send the bomb on.
+ */
+function renderBoom(boom: BoomView, prev: { phase: Phase | null; match?: MatchView }): void {
+  const you = S.you!;
+  const mineBoom = boom.victim === you.id;
+  const victim = byId(boom.victim);
+  const name = mineBoom ? 'You' : victim ? `<b>${esc(victim.name)}</b>` : 'Someone';
+  const entered = prev.phase !== 'boom' || prev.match?.boom?.step !== boom.step;
+  const entryEl = $('#entry');
+  dropGoodWord();
+  $('#miniBomb').classList.remove('live');
+  if (entered) setMsg('');
+
+  if (boom.step === 'boom') {
+    $('#whose').innerHTML = mineBoom ? 'Boom! It went off on you' : `Boom! It went off on ${name}`;
+    entryEl.className = 'entry';
+    entryEl.innerHTML = '';
+    if (entered) {
       replay($('#miniBomb'), 'boom');
-      if (boom.victim === you.id) {
-        overlay(
-          `<span class="ov-boom">Boom!</span><span class="ov-sub">${boom.out ? "You're out" : 'You lose a life'}</span>`,
-          1800,
-          'boom'
-        );
+      if (mineBoom) {
+        overlay(`<span class="ov-boom">Boom!</span>`, 0, 'boom');
         sound.boom();
         buzz([300, 80, 200]);
       } else {
         sound.whoosh();
       }
     }
-    const victim = byId(boom.victim);
-    $('#whose').innerHTML = victim
-      ? `Boom! <b>${esc(boom.victim === you.id ? 'You' : victim.name)}</b> ${boom.out ? (boom.victim === you.id ? 'are' : 'is') + ' out' : boom.victim === you.id ? 'lose a life' : 'loses a life'}`
-      : 'Boom!';
-    $('#entry').className = 'entry examples';
-    $('#entry').innerHTML = boom.examples.length
+    return;
+  }
+
+  $('#whose').innerHTML = mineBoom
+    ? boom.out
+      ? "You're out"
+      : 'You lose a life'
+    : boom.out
+      ? `${name} is out`
+      : `${name} loses a life`;
+
+  if (boom.step === 'life') {
+    entryEl.className = 'entry';
+    entryEl.innerHTML = '';
+    if (entered && mineBoom && victim) {
+      overlay(
+        `<span class="ov-life">${avatarHTML(victim)}` +
+          `<span class="ov-hearts">${lostHeartsHTML(victim.lives, S.match?.maxLives ?? 3)}</span></span>` +
+          `<span class="ov-sub ${boom.out ? 'out' : ''}">${boom.out ? "You're out!" : 'You lose a life'}</span>`,
+        0,
+        'life'
+      );
+      sound.lose(boom.out);
+      buzz([120, 60, 120]);
+    }
+    return;
+  }
+
+  $('#overlay').className = 'overlay';
+  if (boom.step === 'examples') {
+    entryEl.className = 'entry examples';
+    entryEl.innerHTML = boom.examples.length
       ? `<span class="ex-lead">It could have been</span>${boom.examples
           .map(w => `<span class="ex">${wordHTML(w, boom.prompt)}</span>`)
           .join('')}`
       : '';
-    setMsg('');
-    if (prev.phase !== 'boom' && boom.played) {
-      const played = boom.played;
-      setTimeout(() => {
-        if (S.phase !== 'boom' || S.match?.boom?.played !== played) return;
-        $('#entry .ex')?.classList.add('played');
-        setMsg(`The bomb moves on with ${played.toUpperCase()}`, 'soft');
-      }, 1900);
-    }
+    return;
   }
+
+  // The word played for the victim, as if they'd typed it, and the bomb moves on.
+  const word = boom.played ?? '';
+  $('#whose').innerHTML = mineBoom ? 'Played for you' : `Played for ${name}`;
+  renderEntry(word, 'good');
+  setMsg('The bomb moves on', 'soft');
+  if (entered) sound.good(word.length);
 }
 
 function runCountdown(startsAt: number): void {
@@ -449,7 +525,7 @@ function runCountdown(startsAt: number): void {
 function onTyping(m: TypingMessage): void {
   if (S.phase !== 'turn' || !S.match || m.turn !== S.match.turn) return;
   S.match.typing = m.text;
-  if (!holding()) renderEntry(m.text);
+  if (!holding() && !goodWord) renderEntry(m.text);
 }
 
 function onTried(m: TriedMessage): void {
@@ -458,11 +534,14 @@ function onTried(m: TriedMessage): void {
     return;
   }
   if (m.result === 'ok') {
-    if (m.typed) setMsg(`Fixed a slip: ${m.typed.toUpperCase()}`, 'soft', 1600);
+    // A slip that was fixed shows the word it counted as, a little longer.
+    if (m.typed) {
+      setMsg(`Fixed a slip: ${m.typed.toUpperCase()} → ${m.word.toUpperCase()}`, 'soft', 2000);
+    }
     sound.good(m.word.length);
     buzz(20);
-    renderEntry(m.word, 'good');
     entry = '';
+    holdGoodWord(m.word, m.typed ? 1400 : 700);
     return;
   }
   sound.bad();
@@ -511,6 +590,10 @@ function sendTyping(): void {
 
 function press(k: string): void {
   if (!holding() || !S.match) return;
+  if (goodWord) {
+    dropGoodWord();
+    renderEntry(entry);
+  }
   if (k === 'go') {
     if (!entry) return;
     net.send({ t: 'word', turn: S.match.turn, text: entry });
@@ -640,6 +723,14 @@ function showResults(prevPhase: Phase | null): void {
       confetti(140);
     }
   }
+  // Any highlights this player won.
+  $('#resAwards').innerHTML = r.awards
+    .filter(award => award.pid === you.id)
+    .map(award => {
+      const { title, big, detail } = awardParts(award);
+      return `<li><span class="ra-title">${esc(title)}</span><span class="ra-big">${big}</span><span class="ra-detail">${esc(detail)}</span></li>`;
+    })
+    .join('');
   const vip = S.vip === you.id;
   $('#resVip').hidden = !vip;
   $('#resWait').hidden = vip;

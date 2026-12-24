@@ -208,49 +208,71 @@ describe('fuse game', () => {
   it('fixes a typo on a neighbouring key, when only one word fits', () => {
     const { game, host, start, play } = setup();
     start();
+    play('thinf', 'ing');
+    expect(host.last('tried')).toMatchObject({ word: 'thing', typed: 'thinf', result: 'ok' });
+    expect(game.match!.used.has('thing')).toBe(true);
+    // Too short to fix, or a real word meant as typed.
     play('sinf', 'ing');
-    expect(host.last('tried')).toMatchObject({ word: 'sing', typed: 'sinf', result: 'ok' });
-    expect(game.match!.used.has('sing')).toBe(true);
+    expect(host.last('tried')).toMatchObject({ word: 'sinf', result: 'noprompt' });
+    play('thong', 'ing');
+    expect(host.last('tried')).toMatchObject({ word: 'thong', result: 'noprompt' });
     play('qqqing', 'ing');
     expect(host.last('tried')).toMatchObject({ word: 'qqqing', result: 'invalid' });
     expect(host.last('tried')!.typed).toBeUndefined();
   });
 
-  it('takes a life when the bomb goes off, keeps the letters once, and knocks players out', () => {
+  it('plays out a boom step by step, takes a life, and knocks players out', () => {
     const { game, host, start, idOf, holder } = setup();
     start();
     const victim = holder();
     const prompt = game.match!.prompt;
+    const boomAt = game.due!;
+    const stepOf = () => host.last('state')!.match.boom.step as string;
+
+    // The bang, on its own: no life lost yet.
     game.step();
     expect(game.phase).toBe('boom');
     const boom = host.last('state')!.match.boom;
-    expect(boom).toMatchObject({ victim: idOf(victim), prompt, out: false });
+    expect(boom).toMatchObject({ step: 'boom', victim: idOf(victim), prompt, played: null });
     expect(boom.examples.length).toBeGreaterThan(0);
     for (const word of boom.examples) expect(word).toContain(prompt);
+    expect(game.players.get(idOf(victim))!.lives).toBe(2);
+
+    // Then the life goes, then the examples show.
+    game.step();
+    expect(stepOf()).toBe('life');
+    expect(host.last('state')!.match.boom.out).toBe(false);
     expect(game.players.get(idOf(victim))!.lives).toBe(1);
+    game.step();
+    expect(stepOf()).toBe('examples');
 
     // The first example is played for the victim, as a consolation: used up, but not theirs.
-    expect(boom.played).toBe(boom.examples[0]);
-    expect(game.match!.used.has(boom.played)).toBe(true);
+    game.step();
+    expect(stepOf()).toBe('played');
+    const played = host.last('state')!.match.boom.played;
+    expect(played).toBe(boom.examples[0]);
+    expect(game.match!.used.has(played)).toBe(true);
     expect(game.players.get(idOf(victim))!.words).toBe(0);
 
-    // The next player gets new letters and a fresh fuse.
+    // The next player gets new letters and a fresh fuse, a good while after the bang.
     game.step();
     expect(game.phase).toBe('turn');
+    expect(game.clock - boomAt).toBeGreaterThanOrEqual(8000);
     expect(holder()).not.toBe(victim);
     expect(game.match!.prompt).not.toBe(prompt);
     expect(game.due).toBe(game.clock + game.fuse);
 
-    game.step();
-    game.step();
+    for (let i = 0; i < 5; i += 1) game.step();
     expect(holder()).toBe(victim);
 
     // Ada and Bo each have one life left: the next explosion ends it.
     const loser = holder();
     game.step();
+    game.step();
     expect(host.last('state')!.match.boom.out).toBe(true);
+    game.step();
+    expect(stepOf()).toBe('examples');
     // The match is over, so the bomb doesn't move on with a consolation word.
-    expect(host.last('state')!.match.boom.played).toBeNull();
     game.step();
     expect(game.phase).toBe('results');
     const results = host.last('state')!.results;
@@ -258,6 +280,64 @@ describe('fuse game', () => {
     expect(winner).not.toBe(idOf(loser));
     expect(results.standings.map((s: Sent) => s.place)).toEqual([1, 2]);
     expect(game.players.get(winner)!.wins).toBe(1);
+  });
+
+  it('lets a victim removed during the bang go without taking a life', () => {
+    const { game, host, say, start, holder, idOf } = setup(['Ada', 'Bo', 'Cy']);
+    start();
+    const gone = idOf(holder());
+    game.step();
+    say(host, { t: 'kick', pid: gone });
+    expect(game.phase).toBe('boom');
+    game.step();
+    expect(host.last('state')!.match.boom.out).toBe(false);
+    expect(game.match!.out).toEqual([]);
+    game.step();
+    game.step();
+    game.step();
+    expect(game.phase).toBe('turn');
+    expect(game.match!.holder).not.toBe(gone);
+  });
+
+  it('hands out highlights at the results: closest shave, quickest, hardest, most heckled', () => {
+    const { game, host, phones, say, start, play, idOf } = setup(['Ada', 'Bo', 'Cy'], {
+      lives: 1,
+    });
+    start();
+    // A quick one, a close one on hard letters, and a slow one.
+    game.clock += 1500;
+    const quick = idOf(play('sing', 'ing'));
+    game.clock = game.due! - 100;
+    const close = idOf(play('xylophone', 'xyl'));
+    // Heckle whoever has it now, 3 times.
+    const heckled = game.match!.holder!;
+    const hecklers = phones.filter(phone => idOf(phone) !== heckled);
+    for (let i = 0; i < 3; i += 1) {
+      game.clock += 400;
+      say(hecklers[i % 2], { t: 'react', e: 0 });
+    }
+    game.clock += 3000;
+    play('ringing', 'ing');
+    // Two booms end it (one life each), each a scene of steps.
+    while (game.phase !== 'results') game.step();
+
+    const awards = host.last('state')!.results.awards as Sent[];
+    expect(awards.length).toBe(3);
+    const kinds = awards.map(a => a.kind);
+    const order = ['closest', 'quickest', 'hardest', 'heckled'];
+    expect(kinds).toEqual([...kinds].sort((a, b) => order.indexOf(a) - order.indexOf(b)));
+    const all = {
+      closest: { pid: close, word: 'xylophone', prompt: 'xyl', value: 100 },
+      quickest: { pid: quick, word: 'sing', value: 1500 },
+      hardest: { pid: close, word: 'xylophone', prompt: 'xyl' },
+      heckled: { pid: heckled, word: '', value: 3 },
+    };
+    for (const award of awards) {
+      expect(award).toMatchObject(all[award.kind as keyof typeof all]);
+    }
+    // Close and hardest both went to the same player: only one of them is shown, so the glory goes
+    // round. The longest word (xylophone) is theirs too.
+    expect(kinds.filter(k => k === 'closest' || k === 'hardest')).toHaveLength(1);
   });
 
   it('earns a life for using every bonus letter, up to the most there can be', () => {
@@ -285,6 +365,8 @@ describe('fuse game', () => {
     start();
     game.step();
     expect(game.phase).toBe('boom');
+    game.step();
+    game.step();
     game.step();
     expect(game.phase).toBe('results');
     expect(host.last('state')!.results.solo).toBe(true);

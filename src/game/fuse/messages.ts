@@ -50,8 +50,21 @@ export interface YouView {
   color: string;
 }
 
+/**
+ * After a boom the game plays out a little scene, one step at a time, so every screen keeps in step
+ * (and a page that reloads mid-scene lands on the right moment):
+ *
+ * - `boom`: the bang, on its own.
+ * - `life`: the victim loses a life, or is out. Their lives drop now, not at the bang.
+ * - `examples`: "It could have been", with up to 3 words.
+ * - `played`: the first example is played for the victim and the bomb moves on with it. Skipped
+ *   when the match is over, or there was nothing to play.
+ */
+export type BoomStep = 'boom' | 'life' | 'examples' | 'played';
+
 /** The bomb just went off. */
 export interface BoomView {
+  step: BoomStep;
   /** Public id of the player holding it. */
   victim: string;
   /** Lowercase. */
@@ -60,10 +73,11 @@ export interface BoomView {
   examples: string[];
   /**
    * The consolation: the first example, played for the victim to send the bomb on. It's used up,
-   * but it isn't their word: it doesn't count towards their words or bonus letters.
+   * but it isn't their word: it doesn't count towards their words or bonus letters. Set at the
+   * `played` step, and null before it.
    */
   played: string | null;
-  /** The victim lost their last life. */
+  /** The victim lost their last life. Known from the `life` step on. */
   out: boolean;
 }
 
@@ -102,11 +116,34 @@ export interface Standing {
   earned: number;
 }
 
+/**
+ * A highlight of the match, beside the longest word:
+ *
+ * - `closest`: the word played with the least fuse left. `value` is the ms there were to spare.
+ * - `quickest`: the word played fastest after getting the bomb. `value` is the ms it took.
+ * - `hardest`: the word played on the rarest letters. `value` is how many words have them.
+ * - `heckled`: who got the most reactions while holding the bomb. `value` is how many.
+ */
+export type AwardKind = 'closest' | 'quickest' | 'hardest' | 'heckled';
+
+export interface Award {
+  kind: AwardKind;
+  /** Public id of who won it. */
+  pid: string;
+  /** The word it was for, lowercase. Empty for `heckled`. */
+  word: string;
+  /** The letters it was played on, lowercase. Empty for `heckled`. */
+  prompt: string;
+  value: number;
+}
+
 export interface ResultsView {
   standings: Standing[];
   solo: boolean;
   /** The match's longest word, and who played it. */
   longest: { pid: string; word: string } | null;
+  /** Up to 3 highlights, in `AwardKind` order, each to a different player where it can be. */
+  awards: Award[];
   played: number;
 }
 
