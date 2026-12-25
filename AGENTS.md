@@ -58,6 +58,14 @@ team with 3 lives) and Elimination (slowest to spot theirs is out). Each starts 
 on the big screen. Theme: phones on a dark walnut table, lit up like
 arcade pads. Written in TypeScript.
 
+### Mugshot: [client/mugshot/AGENTS.md](client/mugshot/AGENTS.md)
+
+A police sketch game for 2 or more. The players split into groups, one for each suspect. Each player
+gets 10 seconds with a different, partly hidden photo of their group's suspect, then a minute to draw
+them. Then six faces line up on the big screen, and everyone else picks the culprit using the sketches
+on their phones: more than half of the votes catches them. Theme: a police lineup in olive and cream.
+Written in TypeScript.
+
 ## Commands
 
 ```bash
@@ -128,16 +136,16 @@ peer works between two tabs on one computer.
    - Phones take each player's input, by touch.
    - It takes up to 24 players, and its big screen reads well with all 24. Someone can join late
      or drop out.
-   - It works from 1 player, unless the design needs others. Then it can set a minimum. There's no
-     field for that yet: add `minPlayers` to `PartyKindInfo` in `protocol.ts`, have the game refuse
-     to start below it, and show "Waiting for N more players" on the big screen. (Slapdash has a
-     minimum per mode, in its own `MODES`.)
+   - It works from 1 player, unless the design needs others. Then it can set a minimum:
+     `minPlayers` in `PARTY_KINDS`. The landing page shows it. The game has to refuse to start below
+     it, and show "Waiting for N more players", as Mugshot does. (Slapdash has a minimum per mode,
+     in its own `MODES`.)
    - Pick a one-line theme and a palette that fills the roles in [docs/STYLE.md](docs/STYLE.md).
 2. **Rules:** `src/game/<game>/game.ts`, a class implementing `PartyGame` (`connect`, `disconnect`,
    `handle`, `stop`, `playerCount`). Keep it browser-safe and tested. Drive its timers through
    overridable methods, as both games do, so tests can control time.
 3. **Register it:**
-   - Add an entry to `PARTY_KINDS` in `src/game/protocol.ts` (label, path, max players).
+   - Add an entry to `PARTY_KINDS` in `src/game/protocol.ts` (label, path, max players, and min players if it has one).
    - Add a factory in `partyGameFactory` (`src/game/partyGames.ts`).
    - Add its landing page entry to `GAME_CARDS` in `client/games.ts`: one sentence, and what springs
      out of the Mattbox for it (the jack, the pieces that fly out). Give those their colours as

@@ -1,0 +1,176 @@
+/* Mugshot: a police lineup in olive and cream. Suspects stand against a ruled wall, sketches and
+   memories are paper prints. The fonts are imported from @fontsource in common.ts. */
+
+:root {
+  --olive: #39401c;
+  --deep: #262b11;
+  --ink: #1b1d0e;
+  --paper: #fff7e3;
+  --paper-side: #dfd3ae;
+  --wall: #e9dfb4;
+  --sun: #ffcb3d;
+  --sun-side: #d99a12;
+  --mint: #3ae3a4;
+  --tomato: #ff5a4e;
+  --pink: #ff6fb5;
+  --soft: rgba(255, 255, 255, 0.74);
+  --display: 'Bagel Fat One', 'Baloo 2', system-ui, sans-serif;
+  --ui: 'Baloo 2', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--olive);
+  color: #fff;
+  font-family: var(--ui);
+  font-weight: 600;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+
+.screen { display: none; }
+.screen.active { display: flex; }
+
+/* ------------------------------------------------------------ buttons */
+
+.btn {
+  --face: var(--sun);
+  --side: var(--sun-side);
+  border: 0;
+  border-radius: 0.7em;
+  padding: 0.45em 1.1em 0.55em;
+  background: var(--face);
+  color: var(--ink);
+  font-weight: 800;
+  box-shadow: inset 0 -0.22em 0 var(--side), 0 0.12em 0 rgba(14, 16, 4, 0.45);
+  transition: transform 0.08s, box-shadow 0.08s, filter 0.15s;
+  touch-action: manipulation;
+}
+.btn:active:not(:disabled) {
+  transform: translateY(0.12em);
+  box-shadow: inset 0 -0.1em 0 var(--side), 0 0 0 rgba(14, 16, 4, 0.45);
+}
+.btn:disabled { filter: saturate(0.2) brightness(0.8); cursor: not-allowed; opacity: 0.6; }
+.btn:focus-visible, .chip:focus-visible, button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.btn.ghost {
+  --face: rgba(255, 255, 255, 0.12);
+  --side: rgba(14, 16, 4, 0.35);
+  color: #fff;
+}
+.btn.armed { --face: var(--tomato); --side: #c0362c; color: #fff; }
+
+/* ------------------------------------------------------------ logo */
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 0.15em;
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  line-height: 1;
+}
+.logo-face { width: 1.05em; display: block; rotate: -5deg; }
+.logo-face .mugshot { border-radius: 0.12em; border: 0.05em solid var(--paper); }
+.logo-word { color: var(--sun); text-shadow: 0.06em 0.07em 0 var(--ink); letter-spacing: 0.01em; }
+/* ------------------------------------------------------------ avatars */
+
+.avatar {
+  --c: #fff;
+  display: inline-grid;
+  place-items: center;
+  width: 2.2em;
+  height: 2.2em;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: inset 0 -0.16em 0 rgba(0, 0, 0, 0.18);
+  font-size: 1em;
+  line-height: 1;
+  flex: none;
+}
+.avatar > span { font-size: 1.25em; transform: translateY(-0.03em); }
+
+/* ------------------------------------------------------------ countdowns */
+
+/* A reveal goes at its own pace, so nothing counts down. */
+.untimed .timer, .untimed .clock { visibility: hidden; }
+
+/* ------------------------------------------------------------ effects */
+
+@keyframes slam {
+  0% { transform: scale(2.4); opacity: 0; }
+  60% { transform: scale(0.92); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* ------------------------------------------------------------ suspects and pictures */
+
+.mugshot { display: block; width: 100%; }
+.reaction { width: 1em; height: 1em; display: block; }
+/* A sketch, or a memory: a print with a paper edge. Both are 5 by 6. */
+.print {
+  display: block;
+  width: 100%;
+  aspect-ratio: 5 / 6;
+  background: var(--paper);
+  border: 0.3em solid var(--paper);
+  border-radius: 0.5em;
+  box-shadow: 0 0.25em 0 rgba(14, 16, 4, 0.45);
+}
+
+/* Fidgets, each played once at a time (see enliven in face.ts). They're small: the room is
+   comparing faces, so nothing should pull the eye for long. */
+.alt { opacity: 0; }
+.fig { transform-origin: 100px 330px; }
+.hd { transform-origin: 100px 196px; }
+.a-breathe .br { animation: breathe 4.4s ease-in-out; }
+.a-sway .fig { animation: sway 4.6s ease-in-out; }
+.a-shake .fig { animation: shiver 1.5s linear; }
+.a-twitch .hd { animation: twitch 0.45s ease-out; }
+.a-blink .e .main, .a-wink .e.l .main { animation: gone 1s steps(1); }
+.a-blink .e .lid, .a-wink .e.l .lid { animation: here 1s steps(1); }
+.a-shifty .pu { animation: shifty 2.2s ease-in-out; }
+.a-talk .m .main { animation: quiet 1.6s steps(1); }
+.a-talk .m .talk { animation: talk 1.6s steps(1); }
+.a-yawn .m .main { animation: gone 2.4s steps(1); }
+.a-yawn .m .yawn { animation: yawn 2.4s ease-in-out; }
+.a-chew .m { animation: chew 2.1s ease-in-out; }
+@keyframes breathe { 0%, 50%, 100% { transform: none; } 22%, 72% { transform: translateY(-4px); } }
+@keyframes sway { 0%, 100% { transform: none; } 28% { transform: rotate(-1.4deg); } 70% { transform: rotate(1.2deg); } }
+@keyframes shiver {
+  0%, 100% { transform: none; }
+  8%, 24%, 40%, 56%, 72%, 88% { transform: translateX(-1.5px); }
+  16%, 32%, 48%, 64%, 80% { transform: translateX(1.5px); }
+}
+@keyframes twitch { 0%, 100% { transform: none; } 20% { transform: rotate(3.5deg); } 40% { transform: rotate(-1.5deg); } 60% { transform: rotate(2deg); } }
+@keyframes gone { 0%, 100% { opacity: 0; } }
+@keyframes here { 0%, 100% { opacity: 1; } }
+@keyframes shifty { 0%, 100% { transform: none; } 20%, 40% { transform: translateX(calc(var(--d) * -4px)); } 60%, 80% { transform: translateX(calc(var(--d) * 4px)); } }
+@keyframes quiet { 0%, 22%, 48%, 80% { opacity: 0; } 12%, 34%, 66%, 92%, 100% { opacity: 1; } }
+@keyframes talk { 0%, 22%, 48%, 80% { opacity: 1; } 12%, 34%, 66%, 92%, 100% { opacity: 0; } }
+@keyframes yawn { 0%, 100% { opacity: 1; transform: scale(0.4); } 35%, 70% { opacity: 1; transform: scale(1.2); } }
+@keyframes chew { 0%, 100% { transform: none; } 15%, 45%, 75% { transform: translate(-2.5px, 0); } 30%, 60%, 88% { transform: translate(2.5px, 1.5px); } }
+
+canvas.confetti {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 50;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

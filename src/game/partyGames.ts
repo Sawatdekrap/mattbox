@@ -1,5 +1,6 @@
 import { FuseGame } from './fuse/game';
 import { GauntletGame } from './gauntlet/game';
+import { MugshotGame } from './mugshot/game';
 import type { PartyGame } from './party';
 import type { PartyKind } from './protocol';
 import { SlapdashGame } from './slapdash/game';
@@ -34,6 +35,7 @@ export function partyGameFactory(sources: PartyGameSources): CreatePartyGame {
       return new FuseGame({ dictionary, onPlayersChanged, onStop: release });
     },
     slapdash: ({ onPlayersChanged }) => new SlapdashGame({ onPlayersChanged }),
+    mugshot: ({ onPlayersChanged }) => new MugshotGame({ onPlayersChanged }),
   };
   return (kind, hooks) => factories[kind](hooks);
 }

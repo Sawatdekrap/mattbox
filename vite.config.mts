@@ -81,6 +81,8 @@ export default defineConfig(async ({ command }) => {
           'fuse-host': page('fuse/host.html'),
           slapdash: page('slapdash/index.html'),
           'slapdash-host': page('slapdash/host.html'),
+          mugshot: page('mugshot/index.html'),
+          'mugshot-host': page('mugshot/host.html'),
         },
       },
     },

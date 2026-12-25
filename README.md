@@ -8,6 +8,7 @@ shows the game to the room, and everyone plays on their own phone after joining 
 - **Gauntlet:** a battle royale of quick minigames.
 - **Fuse:** a word bomb, passed round the room before it goes off.
 - **Slapdash:** every phone goes on the table, and you hunt for your icon and slap it.
+- **Mugshot:** glimpse a suspect, sketch them from memory, and see if the room can pick them out.
 
 ## How it connects
 
@@ -327,6 +328,31 @@ shows a big button, and it begins when all of them are being held down at once.
 - **Pages:** `client/slapdash/index.html` (players) and `host.html` (big screen), in TypeScript.
   Rules in `src/game/slapdash/`, with a file for each mode.
 
+### Mugshot
+
+A police sketch game for 2 to 24 players. Everyone is split into groups, one for each suspect.
+
+1. **Remember:** you get 10 seconds with a photo of your group's suspect, partly hidden. Everyone in
+   the group sees them from a different spot, so each sketch adds something.
+2. **Sketch:** you have a minute to draw them, with thin and thick brushes, fill, undo and any colour.
+3. **Lineup:** one suspect at a time, six faces line up on the big screen. Everyone who wasn't in that
+   group has a minute to look through the sketches on their phone and pick who it is.
+4. **Reveal:** more than half of the votes catches the suspect. A tie, or less, and they get away.
+   With two players, it's just whether the other one gets it right.
+   Then the big screen shows what each artist saw beside what they drew.
+
+- **Rounds:** 1 to 3 (default 3), with new groups each round.
+- **Suspects:** Rising (the default) starts with six strangers, and each round they look more alike and
+  the photos hide more. Or stay on one level: Obvious, Clear, Tricky, Sly or Fiendish.
+- **Reactions:** anyone can react to a sketch (heart, surprise, thinking, ??). The artists also pick a
+  word for "This sketch made me feel…", shown at the reveal. The sketches with the most of each
+  reaction are shown in the results.
+- **Only the faces count.** Height, size and how they fidget are different for each suspect in the
+  lineup, but they're never a clue.
+- **Big screen:** Skip ahead ends the current step, and Stop match goes back to the lobby.
+- **Pages:** `client/mugshot/index.html` (players) and `host.html` (big screen), in TypeScript. Rules
+  in `src/game/mugshot/`.
+
 ## Development
 
 ```bash
@@ -353,6 +379,7 @@ computer, open the big screen in one tab and the player page (`/gauntlet/?code=A
 | `src/game/gauntlet/`              | Gauntlet's match rules, and its minigames' plans, bars and scoring                            |
 | `src/game/fuse/`                  | Fuse's rules, and its prompts (sorted by how many words fit) and example words                |
 | `src/game/slapdash/`              | Slapdash's players, table of phones, and a file of rules for each mode                        |
+| `src/game/mugshot/`               | Mugshot's rules, its suspects and lineups, what each photo hides, and sketches                |
 | `client/index.html`               | The landing page: `main.ts` and the modules it imports, and `landing.css`                     |
 | `client/party/connection.ts`      | The game pages' link: host or enter by code, reconnects, gives up when the big screen is gone |
 | `client/party/localHost.ts`       | Peer to peer: the game server inside the big screen's tab                                     |
@@ -364,3 +391,4 @@ computer, open the big screen in one tab and the player page (`/gauntlet/?code=A
 | `client/gauntlet/`                | Gauntlet's player page, big screen, and each minigame's phone side                            |
 | `client/fuse/`                    | Fuse's player page (`index.html`) and big screen (`host.html`)                                |
 | `client/slapdash/`                | Slapdash's player page (`index.html`) and big screen (`host.html`)                            |
+| `client/mugshot/`                 | Mugshot's player page, big screen, and the drawing of faces, photos and sketches              |

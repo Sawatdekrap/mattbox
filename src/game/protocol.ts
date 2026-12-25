@@ -16,6 +16,11 @@ export interface PartyKindInfo {
   /** Players who can join. The landing page shows it. */
   maxPlayers: number;
   /**
+   * Connected players it takes to start, for a game that needs other people. Its rules refuse to
+   * start below it, and its lobby and the landing page say so. Default: 1.
+   */
+  minPlayers?: number;
+  /**
    * Sockets that can be in the party as players at once. A phone that reconnects keeps its old
    * socket until the heartbeat closes it, so a game where everyone's phone drops at once needs room
    * for both. Default: maxPlayers.
@@ -50,6 +55,12 @@ export const PARTY_KINDS = {
     label: 'Slapdash',
     path: 'slapdash/',
     maxPlayers: 24,
+  },
+  mugshot: {
+    label: 'Mugshot',
+    path: 'mugshot/',
+    maxPlayers: 24,
+    minPlayers: 2,
   },
 } as const satisfies Record<string, PartyKindInfo>;
 

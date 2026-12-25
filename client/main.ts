@@ -8,7 +8,7 @@ import {
   PARTY_CODE_LENGTH,
   PARTY_KINDS,
 } from '../src/game/protocol';
-import type { PartyKind, ServerMessage } from '../src/game/protocol';
+import type { PartyKind, PartyKindInfo, ServerMessage } from '../src/game/protocol';
 import { GAME_CARDS } from './games';
 import { scatterDrift } from './decor';
 import { createJackInTheBox } from './jackInTheBox';
@@ -200,12 +200,12 @@ function show(direction: -1 | 0 | 1): void {
     dot.setAttribute('aria-current', String(index === picked));
   });
 
-  const { label, maxPlayers } = PARTY_KINDS[kind];
+  const { label, minPlayers = 1, maxPlayers }: PartyKindInfo = PARTY_KINDS[kind];
   info.className = `info ${kind}`;
   gameName.textContent = label;
   gameBlurb.textContent = GAME_CARDS[kind].blurb;
-  gamePlayers.textContent = `1–${maxPlayers}`;
-  gamePlayers.setAttribute('aria-label', `1 to ${maxPlayers} players`);
+  gamePlayers.textContent = `${minPlayers}–${maxPlayers}`;
+  gamePlayers.setAttribute('aria-label', `${minPlayers} to ${maxPlayers} players`);
   start.textContent = `Start ${label}`;
   if (direction !== 0) {
     void info.offsetWidth; // Restart the pop.

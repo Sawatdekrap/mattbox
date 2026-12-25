@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#39401c">
+  <title>Mugshot: big screen</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./common.css">
+  <link rel="stylesheet" href="./host.css">
+</head>
+<body class="host">
+  <div id="conn" class="conn" hidden>Connection lost. Reconnecting…</div>
+  <div id="ended" class="ended" hidden>
+    <p id="endedText">This game has ended.</p>
+    <a class="btn" href="../">Back to the lobby</a>
+  </div>
+  <button id="soundBtn" class="sound-btn" type="button"></button>
+
+  <!-- Lobby -->
+  <section id="h-lobby" class="screen">
+    <div class="lobby-join">
+      <h1 class="logo" id="logo" aria-label="Mugshot"></h1>
+      <p class="tagline">Glimpse a suspect, sketch them from memory, and hope somebody recognises them.</p>
+      <div class="join-card">
+        <img id="qr" alt="QR code that opens the game on your phone" width="240" height="240">
+        <p class="join-lead">Scan with your phone camera, or go to this address and enter the code</p>
+        <p class="url" id="joinUrl"></p>
+        <p class="code" id="joinCode" aria-label="Game code"></p>
+      </div>
+    </div>
+
+    <div class="lobby-main">
+      <div class="players-head">
+        <h2>Players</h2>
+        <span id="playerCount"></span>
+      </div>
+      <div class="lobby-players" id="lobbyPlayers">
+        <p id="lobbyEmpty" class="lobby-empty">Nobody's here yet. Scan the code to be first in.</p>
+      </div>
+
+      <div class="settings">
+        <div class="setting">
+          <span class="s-label">Rounds</span>
+          <div class="chips" id="roundChips" role="radiogroup" aria-label="Rounds"></div>
+        </div>
+        <div class="setting">
+          <span class="s-label">Suspects</span>
+          <div class="chips" id="levelChips" role="radiogroup" aria-label="How alike the suspects are"></div>
+          <p class="s-help" id="levelHelp"></p>
+        </div>
+      </div>
+
+      <div class="start-row">
+        <button id="startBtn" class="btn huge" type="button">Start match</button>
+        <p id="startHint" class="start-hint"></p>
+        <button class="btn ghost end-game" type="button">End game</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- A match: getting ready, remembering and drawing -->
+  <section id="h-work" class="screen">
+    <div class="work-head">
+      <div>
+        <h2 id="workTitle" class="title" aria-live="polite"></h2>
+        <p id="workText" class="sub"></p>
+      </div>
+      <b class="clock huge-clock" data-clock role="timer"></b>
+    </div>
+    <div class="timer"><i data-bar></i></div>
+    <div id="groups" class="groups"></div>
+    <p id="workLate" class="sub late"></p>
+  </section>
+
+  <!-- A match: the lineup and its reveal -->
+  <section id="h-case" class="screen">
+    <div class="case-head">
+      <div>
+        <h2 id="caseTitle" class="title" aria-live="polite"></h2>
+        <p id="caseText" class="sub"></p>
+      </div>
+      <b class="clock huge-clock" data-clock role="timer"></b>
+    </div>
+    <div class="timer"><i data-bar></i></div>
+    <div id="lineup" class="lineup"></div>
+    <div id="voters" class="voters" aria-label="Who has voted"></div>
+    <div id="gallery" class="gallery" hidden></div>
+    <div id="stamp" class="stamp" aria-live="assertive"></div>
+  </section>
+
+  <footer id="foot" class="play-foot" hidden>
+    <p class="play-code"><span id="roundInfo"></span> Join in with code <b id="playCode"></b></p>
+    <div class="foot-btns">
+      <button id="skipBtn" class="btn ghost" type="button">Skip ahead</button>
+      <button id="stopBtn" class="btn ghost" type="button">Stop match</button>
+    </div>
+  </footer>
+
+  <!-- Results -->
+  <section id="h-results" class="screen">
+    <div class="res-main">
+      <h2 class="title res-title" id="resTitle"></h2>
+      <p class="sub" id="resText"></p>
+      <div class="wanted" id="wanted"></div>
+    </div>
+    <aside class="res-side">
+      <div class="res-awards" id="resAwards"></div>
+      <div class="res-actions">
+        <button id="againBtn" class="btn huge" type="button">Play again</button>
+        <button id="lobbyBtn" class="btn ghost" type="button">Change settings</button>
+        <button class="btn ghost end-game" type="button">End game</button>
+      </div>
+    </aside>
+  </section>
+
+  <script type="module" src="./host.ts"></script>
+</body>
+</html>

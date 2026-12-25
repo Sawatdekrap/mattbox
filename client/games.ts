@@ -73,6 +73,17 @@ const S = {
   green: '#34e07a',
   pink: '#ff7cc4',
 };
+/* Mugshot's colours, from client/mugshot/common.css. */
+const M = {
+  ink: '#1b1d0e',
+  paper: '#fff7e3',
+  wall: '#e9dfb4',
+  olive: '#7d8a3c',
+  sun: '#ffcb3d',
+  lilac: '#b58cf5',
+  orange: '#ff9d4d',
+  pink: '#ff6fb5',
+};
 const SPARK = 'M0 -13 L3.5 -4 L12 -5 L5 1.5 L9 10 L0 5 L-9 10 L-5 1.5 L-12 -5 L-3.5 -4 Z';
 
 /** A paper letter tile, 26 units square. */
@@ -90,6 +101,18 @@ function slapdashPhone(color: string): string {
   return `<rect x="-11" y="-18" width="22" height="36" rx="5" fill="${S.glass}" stroke-width="3"/>
     <rect x="-8" y="-15" width="16" height="14" rx="2.5" fill="${color}" stroke="none"/>`;
 }
+
+/** A sketch on a sheet of paper: a wonky face, 30 by 36 units. */
+function mugshotSketch(color: string, mouth: string): string {
+  return `<rect x="-15" y="-18" width="30" height="36" rx="3" fill="${M.paper}" stroke-width="3"/>
+    <circle cx="0" cy="-1" r="9.5" fill="${color}" stroke-width="2.5"/>
+    <g stroke="none" fill="${M.ink}"><circle cx="-3.5" cy="-3" r="1.6"/><circle cx="3.5" cy="-3" r="1.6"/></g>
+    <path d="${mouth}" fill="none" stroke-width="2"/>`;
+}
+
+/** A pencil, pointing down. */
+const MUGSHOT_PENCIL = `<path d="M-6 -20 H6 V10 L0 21 L-6 10 Z" fill="${M.sun}" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M-6 -20 H6 V-12 H-6 Z" fill="${M.pink}" stroke-width="3" stroke-linejoin="round"/>`;
 
 export const GAME_CARDS: Record<PartyKind, GameCard> = {
   fuse: {
@@ -138,6 +161,25 @@ export const GAME_CARDS: Record<PartyKind, GameCard> = {
       { x: 126, y: 6, r: 16, svg: slapdashPhone(S.pink) },
       { x: 162, y: 60, r: -12, svg: slapdashPhone(S.sky) },
       { x: 174, y: 122, r: 24, svg: slapdashPhone(S.red) },
+    ],
+  },
+  mugshot: {
+    blurb: 'Glimpse a suspect, sketch them from memory, and see if the room can pick them out.',
+    head: `<ellipse cx="-30" cy="2" rx="6" ry="8" fill="${M.lilac}"/><ellipse cx="30" cy="2" rx="6" ry="8" fill="${M.lilac}"/>
+      <path d="M-29 -10 C-29 -34 29 -34 29 -10 V8 C29 26 16 34 0 34 C-16 34 -29 26 -29 8 Z" fill="${M.lilac}"/>
+      <path d="M-31 -8 C-34 -36 -6 -46 6 -38 C24 -42 35 -26 30 -8 C22 -20 -4 -14 -12 -22 C-16 -14 -26 -16 -31 -8 Z" fill="${M.orange}" stroke-linejoin="round"/>
+      <g stroke="none">
+        <circle cx="-11" cy="0" r="6" fill="${M.paper}"/><circle cx="11" cy="0" r="6" fill="${M.paper}"/>
+        <circle cx="-8.5" cy="1" r="3" fill="${M.ink}"/><circle cx="13.5" cy="1" r="3" fill="${M.ink}"/>
+      </g>
+      <path d="M-19 -9 L-5 -6 M5 -9 L19 -12" fill="none" stroke-width="4" stroke-linecap="round"/>
+      <path d="M-10 19 Q4 23 12 13" fill="none" stroke-width="3.5" stroke-linecap="round"/>`,
+    bits: [
+      { x: 22, y: -8, r: -14, svg: mugshotSketch(M.pink, 'M-4 3 Q0 7 4 3') },
+      { x: 0, y: 36, r: 24, svg: MUGSHOT_PENCIL },
+      { x: 126, y: 6, r: 12, svg: mugshotSketch(M.orange, 'M-4 5 Q0 1 4 5') },
+      { x: 162, y: 62, r: -24, svg: MUGSHOT_PENCIL },
+      { x: 174, y: 124, r: -8, svg: mugshotSketch(M.lilac, 'M-4 4 H4') },
     ],
   },
   wobble: {
