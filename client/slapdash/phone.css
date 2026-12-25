@@ -165,8 +165,22 @@ body.phone input { -webkit-user-select: text; user-select: text; }
 /* ------------------------------------------------------------ the pads */
 
 #s-pads { padding: 0; overflow: hidden; background: #000; touch-action: none; }
-.pads { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 6px; }
-@media (orientation: landscape) { .pads { flex-direction: row; } }
+/* The browser's bars are just past the page's edges, and a slap that lands on one stops the game. So
+   the pads keep clear of them, more so at the bottom, where iPhones have their buttons. Taps in the
+   gap do nothing. */
+.pads {
+  position: absolute;
+  inset: calc(48px + env(safe-area-inset-top)) 0 calc(64px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+@media (orientation: landscape) {
+  .pads { flex-direction: row; top: calc(40px + env(safe-area-inset-top)); bottom: calc(32px + env(safe-area-inset-bottom)); }
+}
+/* No bars to avoid: full screen, or opened from the home screen. */
+html:fullscreen .pads { inset: 0; }
+@media (display-mode: standalone), (display-mode: fullscreen) { .pads { inset: 0; } }
 .pads.whole .pad[data-half='1'] { display: none; }
 .pad {
   position: relative;
@@ -219,6 +233,17 @@ body.phone input { -webkit-user-select: text; user-select: text; }
   background: var(--walnut-deep);
   font-size: 19px;
   font-weight: 700;
+}
+
+.pad-cover {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--walnut-deep);
+  color: var(--sun);
+  font-size: 28px;
 }
 
 /* ------------------------------------------------------------ results */

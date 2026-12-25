@@ -102,7 +102,8 @@ export function rememberCodeInUrl(code: string | null): void {
   if (code) url.searchParams.set('code', code);
   else url.searchParams.delete('code');
   url.searchParams.delete('name');
-  history.replaceState(null, '', url);
+  // Keeps the state, which says whether this entry is the back button's (guard.ts).
+  history.replaceState(history.state, '', url);
 }
 
 // ---------------------------------------------------------------- sound

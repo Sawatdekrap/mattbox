@@ -21,6 +21,7 @@ what is specific to Slapdash.
 | `src/game/slapdash/messages.ts`                          | Types for every message, both ways (types only)                              |
 | `src/game/slapdash/shared.ts`                            | The modes' names and words, and the 24 looks                                 |
 | `client/slapdash/index.html`, `play.ts`                  | Phone page                                                                   |
+| `client/slapdash/guard.ts`                               | Keeps the browser's bars and back button from interrupting a match           |
 | `client/slapdash/host.html`, `host.ts`                   | Big screen                                                                   |
 | `client/slapdash/introScript.ts`                         | What happens in each intro, as data: lights, taps, scores (no DOM)           |
 | `client/slapdash/intro.ts`                               | Draws an intro on the big screen                                             |
@@ -111,7 +112,14 @@ was on the phone. With too few phones left (none, for Echo), Echo and Eliminatio
   up to 0.3 s, and waits that long for a late tap before calling the round.
 - **Rush sends scores alone, to the big screen only**, and each phone only its own pads. Don't
   broadcast the whole state on every slap: with 24 players that's a lot of traffic.
-- **Phones say when they're hidden** (`awake`), because a dead link takes up to 15 s to notice.
+- **Phones say when they're hidden** (`awake`), because a dead link takes up to 15 s to notice. In
+  play, that includes the browser covering a visible page, such as the address bar's keyboard. The
+  phone then says "Tap to bring this phone back", and that tap does nothing else.
+- **Keep slaps off the browser's bars.** A page can't block taps on them. Phones go full screen on the
+  Join tap, and again on letting go of the hold button. iPhones can't, so without full screen the
+  pads stop short of the top and bottom edges: keep that gap, and don't put anything to tap in it.
+  Back is absorbed during a match by a spare history entry, which has to be added during a tap or
+  browsers skip it. It's best effort: pressing Back repeatedly can still leave.
 - **`pid` is the phone's private rejoin key** in `hello` and `you`, and a public id in `kick`.
 - **Player names never go into `innerHTML` unescaped.** Use `esc()` or `textContent`.
 

@@ -30,6 +30,7 @@ import {
   sound,
   tileHTML,
 } from './common';
+import { goFullscreen, guardBack, watchCover } from './guard';
 
 /** What this phone remembers across reloads. `pid` is its private rejoin key. */
 interface Me {
@@ -75,6 +76,10 @@ let editing = false;
 let removedNote: string | undefined;
 
 let code: string | null = partyCodeFromUrl();
+// Set up before connecting, as a new connection reports them.
+const cover = watchCover(() => checkAwake());
+/** What the game was last told: whether this phone can be a pad. */
+let awake = true;
 const suggestedName = (new URLSearchParams(location.search).get('name') || '').slice(0, 16);
 const net = connect('player', {
   onMessage,
@@ -82,7 +87,8 @@ const net = connect('player', {
     code = party.code;
     rememberCodeInUrl(code);
     net.send({ t: 'hello', pid: me.pid, name: me.name, look: me.look });
-    if (document.visibilityState !== 'visible') net.send({ t: 'awake', on: false });
+    awake = isAwake();
+    if (!awake) net.send({ t: 'awake', on: false });
   },
   onStatus: up => {
     $('#conn').hidden = up;
@@ -146,6 +152,7 @@ function applyState(s: StateMessage): void {
   if (s.phase !== 'ready') letGo();
   if (s.phase !== 'play') clearPads();
   if (s.phase !== 'countdown') stopCountdown();
+  checkAwake();
   const you = mine();
   // Changing your name waits if a match starts: the phone's needed on the table.
   if (s.phase !== 'lobby' && s.phase !== 'results') editing = false;
@@ -174,11 +181,52 @@ async function keepAwake(): Promise<void> {
     /* not available over plain http, or refused to save battery */
   }
 }
-document.addEventListener('visibilitychange', () => {
-  const on = document.visibilityState === 'visible';
+
+/** Something of the browser's, like the address bar, is over the pads. Only matters in play. */
+const isCovered = (): boolean => S.phase === 'play' && cover.covered;
+const isAwake = (): boolean => document.visibilityState === 'visible' && !isCovered();
+
+/** Tells the game when this phone stops being any use as a pad, and when it's back. */
+function checkAwake(): void {
+  $('#padCover').hidden = !isCovered();
+  const on = isAwake();
+  if (on === awake) return;
+  awake = on;
   if (!on) letGo();
   net.send({ t: 'awake', on });
   if (on && S.phase && S.phase !== 'lobby') void keepAwake();
+}
+document.addEventListener('visibilitychange', checkAwake);
+
+// ---------------------------------------------------------------- keeping the browser out of the way
+
+addEventListener(
+  'pointerdown',
+  e => {
+    const wasCovered = isCovered();
+    cover.touched();
+    if (!wasCovered) return;
+    // This tap only brings the phone back. What was lit under it has moved on.
+    e.preventDefault();
+    e.stopPropagation();
+    checkAwake();
+  },
+  true
+);
+
+const inMatch = (): boolean => S.phase === 'ready' || S.phase === 'countdown' || S.phase === 'play';
+
+/** The touch that pressed the hold button. It often lifts after the button has gone. */
+let startTouch: number | null = null;
+addEventListener('pointerup', e => {
+  if (inMatch()) guardBack();
+  if (e.pointerId !== startTouch) return;
+  startTouch = null;
+  goFullscreen();
+});
+addEventListener('popstate', () => {
+  rememberCodeInUrl(code);
+  if (inMatch()) guardBack();
 });
 
 // ---------------------------------------------------------------- join
@@ -205,6 +253,7 @@ $('#joinForm').addEventListener('submit', e => {
   }
   const name = nameInput.value.trim();
   if (!name) return nameInput.focus();
+  goFullscreen();
   me = { ...me, name };
   store.set(me);
   editing = false;
@@ -308,6 +357,7 @@ function renderHold(): void {
 holdBtn.addEventListener('pointerdown', e => {
   // Capture, so a thumb that slides off the button still counts.
   holdBtn.setPointerCapture(e.pointerId);
+  startTouch = e.pointerId;
   setHold(e.pointerId);
 });
 for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
@@ -324,7 +374,7 @@ holdBtn.addEventListener('blur', () => holder === 'key' && letGo());
 addEventListener('contextmenu', e => {
   if (S.phase) e.preventDefault();
 });
-for (const el of [holdBtn, $('#pads')]) {
+for (const el of [holdBtn, $('#s-pads')]) {
   el.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
 }
 
