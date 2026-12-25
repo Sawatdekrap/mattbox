@@ -80,6 +80,7 @@ function show(id: string): void {
 function onMessage(m: SlapdashServerMessage): void {
   if (m.t === 'state') applyState(m);
   else if (m.t === 'score') onScore(m.id, m.score);
+  else if (m.t === 'note') sound.note(m.note);
 }
 
 function applyState(s: StateMessage): void {
@@ -391,7 +392,8 @@ function renderStage(match: MatchView, entered: boolean, before: Before): void {
     case 'pass': {
       headline('Got it!', 'good', entered);
       sub.textContent = `All ${match.length} hops. The next run is one longer.`;
-      if (entered) sound.good();
+      // After the last tap's own note.
+      if (entered) sound.good(0.25);
       break;
     }
     case 'miss': {
@@ -401,7 +403,7 @@ function renderStage(match: MatchView, entered: boolean, before: Before): void {
         (match.lives === 0
           ? 'That was your last life.'
           : `${match.lives} ${match.lives === 1 ? 'life' : 'lives'} left.`);
-      if (entered) sound.lose();
+      if (entered) sound.wrong();
       break;
     }
     case 'wait': {

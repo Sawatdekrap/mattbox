@@ -131,8 +131,6 @@ function onMessage(m: SlapdashServerMessage): void {
       return onPad(m);
     case 'right':
       return onRight(m.half, m.look);
-    case 'wrong':
-      return onWrong(m.half);
     case 'you':
       me = { pid: m.pid, name: m.name, look: m.look };
       return store.set(me);
@@ -310,8 +308,8 @@ $('#modePicks').addEventListener('click', e => {
   sound.pop();
 });
 $('#vipStart').addEventListener('click', () => net.send({ t: 'start' }));
-$('#vipAgain').addEventListener('click', () => net.send({ t: 'start' }));
-$('#vipLobby').addEventListener('click', () => net.send({ t: 'lobby' }));
+$('#vipAgain').addEventListener('click', () => settled() && net.send({ t: 'start' }));
+$('#vipLobby').addEventListener('click', () => settled() && net.send({ t: 'lobby' }));
 $('#skipIntro').addEventListener('click', () => net.send({ t: 'skip' }));
 $('#readyBack').addEventListener('click', () => net.send({ t: 'lobby' }));
 
@@ -426,14 +424,16 @@ interface Pad {
   litAt: number;
 }
 const pads: Pad[] = $$('.pad').map(el => ({ el, cell: null, litAt: 0 }));
-let press: PadMessage['press'] = null;
+let press: PadMessage['press'] = false;
 /** Lightings already tapped, so an update sent before the game heard doesn't bring one back. */
 let tapped = new Set<number>();
 
-const CROSS = '<path d="M20 20 L80 80 M80 20 L20 80"/>';
+const CROSS_LINES = 'M20 20 L80 80 M80 20 L20 80';
+/** Edged in ink, so it shows on a red tile too. */
+const CROSS = `<svg class="cross" viewBox="0 0 100 100"><path class="edge" d="${CROSS_LINES}"/><path d="${CROSS_LINES}"/></svg>`;
 
 function clearPads(): void {
-  press = null;
+  press = false;
   tapped = new Set();
   for (const pad of pads) {
     pad.cell = null;
@@ -451,27 +451,36 @@ function showPads(): void {
 function onPad(m: PadMessage): void {
   press = m.press;
   $('#pads').classList.toggle('whole', m.whole);
+  const missed = m.cells.some(
+    (cell, half) => cell?.kind === 'miss' && cell.n !== pads[half].cell?.n
+  );
   pads.forEach((pad, half) => {
     const sent = m.cells[half];
     const cell = sent && !tapped.has(sent.n) ? sent : null;
     if (cell?.n === pad.cell?.n) return;
     pad.cell = cell;
     draw(pad);
-    if (cell?.note != null) sound.note(cell.note);
   });
+  if (missed) buzz([60, 40, 60]);
 }
 
 function draw(pad: Pad): void {
   const { cell, el } = pad;
   if (!cell) {
-    el.querySelector('.tile')?.remove();
-    el.querySelector('.cross')?.remove();
+    el.querySelectorAll('.tile, .cross, .out-name').forEach(part => part.remove());
     return;
   }
-  const tint = cell.kind === 'fake' ? cell.tint : cell.look;
-  el.innerHTML =
-    tileHTML(cell.look, tint, cell.kind === 'out' ? 'in out' : 'in') +
-    (cell.kind === 'out' ? `<svg class="cross" viewBox="0 0 100 100">${CROSS}</svg>` : '');
+  if (cell.kind === 'miss') {
+    el.innerHTML = CROSS;
+  } else if (cell.kind === 'out') {
+    const name = S.players.find(p => p.look === cell.look)?.name;
+    el.innerHTML =
+      tileHTML(cell.look, cell.look, 'in') +
+      CROSS +
+      (name ? `<b class="out-name">${esc(name)} is out</b>` : '');
+  } else {
+    el.innerHTML = tileHTML(cell.look, cell.kind === 'fake' ? cell.tint : cell.look, 'in');
+  }
   pad.litAt = performance.now();
   requestAnimationFrame(() => {
     if (pad.cell === cell) pad.litAt = performance.now();
@@ -496,10 +505,9 @@ $('#pads').addEventListener('pointerdown', e => {
   const { cell } = pad;
   const ms = Math.max(0, performance.now() - pad.litAt);
   if (press) {
-    // Echo: the pad lights and sounds under the finger. The game says if it was wrong.
+    // Echo: the pad lights under the finger. The big screen plays its note, or a buzzer.
     net.send({ t: 'tap', half: index, n: cell?.n ?? 0, ms });
     effect(pad, tileHTML(null, null, 'in'), 220);
-    sound.note(press.notes[index]);
     buzz(12);
     return;
   }
@@ -526,12 +534,6 @@ function onRight(half: 0 | 1, look: number): void {
   effect(pads[half], tileHTML(look, look, 'in'), 420);
 }
 
-function onWrong(half: 0 | 1): void {
-  effect(pads[half], `<svg class="nope" viewBox="0 0 100 100">${CROSS}</svg>`, 720);
-  sound.bad();
-  buzz([60, 40, 60]);
-}
-
 // ---------------------------------------------------------------- results
 
 function scoreText(r: ResultsView, score: number): string {
@@ -540,16 +542,27 @@ function scoreText(r: ResultsView, score: number): string {
   return score ? `Fastest tap: ${seconds(score)}` : 'No taps this time';
 }
 
+/** The buttons come up under hands that are still slapping, so they wait a moment. */
+const SETTLE_MS = 1500;
+let resultsAt = 0;
+const settled = (): boolean => performance.now() - resultsAt > SETTLE_MS;
+
 function showResults(you: PlayerView, before: Phase | null): void {
   const r = S.results;
   if (!r) return;
   showScreen('results');
   const winners = r.winners.map(byId).filter(p => p !== undefined);
   const mineRow = r.standings.find(s => s.id === you.id);
-  // Every phone shows the winner: they're all still on the table.
-  const shown = r.together || winners.length === 0 ? [you] : winners;
-  $('#resTiles').innerHTML = shown.map(p => tileHTML(p.look)).join('');
-  $('#resTiles').classList.toggle('many', shown.length > 2);
+  if (before !== 'results') resultsAt = performance.now();
+  // Every phone fills with the winner, or winners: they're all still on the table.
+  const takeover = !r.together && winners.length > 0;
+  $('#s-results').classList.toggle('takeover', takeover);
+  const tiles = $('#resTiles');
+  const shown = takeover ? winners : [you];
+  const html = shown.map(p => tileHTML(p.look)).join('');
+  // Left alone when nothing changed, so a later update doesn't replay the entrance.
+  if (before !== 'results' || tiles.childElementCount !== shown.length) tiles.innerHTML = html;
+  tiles.style.setProperty('--cols', String(shown.length < 4 ? 1 : shown.length < 9 ? 2 : 4));
   const won = r.winners.includes(you.id) && !r.together;
   $('#resTitle').textContent = r.together
     ? r.standings.length > 1

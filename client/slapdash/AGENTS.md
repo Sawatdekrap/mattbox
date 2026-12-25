@@ -40,7 +40,9 @@ lobby → intro → ready → countdown → play → results.
   connected phone has its button held, for 0.7 s together. Letting go calls it off. Someone who
   joins now has to hold too, and a phone that disconnects isn't waited for.
 - **Countdown.** 3 seconds, with the mode's one-line how-to. Hands can come off.
-- **Play**, then **results**, on the big screen and on every phone.
+- **Play**, then **results**, on the big screen and on every phone. When someone has won, their icon
+  fills every phone, with "<name> wins!" under it. Players who tie share the screen. The VIP's
+  buttons ignore taps for the first 1.5 s, as hands are still slapping.
 
 ## The rules
 
@@ -57,12 +59,14 @@ else's.
   plays it back: each hop is for the player whose icon it was, and they work out between them who's
   next and where. The game only checks that it was the right phone. All correct, and the next run is a
   hop longer and slightly faster. A wrong phone, or 8 s without a tap, costs one of the team's 3
-  lives, and they get a new run of the same length. Runs start at 3 hops. The score is the longest
+  lives, and they get a new run of the same length. A miss puts a
+  red cross on both halves of every phone for 1.2 s, then shows whose icon it was and where. Runs start at 3 hops. The score is the longest
   run, shared by everyone, and nobody gets a win for it. With one phone its two halves are the pads.
 - **Elimination** (from 2 players). Dark for 2 to 7.5 s, with tricks in most rounds: flashes of
   white, a colour with no icon, an icon in the wrong colours, or the look of someone who isn't in.
   Then everyone still in lights up at once. The slowest tapped is out, as is anyone not tapped in
-  7 s, until one is left. Two rounds with no taps at all end the match with no winner.
+  7 s, until one is left. Each round ends with whoever went out, crossed through and named, filling
+  every phone. Two rounds with no taps at all end the match with no winner.
 
 **Phones that drop out mid-match** (they lock, or lose the Wi-Fi): Rush moves their icons to other
 phones; Echo starts a new run, without costing a life; Elimination plays the round again if an icon
@@ -72,16 +76,16 @@ was on the phone. With too few phones left (none, for Echo), Echo and Eliminatio
 
 **Theme: phones on a dark walnut table, lit up like arcade pads.** Flat, loud tiles on black glass.
 
-| Colour | Hex       | Used for                                                        |
-| ------ | --------- | --------------------------------------------------------------- |
-| Walnut | `#54301f` | Page background (with a faint warm glow)                        |
-| Deep   | `#38200f` | Cards and panels                                                |
-| Ink    | `#1c0f08` | Icons on tiles, shadows under display text, dark text           |
-| Glass  | `#0d0806` | A dark pad                                                      |
-| Paper  | `#fff4e3` | Text, the white trick (side `#e5cda8`)                          |
-| Sun    | `#ffcb3d` | Primary and hold buttons, whose go it is (side `#d6950f`)       |
-| Mint   | `#3ae3a4` | A held button, "Got it!", "Now!"                                |
-| Tomato | `#ff5a4e` | Going out, a wrong tap, the last 10 seconds, armed stop buttons |
+| Colour | Hex       | Used for                                                           |
+| ------ | --------- | ------------------------------------------------------------------ |
+| Walnut | `#54301f` | Page background (with a faint warm glow)                           |
+| Deep   | `#38200f` | Cards and panels                                                   |
+| Ink    | `#1c0f08` | Icons on tiles, shadows under display text, dark text              |
+| Glass  | `#0d0806` | A dark pad                                                         |
+| Paper  | `#fff4e3` | Text, the white trick (side `#e5cda8`)                             |
+| Sun    | `#ffcb3d` | Primary and hold buttons, whose go it is (side `#d6950f`)          |
+| Mint   | `#3ae3a4` | A held button, "Got it!", "Now!"                                   |
+| Tomato | `#ff5a4e` | Going out, a miss in Echo, the last 10 seconds, armed stop buttons |
 
 - **Looks** (`LOOKS`): the first 12 are an ink icon on a coloured tile. The second 12 use the same 12
   colours as a coloured icon and ring on black, with different icons, so no two are confusable.
@@ -91,9 +95,10 @@ was on the phone. With too few phones left (none, for Echo), Echo and Eliminatio
   pink, Echo is a dot echoing outwards on sky blue, and Elimination is a knocked-out face on tomato.
 - **Lives** are pink hearts, faded once lost.
 - **Icons** are one flat colour with cut-out details, to read from any side of the table.
-- **Sound:** phones make the sounds for what's on them (a note per pad in Echo, a slap in Rush), so
-  you can hear where things happen. The big screen does the countdown, a steady heartbeat under
-  the wait, "Now!", going out and the fanfare.
+- **Sound:** phones make the slaps, so you can hear where they land. The big screen does the rest:
+  Echo's notes (one per pad, for each hop and each right tap) and its buzzer for a miss, the
+  countdown, a steady heartbeat under the wait, "Now!", a "wup, wup, wuuup" for going out, and the
+  fanfare. Anything the whole room has to hear belongs there, as phones may be on silent.
 
 ## Rules for changes
 

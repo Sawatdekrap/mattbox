@@ -125,15 +125,14 @@ export interface Cell {
   /**
    * - `icon`: a player's look, to be tapped or watched.
    * - `out`: the look of a player who just went out.
+   * - `miss`: a red cross, on every pad at once when Echo's team gets one wrong.
    * - `fake`: a trick. It may have an icon (`look`), a colour (`tint`), both, or neither (white).
    */
-  kind: 'icon' | 'out' | 'fake';
+  kind: 'icon' | 'out' | 'miss' | 'fake';
   /** Whose icon, as an index into LOOKS. */
   look: number | null;
   /** Fakes: whose colours, as an index into LOOKS. */
   tint: number | null;
-  /** The note to play as it lights up. */
-  note: number | null;
 }
 
 /** What one phone shows. Sent to that phone only, whenever it changes. */
@@ -142,8 +141,8 @@ export interface PadMessage {
   /** The whole phone is one pad, drawn from cells[0]. */
   whole: boolean;
   cells: [Cell | null, Cell | null];
-  /** Echo: a tap flashes the pad and plays its note, done by the phone at once. */
-  press: { notes: [number, number] } | null;
+  /** Echo: a tap flashes the pad, done by the phone at once. */
+  press: boolean;
 }
 
 /** Rush: a player's new score, for the big screen. */
@@ -153,16 +152,21 @@ export interface ScoreMessage {
   score: number;
 }
 
+/** Echo: a pad's note, for the big screen to play as an icon hops or is tapped back. */
+export interface NoteMessage {
+  t: 'note';
+  note: number;
+}
+
 export type SlapdashServerMessage =
   | StateMessage
   | PadMessage
   | ScoreMessage
+  | NoteMessage
   /** This phone's private rejoin key, and what it's remembered by. */
   | { t: 'you'; pid: string; name: string; look: number }
   /** Echo: the tap on this pad was right, and this is whose icon was there. */
   | { t: 'right'; half: 0 | 1; look: number }
-  /** Echo: the tap on this pad was wrong. */
-  | { t: 'wrong'; half: 0 | 1 }
   | { t: 'kicked' };
 
 // ---------------------------------------------------------------- pages → game

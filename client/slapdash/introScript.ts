@@ -37,7 +37,7 @@ export interface IntroTap {
   pad: Pad;
   at: number;
   side: Side;
-  sound: 'slap' | 'note' | 'bad';
+  sound: 'slap' | 'note' | 'wrong';
 }
 
 /** Under the phones: a line for each player, or the team's lives. */
@@ -141,12 +141,14 @@ export const INTRO_SCRIPTS: Record<ModeId, IntroScript> = {
       {
         lit: [
           { pad: [0, 0], icon: 'you', from: 900, until: 1700 },
-          { pad: [1, 0], from: 2200, until: 3600, mark: 'wrong' },
-          { pad: [2, 0], icon: 'b', from: 2500, until: END, mark: 'do' },
+          { pad: [0, 0], from: 2200, until: 3400, mark: 'wrong' },
+          { pad: [1, 0], from: 2200, until: 3400, mark: 'wrong' },
+          { pad: [2, 0], from: 2200, until: 3400, mark: 'wrong' },
+          { pad: [2, 0], icon: 'b', from: 3400, until: END, mark: 'do' },
         ],
         taps: [
           { pad: [0, 0], at: 900, side: 'left', sound: 'note' },
-          { pad: [1, 0], at: 2200, side: 'right', sound: 'bad' },
+          { pad: [1, 0], at: 2200, side: 'right', sound: 'wrong' },
         ],
         tally: [
           [0, { lives: 3 }],

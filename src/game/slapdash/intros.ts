@@ -28,7 +28,7 @@ export const INTROS: Record<ModeId, readonly IntroStep[]> = {
   echo: [
     { title: 'Watch the icons hop', text: 'Remember which icon was on which phone', ms: 5000 },
     { title: 'Now play it back together', text: 'Tap the phone where your icon was', ms: 5200 },
-    { title: "Work out who's next", text: 'A wrong phone costs the team one of 3 lives', ms: 4400 },
+    { title: "Work out who's next", text: 'A wrong phone costs the team one of 3 lives', ms: 5000 },
   ],
   elimination: [
     { title: 'Wait for it', text: 'Ignore flashes and odd colours', ms: 4400 },

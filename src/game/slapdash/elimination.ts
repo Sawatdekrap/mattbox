@@ -185,8 +185,8 @@ export class Elimination implements Mode {
     this.justOut = losers.map(player => player.id);
     if (losers.length > 0) this.out.push(this.justOut);
     const { board } = this.table;
-    board.reset();
-    // Every phone shows who's out, sharing the pads when several went at once.
+    // Every phone shows who's out: all of it for one player, or sharing the pads when several went.
+    board.reset(losers.length === 1);
     if (losers.length > 0) {
       board
         .slots()

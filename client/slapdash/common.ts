@@ -232,22 +232,57 @@ class Sound {
     this.tone(165, 0.2, { type: 'square', vol: 0.08, at: 0.1, slide: 0.6 });
   }
 
-  good(): void {
+  good(at = 0): void {
     [0, 4, 7, 12].forEach((s, k) =>
-      this.tone(523.25 * Math.pow(2, s / 12), 0.2, { type: 'triangle', vol: 0.16, at: k * 0.06 })
+      this.tone(523.25 * Math.pow(2, s / 12), 0.2, {
+        type: 'triangle',
+        vol: 0.16,
+        at: at + k * 0.06,
+      })
     );
   }
 
-  /** Someone's out: a sad slide down. */
+  /** The team got one wrong: a game show's two-blast buzzer. */
+  wrong(): void {
+    for (const [at, dur] of [
+      [0, 0.2],
+      [0.26, 0.55],
+    ]) {
+      this.tone(147, dur, { type: 'sawtooth', vol: 0.2, at });
+      this.tone(156, dur, { type: 'square', vol: 0.12, at });
+    }
+  }
+
+  /** Someone's out: wup, wup, wuuup, on a muted trombone. */
   lose(): void {
-    [392, 370, 349].forEach((f, k) =>
-      this.tone(f, k === 2 ? 0.6 : 0.24, {
-        type: 'triangle',
-        vol: 0.2,
-        at: k * 0.24,
-        slide: k === 2 ? 0.7 : 0.97,
-      })
-    );
+    this.wup(311, 0.26, 0);
+    this.wup(294, 0.26, 0.3);
+    this.wup(277, 0.75, 0.6);
+  }
+
+  /** One sagging brass note. The filter opening and closing is what says "wup". */
+  private wup(freq: number, dur: number, at: number): void {
+    const { ctx, out } = this;
+    if (!ctx || !out || !this.ready()) return;
+    const t = ctx.currentTime + at;
+    const o = ctx.createOscillator();
+    const f = ctx.createBiquadFilter();
+    const g = ctx.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(freq, t);
+    o.frequency.exponentialRampToValueAtTime(freq * 0.88, t + dur);
+    f.type = 'lowpass';
+    f.Q.value = 4;
+    f.frequency.setValueAtTime(250, t);
+    f.frequency.exponentialRampToValueAtTime(1500, t + 0.09);
+    f.frequency.exponentialRampToValueAtTime(250, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.3, t + 0.03);
+    g.gain.setValueAtTime(0.3, t + dur * 0.6);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(f).connect(g).connect(out);
+    o.start(t);
+    o.stop(t + dur + 0.02);
   }
 
   /** Every icon at once. */

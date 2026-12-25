@@ -124,7 +124,7 @@ export function playIntro(mode: ModeId, startsAt: number, looks: readonly number
     for (const tap of step.taps ?? []) {
       if (!due(tap.at)) continue;
       if (tap.sound === 'note') sound.note(tap.pad[0]);
-      else if (tap.sound === 'bad') sound.bad();
+      else if (tap.sound === 'wrong') sound.wrong();
       else sound.slap(tap.pad[0] * 2 + tap.pad[1]);
     }
   };

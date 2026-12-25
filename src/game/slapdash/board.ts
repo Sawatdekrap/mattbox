@@ -19,8 +19,7 @@ export class Board {
   private readonly pads = new Map<string, [Cell | null, Cell | null]>();
   private readonly dirty = new Set<string>();
   private whole = false;
-  private press: PadMessage['press'] = null;
-  private pressNote: (slot: Slot) => number = () => 0;
+  private press = false;
   private n = 0;
 
   constructor(private readonly send: (phone: string, message: PadMessage) => void) {}
@@ -52,7 +51,7 @@ export class Board {
   /** Clears every pad, and makes each phone one pad or two. */
   reset(whole = false): void {
     this.whole = whole;
-    this.press = null;
+    this.press = false;
     for (const phone of this.pads.keys()) this.pads.set(phone, [null, null]);
     this.touchAll();
   }
@@ -79,7 +78,7 @@ export class Board {
   light(slot: Slot, lit: Lit | null): void {
     const cells = this.pads.get(slot.phone);
     if (!cells) return;
-    cells[slot.half] = lit && { look: null, tint: null, note: null, ...lit, n: ++this.n };
+    cells[slot.half] = lit && { look: null, tint: null, ...lit, n: ++this.n };
     this.dirty.add(slot.phone);
   }
 
@@ -87,10 +86,9 @@ export class Board {
     for (const slot of this.slots()) this.light(slot, lit);
   }
 
-  /** Has phones flash a pad and play its note by themselves when it's tapped, or null to stop. */
-  onPress(note: ((slot: Slot) => number) | null): void {
-    this.press = note && { notes: [0, 0] };
-    this.pressNote = note ?? (() => 0);
+  /** Whether phones flash a pad by themselves when it's tapped. */
+  setPress(on: boolean): void {
+    this.press = on;
     this.touchAll();
   }
 
@@ -103,9 +101,7 @@ export class Board {
       t: 'pad',
       whole: this.whole,
       cells: [...cells],
-      press: this.press && {
-        notes: [this.pressNote({ phone, half: 0 }), this.pressNote({ phone, half: 1 })],
-      },
+      press: this.press,
     });
   }
 

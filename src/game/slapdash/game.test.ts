@@ -410,6 +410,18 @@ describe('echo', () => {
     expect(watch(t)).toHaveLength(4);
   });
 
+  it('has the big screen play a note for every hop, and the same ones as they are tapped', () => {
+    const t = setup(3, 'echo');
+    t.start();
+    const notes = () => t.host.sent.filter(m => m.t === 'note').map(m => m.note as number);
+    const run = watch(t);
+    const shown = notes();
+    expect(shown).toHaveLength(3);
+    playBack(t, run);
+    expect(notes()).toEqual([...shown, ...shown]);
+    expect(t.phones.some(phone => phone.last('note'))).toBe(false);
+  });
+
   it('never tells the phones or the big screen who is next', () => {
     const t = setup(3, 'echo');
     t.start();
@@ -417,7 +429,7 @@ describe('echo', () => {
     expect(t.view().match.turn).toBeNull();
     for (const phone of t.phones) {
       expect(phone.last('pad')).toMatchObject({ cells: [null, null] });
-      expect(phone.last('pad')!.press).not.toHaveProperty('look');
+      expect(phone.last('pad')!.press).toBe(true);
     }
   });
 
@@ -434,7 +446,16 @@ describe('echo', () => {
       else t.tap(t.game.board.slots().find(slot => slot.phone !== run[0].phone)!);
       expect(t.view().match).toMatchObject({ stage: 'miss', lives });
       expect([...t.game.players.values()].some(player => player.out)).toBe(false);
-      t.game.advance(2600);
+      // A cross on both halves of every phone, then the icon where it should have been.
+      for (const phone of t.phones) {
+        expect(phone.last('pad')).toMatchObject({
+          whole: false,
+          cells: [{ kind: 'miss' }, { kind: 'miss' }],
+        });
+      }
+      t.game.advance(1200);
+      expect(t.lit()).toHaveLength(1);
+      t.game.advance(1800);
     }
     expect(t.game.results).toMatchObject({ together: true, winners: [] });
     expect(t.game.results!.standings.map(s => [s.place, s.score])).toEqual([
@@ -511,6 +532,12 @@ describe('elimination', () => {
         t.tap(at, t.game.clock);
       }
       expect(t.view().match).toMatchObject({ stage: 'out', justOut: [slowest.id] });
+      for (const phone of t.phones) {
+        expect(phone.last('pad')).toMatchObject({
+          whole: true,
+          cells: [{ kind: 'out', look: slowest.look }, null],
+        });
+      }
       t.game.advance(2600);
     }
     expect(t.game.phase).toBe('results');

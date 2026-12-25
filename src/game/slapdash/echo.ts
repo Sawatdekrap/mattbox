@@ -14,7 +14,9 @@ const HOP_GAP_MS = 180;
 /** Too slow with a tap counts as a miss. Long enough for the room to talk about who's next. */
 const TAP_LIMIT_MS = 8000;
 const PASS_MS = 1300;
-const MISS_MS = 2600;
+/** A miss: crosses on every pad, then where the tap should have been. */
+const CROSS_MS = 1200;
+const ANSWER_MS = 1800;
 
 /** One hop of a run: whose icon lights up, and where. */
 interface Hop {
@@ -37,6 +39,8 @@ export class Echo implements Mode {
   private length = FIRST_LENGTH;
   private lives = ECHO_LIVES;
   private pads: Slot[] = [];
+  /** Each phone is one pad. On a table with a single phone, its two halves are the pads. */
+  private whole = true;
   private run: Hop[] = [];
   private done = 0;
   /** Whose hop was just missed. Null until then, as the room has to work out who's next. */
@@ -56,8 +60,8 @@ export class Echo implements Mode {
   /** A fresh run at the current length. */
   private beginRun(): void {
     const { board } = this.table;
-    // On a table with a single phone, its two halves are the pads.
-    board.reset(board.phones.length > 1);
+    this.whole = board.phones.length > 1;
+    board.reset(this.whole);
     this.pads = board.slots();
     this.done = 0;
     this.turn = null;
@@ -94,14 +98,15 @@ export class Echo implements Mode {
     const { board } = this.table;
     const hop = this.run[index];
     if (!hop) {
-      board.onPress(slot => this.note(slot));
+      board.setPress(true);
       this.enter('repeat');
       this.awaitTap();
       return;
     }
     const lit = Math.max(HOP_MIN_MS, HOP_START_MS - HOP_STEP_MS * (this.round - 1));
-    board.light(hop.pad, { kind: 'icon', look: hop.look, note: this.note(hop.pad) });
+    board.light(hop.pad, { kind: 'icon', look: hop.look });
     board.flush();
+    this.table.note(this.note(hop.pad));
     this.table.schedule('step', lit, () => {
       board.light(hop.pad, null);
       board.flush();
@@ -115,11 +120,11 @@ export class Echo implements Mode {
     if (!this.pads.some(pad => sameSlot(pad, slot))) return;
     const hop = this.run[this.done];
     if (!sameSlot(slot, hop.pad)) {
-      this.table.wrong(slot);
       this.miss();
       return;
     }
     this.table.right(slot, hop.look);
+    this.table.note(this.note(slot));
     this.done += 1;
     if (this.done < this.run.length) {
       this.table.update();
@@ -128,7 +133,7 @@ export class Echo implements Mode {
     }
     // The run belongs to the whole team, so they all score it.
     for (const player of this.table.contenders()) player.score = this.length;
-    this.table.board.onPress(null);
+    this.table.board.setPress(false);
     this.enter('pass');
     this.table.schedule('step', PASS_MS, () => {
       this.round += 1;
@@ -146,13 +151,19 @@ export class Echo implements Mode {
     const hop = this.run[this.done];
     this.lives -= 1;
     this.turn = hop.player;
-    board.onPress(null);
-    // Where it should have been, and whose.
-    board.light(hop.pad, { kind: 'icon', look: hop.look });
+    // Both halves of every phone.
+    board.reset();
+    board.lightAll({ kind: 'miss' });
     this.enter('miss');
-    this.table.schedule('step', MISS_MS, () => {
-      if (this.lives > 0) return this.beginRun();
-      this.table.finish([this.table.contenders().map(player => player.id)], []);
+    this.table.schedule('step', CROSS_MS, () => {
+      // Where it should have been, and whose.
+      board.reset(this.whole);
+      board.light(hop.pad, { kind: 'icon', look: hop.look });
+      board.flush();
+      this.table.schedule('step', ANSWER_MS, () => {
+        if (this.lives > 0) return this.beginRun();
+        this.table.finish([this.table.contenders().map(player => player.id)], []);
+      });
     });
   }
 

@@ -225,6 +225,12 @@ export class SlapdashGame implements PartyGame {
     }
   }
 
+  private sendToHost(message: SlapdashServerMessage): void {
+    for (const [client, state] of this.clients) {
+      if (client.role === 'host' && state.ready) this.send(client, message);
+    }
+  }
+
   private isOnline(playerId: string): boolean {
     for (const state of this.clients.values()) if (state.playerId === playerId) return true;
     return false;
@@ -441,14 +447,8 @@ export class SlapdashGame implements PartyGame {
     cancel: key => this.cancel(key),
     random: max => this.random(max),
     update: () => this.broadcastState(),
-    scored: player => {
-      for (const [client, state] of this.clients) {
-        if (client.role === 'host' && state.ready) {
-          this.send(client, { t: 'score', id: player.id, score: player.score });
-        }
-      }
-    },
-    wrong: slot => this.sendToPlayer(slot.phone, { t: 'wrong', half: slot.half }),
+    scored: player => this.sendToHost({ t: 'score', id: player.id, score: player.score }),
+    note: note => this.sendToHost({ t: 'note', note }),
     right: (slot, look) => this.sendToPlayer(slot.phone, { t: 'right', half: slot.half, look }),
     finish: (ranking, winners) => this.finish(ranking, winners),
   };

@@ -25,8 +25,8 @@ export interface Table {
   update(): void;
   /** Sends just this player's score to the big screen: cheaper, for scores that change a lot. */
   scored(player: Contender): void;
-  /** Tells a phone that the tap on one of its pads was wrong. */
-  wrong(slot: Slot): void;
+  /** Has the big screen play a pad's note. */
+  note(note: number): void;
   /** Tells a phone that the tap on one of its pads was right, and whose icon belongs there. */
   right(slot: Slot, look: number): void;
   /** Ends the match. `ranking` is best first, with players who tied grouped together. */

@@ -198,15 +198,26 @@ html:fullscreen .pads { inset: 0; }
 .pad > .tile svg { width: 72cqmin; height: 72cqmin; }
 .pad > .tile.in svg { animation: pad-in 0.14s ease-out; }
 @keyframes pad-in { from { transform: scale(0.7); } }
-/* Who's out: their tile, crossed through. */
-.pad > .tile.out { filter: saturate(0.45) brightness(0.75); }
-.cross, .nope { position: absolute; inset: 0; margin: auto; width: 86cqmin; height: 86cqmin; }
-.cross path, .nope path { fill: none; stroke: var(--tomato); stroke-width: 13; stroke-linecap: round; }
-.nope { animation: nope 0.7s ease-out both; }
-@keyframes nope {
-  0% { transform: scale(1.5); opacity: 0; }
-  20%, 70% { transform: scale(1); opacity: 1; }
-  100% { opacity: 0; }
+/* Who's out, crossed through and named, or a cross on its own for a miss in Echo. */
+.cross { position: absolute; inset: 0; margin: auto; width: 86cqmin; height: 86cqmin; animation: pad-in 0.14s ease-out; }
+.cross path { fill: none; stroke: var(--tomato); stroke-width: 13; stroke-linecap: round; }
+.cross .edge { stroke: var(--ink); stroke-width: 19; }
+.out-name {
+  position: absolute;
+  left: 50%;
+  bottom: 4cqh;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 92cqw;
+  padding: 0.15em 0.7em 0.25em;
+  border-radius: 0.6em;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: min(9cqw, 11cqh);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
 }
 /* An icon slapped: its colour rushes out and fades. */
 .splat {
@@ -250,6 +261,31 @@ html:fullscreen .pads { inset: 0; }
 
 .res-tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .res-tiles .tile { font-size: 62px; animation: slam 0.45s var(--bounce) both; }
-.res-tiles.many .tile { font-size: 28px; }
 .res-title { font-family: var(--display); font-weight: 400; font-size: 42px; margin: 18px 0 0; color: var(--sun); text-shadow: 0 4px 0 var(--ink); line-height: 1.05; overflow-wrap: anywhere; }
 .res-mine { margin: 10px 0 24px; font-size: 19px; max-width: 28ch; }
+
+.res-panel { width: 100%; display: flex; flex-direction: column; align-items: center; }
+/* Someone won: their icon fills the phone like a lit pad, with the words in a panel under it. */
+#s-results.takeover { padding: 0; justify-content: flex-start; }
+.takeover .res-tiles {
+  flex: 1 1 0;
+  min-height: 30vh;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 6px;
+  background: #000;
+  overflow: hidden;
+}
+.takeover .res-tiles .tile { width: 100%; height: 100%; min-height: 0; border-radius: 0; box-shadow: none; overflow: hidden; animation: none; }
+.takeover .res-tiles .tile.neon { box-shadow: inset 0 0 0 10px var(--c); }
+.takeover .res-tiles .tile svg { width: 72%; height: 72%; animation: slam 0.45s var(--bounce) both; }
+.takeover .res-panel { flex: none; padding: 0 18px max(12px, env(safe-area-inset-bottom)); background: var(--walnut); }
+.takeover .res-title { margin-top: 12px; }
+.takeover .res-mine { margin-bottom: 12px; }
+@media (orientation: landscape) {
+  #s-results.takeover { flex-direction: row; }
+  .takeover .res-tiles { height: 100%; }
+  .takeover .res-panel { width: 46%; }
+}

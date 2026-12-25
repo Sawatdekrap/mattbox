@@ -325,6 +325,8 @@ shows a big button, and it begins when all of them are being held down at once.
   to stay on, where the browser allows it (`https://` only). One that locks or drops out has its
   icons moved to the others, and its owner plays on. They go full screen where the browser can.
   iPhones can't, so there the pads keep clear of the browser's bars.
+- **Shared moments fill every phone:** the winner's icon and name, a red cross when Echo's team gets
+  one wrong, and whoever just went out in Elimination.
 - **Pages:** `client/slapdash/index.html` (players) and `host.html` (big screen), in TypeScript.
   Rules in `src/game/slapdash/`, with a file for each mode.
 

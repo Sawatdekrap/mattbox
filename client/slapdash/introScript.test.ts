@@ -45,9 +45,7 @@ describe.each(MODES.map(({ id }) => ({ mode: id })))("$mode's intro", ({ mode })
         (a, b) => a - b
       );
       for (const [index, start] of starts.entries()) {
-        // Echo's answer to a wrong tap is the one exception: the cross, then the right phone.
-        if (index > 0 && mode !== 'echo')
-          expect(start - starts[index - 1]).toBeGreaterThanOrEqual(500);
+        if (index > 0) expect(start - starts[index - 1]).toBeGreaterThanOrEqual(500);
       }
     }
   });
