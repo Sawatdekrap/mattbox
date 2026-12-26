@@ -308,6 +308,9 @@ export function connectParty(
         break;
       }
       case 'party': {
+        if (message.data && typeof message.data === 'object' && 't' in message.data) {
+          if (message.data.t === 'kicked') netLog.info('the host kicked this player');
+        }
         handlers.onMessage(message.data);
         break;
       }

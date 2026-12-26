@@ -36,6 +36,7 @@ import {
   setLetters,
   sound,
 } from './common';
+import { LobbyPlayers } from '../party/lobbyPlayers';
 import { hostControls, twoClicks } from '../party/matchControls';
 
 const TIMES: [number, string][] = [
@@ -116,6 +117,7 @@ function onMessage(m: WobbleServerMessage): void {
 function applyState(s: StateMessage): void {
   const prev = S.phase;
   S = s;
+  if (s.phase !== 'lobby') lobbyPlayers.letGo();
   net.setBetweenMatches(s.phase === 'lobby' || s.phase === 'results', s.players.length);
   if (s.phase === 'lobby') {
     show('lobby');
@@ -213,36 +215,19 @@ function renderLobby(): void {
   lobbySeen = true;
 }
 
-const lpEls = new Map<string, HTMLButtonElement>();
-function renderLobbyPlayers(): void {
-  const box = $('#lobbyPlayers');
-  const ids = new Set(S.players.map(p => p.id));
-  for (const [id, el] of lpEls) {
-    if (!ids.has(id)) {
-      el.remove();
-      lpEls.delete(id);
-    }
-  }
-  for (const p of S.players) {
-    let el = lpEls.get(p.id);
-    if (!el) {
-      el = document.createElement('button');
-      el.type = 'button';
-      el.className = 'lp';
-      el.dataset.id = p.id;
-      box.appendChild(el);
-      lpEls.set(p.id, el);
-      if (lobbySeen) sound.pop();
-    }
-    el.classList.toggle('away', !p.connected);
-    el.setAttribute('aria-label', `${p.name}${p.connected ? '' : ', away'}. Click to remove.`);
-    el.innerHTML =
+const lobbyPlayers = new LobbyPlayers<PlayerView>($('#lobbyPlayers'), {
+  draw: (look, p) => {
+    look.innerHTML =
       `${avatarHTML(p)}<span class="nm">${esc(p.name)}</span>` +
-      (p.wins ? `<span class="wins">${p.wins} ${p.wins === 1 ? 'win' : 'wins'}</span>` : '') +
-      '<span class="kick">Remove</span>';
-  }
+      (p.wins ? `<span class="wins">${p.wins} ${p.wins === 1 ? 'win' : 'wins'}</span>` : '');
+  },
+  added: () => lobbySeen && sound.pop(),
+  kick: id => net.send({ t: 'kick', pid: id }),
+});
+function renderLobbyPlayers(): void {
+  lobbyPlayers.render(S.players);
   $('#lobbyEmpty').hidden = S.players.length > 0;
-  box.classList.toggle('many', S.players.length > 10);
+  $('#lobbyPlayers').classList.toggle('many', S.players.length > 10);
   fitLobbyPlayers();
   const here = S.players.filter(p => p.connected).length;
   $('#playerCount').textContent = S.players.length ? `${here} here` : '';
@@ -253,11 +238,6 @@ function fitLobbyPlayers(): void {
   box.classList.remove('crowd');
   if (box.scrollHeight > box.clientHeight + 1) box.classList.add('crowd');
 }
-
-$('#lobbyPlayers').addEventListener('click', e => {
-  const el = (e.target as Element).closest<HTMLElement>('.lp');
-  if (el?.dataset.id) net.send({ t: 'kick', pid: el.dataset.id });
-});
 
 const chip = (v: string | number, label: string, on: boolean): string =>
   `<button type="button" class="chip" role="radio" aria-checked="${on}" data-v="${v}">${esc(label)}</button>`;

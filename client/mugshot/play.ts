@@ -149,10 +149,8 @@ function onMessage(m: MugshotServerMessage): void {
     case 'sketch':
       return onSketch(m);
     case 'kicked':
-      me.pid = null;
-      store.set(me);
       S.you = null;
-      removedNote = 'The host removed you from the game. Join again whenever you like.';
+      removedNote = 'The host kicked you from the game. Join again whenever you like.';
       return showJoin(removedNote);
     default:
   }
@@ -241,6 +239,8 @@ $('#joinForm').addEventListener('submit', e => {
   me = { ...me, name, avatar: chosen };
   store.set(me);
   editing = false;
+  // They're coming back by choice, so not as the player who was kicked.
+  if (removedNote) me.pid = null;
   removedNote = undefined;
   nameInput.blur();
   codeInput.blur();

@@ -85,6 +85,8 @@ export class SlapdashGame implements PartyGame {
   settings: Settings = { ...DEFAULT_SETTINGS };
   results: ResultsView | null = null;
   readonly players = new Map<string, Player>();
+  /** Rejoin keys of players the big screen kicked. They can only come back by joining again. */
+  private readonly kicked = new Set<string>();
   readonly board = new Board((phone, message) => this.sendToPlayer(phone, message));
   private mode: Mode | null = null;
   private modeId: ModeId = 'rush';
@@ -245,6 +247,11 @@ export class SlapdashGame implements PartyGame {
       return;
     }
     const key = typeof message.pid === 'string' ? message.pid : undefined;
+    if (key && this.kicked.has(key)) {
+      this.send(client, { t: 'kicked' });
+      this.send(client, this.stateFor(state));
+      return;
+    }
     let player = key ? this.playerByKey(key) : undefined;
     // A phone from an earlier game, or one that was pruned: quietly re-create it from its memory.
     if (!player && typeof message.name === 'string' && message.name.trim()) {
@@ -309,6 +316,7 @@ export class SlapdashGame implements PartyGame {
     const player = this.players.get(playerId);
     if (!player) return;
     this.players.delete(playerId);
+    this.kicked.add(player.key);
     for (const [client, state] of this.clients) {
       if (state.playerId === playerId) {
         state.playerId = null;

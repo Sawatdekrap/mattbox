@@ -62,6 +62,9 @@ let me = loadMe();
 let state: StateView | null = null;
 let code: string | null = partyCodeFromUrl();
 let editing = false;
+// Why this phone is back on the join screen, kept until it joins again. The game follows a kick
+// with a state update, which would otherwise clear the note straight away.
+let removedNote: string | undefined;
 
 // The running minigame, and the round it's for.
 let running: { n: number; game: RunningGame } | null = null;
@@ -78,6 +81,12 @@ const net = connect('player', {
       case 'you': {
         me = { pid: message.pid as string, name: message.name as string };
         saveMe(me);
+        break;
+      }
+      case 'kicked': {
+        editing = false;
+        removedNote = 'The host kicked you from the game. Join again whenever you like.';
+        showJoin(removedNote);
         break;
       }
       case 'rank': {
@@ -147,6 +156,9 @@ $('#joinForm').addEventListener('submit', event => {
   const name = $<HTMLInputElement>('#name').value.trim();
   if (!name) return;
   editing = false;
+  // They're coming back by choice, so not as the player who was kicked.
+  if (removedNote) me.pid = undefined;
+  removedNote = undefined;
   me.name = name;
   saveMe(me);
   if (!code) {
@@ -198,7 +210,7 @@ function applyState(next: StateView): void {
   if (!you || editing) {
     stopGame();
     stopTutorial();
-    showJoin();
+    showJoin(you ? undefined : removedNote);
     return;
   }
   if (next.round?.n !== running?.n || (next.phase !== 'intro' && next.phase !== 'play')) stopGame();

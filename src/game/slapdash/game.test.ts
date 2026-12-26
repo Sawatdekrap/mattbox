@@ -233,6 +233,16 @@ describe('holding to start', () => {
 });
 
 describe('untrusted messages', () => {
+  it('keeps a kicked player out until they join again', () => {
+    const { game, host, phones, idOf } = setup(2);
+    const hello = { t: 'hello', pid: phones[1].last('you')!.pid, name: 'Bo' };
+    game.handle(host, { t: 'kick', pid: idOf(phones[1]) });
+    game.handle(phones[1], hello);
+    expect(game.players.size).toBe(1);
+    game.handle(phones[1], { t: 'join', name: 'Bo' });
+    expect(game.players.size).toBe(2);
+  });
+
   it('ignores nonsense', () => {
     const { game, host, phones, start } = setup(2);
     game.handle(host, { t: 'settings', settings: { mode: 'chess', rushSeconds: 9999 } });

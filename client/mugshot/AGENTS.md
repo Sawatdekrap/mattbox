@@ -33,7 +33,7 @@ or results.** The brief is 9 s in the first round and 5 s after that. A reveal h
 
 | Phase   | Big screen                                                                          | Phone                                                                                              |
 | ------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Lobby   | Logo, QR and code, players (click to remove), settings, Start match                 | Your buddy, the settings, how to play; the VIP gets Start match                                    |
+| Lobby   | Logo, QR and code, players (click one to kick them), settings, Start match                 | Your buddy, the settings, how to play; the VIP gets Start match                                    |
 | Brief   | Who's in each group, by case letter                                                 | Your case, and who else is on it                                                                   |
 | Memory  | The same                                                                            | Your photo                                                                                         |
 | Sketch  | The same, with a green ring and name for everyone who's done                        | The pad, 15 colours and a picker, thin, thick, fill, undo, Done                                    |

@@ -112,6 +112,8 @@ Each game chooses its own colours, but **fills the same roles**:
   - The first player to join (the VIP) can start from their phone.
   - The big screen has a Start button; Enter is a shortcut for it.
   - "Nobody's here yet. Scan the code to be first in."
+  - Clicking a player on the big screen picks them and shows **Kick** on their tile. Clicking them again
+    lets them go (`client/party/lobbyPlayers.ts`; each game draws its own tiles).
 - **Shared way to end a match**, with the same names in every game. The behaviour is in
   `client/party/matchControls.ts`, and each game brings the buttons and their looks:
 

@@ -46,6 +46,7 @@ import {
   svg,
   svgEl,
 } from './common';
+import { LobbyPlayers } from '../party/lobbyPlayers';
 import { hostControls } from '../party/matchControls';
 import type { Phase, PlayerView, ResultRowView, ResultsView, RoundView, StateView } from './common';
 import { bigText, burst, centerOf, flash, floatText, shake, shockwave } from './fx';
@@ -161,6 +162,7 @@ function applyState(next: StateView): void {
   net.setBetweenMatches(next.phase === 'lobby' || next.phase === 'winner', next.players.length);
   const changed = previous?.phase !== next.phase || previous.round?.n !== next.round?.n;
   document.body.dataset.phase = next.phase;
+  if (next.phase !== 'lobby') lobbyPlayers.letGo();
   if (changed) music.set(MOODS[next.phase], next.round?.n ?? 0);
   switch (next.phase) {
     case 'lobby': {
@@ -217,6 +219,21 @@ function joinUrl(withCode: boolean): string {
 
 let qrFor: string | null = null;
 const seenInLobby = new Set<string>();
+const lobbyPlayers = new LobbyPlayers<PlayerView>($('#lobbyPlayers'), {
+  draw: (look, player) => look.replaceChildren(avatar(player), el('span', 'nm', player.name)),
+  added(tile, player) {
+    if (seenInLobby.has(player.id)) return;
+    seenInLobby.add(player.id);
+    tile.classList.add('pop-in');
+    sound.blip(seenInLobby.size % 8);
+    requestAnimationFrame(() => {
+      const [x, y] = centerOf(tile);
+      burst(x, y, { count: 14, colors: [player.color, '#fff8ec', '#ffd23f'], spread: 110 });
+    });
+  },
+  kick: id => net.send({ t: 'kick', pid: id }),
+  resized: () => fitLobby(),
+});
 
 function renderLobby(): void {
   const s = state!;
@@ -237,27 +254,7 @@ function renderLobby(): void {
           `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`;
     });
   }
-  const box = $('#lobbyPlayers');
-  box.replaceChildren(
-    ...s.players.map(player => {
-      const chip = el(
-        'div',
-        `lp${player.connected ? '' : ' away'}`,
-        avatar(player),
-        el('span', 'nm', player.name)
-      );
-      if (!seenInLobby.has(player.id)) {
-        seenInLobby.add(player.id);
-        chip.classList.add('pop-in');
-        sound.blip(seenInLobby.size % 8);
-        requestAnimationFrame(() => {
-          const [x, y] = centerOf(chip);
-          burst(x, y, { count: 14, colors: [player.color, '#fff8ec', '#ffd23f'], spread: 110 });
-        });
-      }
-      return chip;
-    })
-  );
+  lobbyPlayers.render(s.players);
   renderPicks();
   $('#tutorialsBtn').setAttribute('aria-checked', String(s.tutorials));
   $('#lobbyEmpty').hidden = s.players.length > 0;

@@ -298,6 +298,39 @@ describe('gauntlet game', () => {
     expect(game.phase).toBe('intro');
   });
 
+  it('lets the big screen kick a player in the lobby, connected or not, until they join again', () => {
+    const { game, host, say, join, idOf } = setup();
+    const a = join('Ada');
+    const b = join('Bo');
+    const key = b.last('you')!.pid as string;
+    const id = idOf(b);
+    say(a, { t: 'kick', pid: id }); // not even the VIP can
+    expect(game.playerCount).toBe(2);
+    say(host, { t: 'kick', pid: id });
+    expect(b.last('kicked')).toBeDefined();
+    expect(b.last('state')!.you).toBeFalsy();
+    expect(game.playerCount).toBe(1);
+
+    // Waking or reloading doesn't bring them back, but joining does.
+    const again = fakeClient('player');
+    game.connect(again);
+    say(again, { t: 'hello', pid: key, name: 'Bo' });
+    expect(again.last('kicked')).toBeDefined();
+    expect(game.playerCount).toBe(1);
+    say(again, { t: 'join', name: 'Bo' });
+    expect(game.playerCount).toBe(2);
+    expect(again.last('you')!.pid).not.toBe(key);
+
+    const away = idOf(again);
+    game.disconnect(again);
+    say(host, { t: 'kick', pid: away });
+    expect(game.playerCount).toBe(1);
+
+    say(host, { t: 'start' });
+    say(host, { t: 'kick', pid: idOf(a) }); // only in the lobby
+    expect(game.playerCount).toBe(1);
+  });
+
   it('keeps players who join mid-match out until the next one, and rejoins phones by key', () => {
     const { game, host, say, join, idOf, play } = setup();
     const a = join('Ada');

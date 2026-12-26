@@ -305,6 +305,16 @@ describe('wobble game', () => {
     expect(onPlayersChanged).toHaveBeenCalledTimes(3);
   });
 
+  it('keeps a kicked player out until they join again', () => {
+    const { game, host, b, say, idOf } = setup();
+    const hello = { t: 'hello', pid: b.last('you')!.pid, name: 'Bo' };
+    say(host, { t: 'kick', pid: idOf(b) });
+    say(b, hello);
+    expect(game.players.size).toBe(1);
+    say(b, { t: 'join', name: 'Bo' });
+    expect(game.players.size).toBe(2);
+  });
+
   it('drops players who left the lobby a while ago', () => {
     vi.useFakeTimers();
     const { game, a, onPlayersChanged } = setup();

@@ -38,7 +38,7 @@ the results, Play again goes straight to the countdown, and Back to lobby goes b
 | Phase     | Big screen                                                                                   | Phone                                                                     |
 | --------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | Join      | –                                                                                            | Code (hidden when it's in the link), name, "Pick a buddy", Join the game  |
-| Lobby     | Wobbling logo, QR and code, players (click to remove), settings, Start round, End game       | Your buddy, rule pills, everyone's buddies; the VIP also gets Start round |
+| Lobby     | Wobbling logo, QR and code, players (click one to kick them), settings, Start round, End game       | Your buddy, rule pills, everyone's buddies; the VIP also gets Start round |
 | Countdown | Blank dice rattle, 3-2-1 slams in                                                            | The same                                                                  |
 | Playing   | Board, big clock, live race of word counts, toasts for long words, End round now, Stop match | Board, current word, score and clock, "My words"                          |
 | Time's up | Dice slump, buzzer                                                                           | Board locks and greys, buzzer and buzz                                    |

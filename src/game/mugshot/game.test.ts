@@ -380,6 +380,16 @@ describe('mugshot game', () => {
     expect(late.last('state')!.you.group).toBeTypeOf('number');
   });
 
+  it('keeps a kicked player out until they join again', () => {
+    const { game, host, phones, say, idOf } = setup(3);
+    const hello = { t: 'hello', pid: phones[1].last('you')!.pid, name: 'Bo' };
+    say(host, { t: 'kick', pid: idOf(phones[1]) });
+    say(phones[1], hello);
+    expect(game.players.size).toBe(2);
+    say(phones[1], { t: 'join', name: 'Bo' });
+    expect(game.players.size).toBe(3);
+  });
+
   it('skips a case whose only artist is removed', () => {
     const { game, host, say, runTo, current } = setup(3);
     runTo('vote');

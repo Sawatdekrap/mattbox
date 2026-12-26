@@ -32,7 +32,7 @@ what is specific to Slapdash.
 lobby → intro → ready → countdown → play → results.
 
 - **Lobby.** Joining gives you a look (an icon in a colour) that nobody else has. The big screen or
-  the VIP picks the mode and starts.
+  the VIP picks the mode and starts. Clicking a player on the big screen offers to kick them.
 - **Intro: look at the big screen.** Every start, "Play again" included, begins with the mode's
   scripted how-to on the big screen, about 14 s long. Meanwhile every phone says "Look at the big
   screen" in big letters. The big screen (button or Enter) or the VIP can skip it.

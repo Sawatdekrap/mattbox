@@ -282,6 +282,16 @@ describe('fuse game', () => {
     expect(game.players.get(winner)!.wins).toBe(1);
   });
 
+  it('keeps a kicked player out until they join again', () => {
+    const { game, host, phones, say, idOf } = setup(['Ada', 'Bo', 'Cy']);
+    const hello = { t: 'hello', pid: phones[1].last('you')!.pid, name: 'Bo' };
+    say(host, { t: 'kick', pid: idOf(phones[1]) });
+    say(phones[1], hello);
+    expect(game.players.size).toBe(2);
+    say(phones[1], { t: 'join', name: 'Bo' });
+    expect(game.players.size).toBe(3);
+  });
+
   it('lets a victim removed during the bang go without taking a life', () => {
     const { game, host, say, start, holder, idOf } = setup(['Ada', 'Bo', 'Cy']);
     start();

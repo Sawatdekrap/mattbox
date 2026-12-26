@@ -507,7 +507,9 @@ body[data-phase='winner'] .update-btn { top: auto; bottom: 1rem; }
 .players-head .count { color: var(--sun); font-family: var(--display); font-size: 1.6em; }
 .lobby-players { flex: 0 1 auto; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 0.6em; min-height: 3em; }
 .lp { display: inline-flex; align-items: center; gap: 0.5em; padding: 0.3em 1em 0.3em 0.3em; border-radius: 99em; background: var(--panel); font-size: 1.15em; }
-.lp.away { opacity: 0.45; }
+/* Kick goes on the end of a chip, not over the name. */
+.lp .lp-pick { border-radius: 99em; }
+.lp .lp-kick { position: relative; bottom: auto; left: auto; transform: none; margin-right: -0.6em; font-size: 0.85em; }
 .lobby-empty { color: var(--soft); margin: 0; }
 .start-row { display: flex; align-items: center; gap: 1.2em; margin-top: 0.6em; }
 .start-row .btn { flex: none; white-space: nowrap; }

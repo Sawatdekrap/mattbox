@@ -130,27 +130,8 @@ body.host { overflow: hidden; }
 .lobby-players.crowd .lp { width: 4.7rem; gap: 0.2rem; }
 .lobby-players.crowd .lp .avatar { font-size: 1.1rem; }
 .lobby-players.crowd .lp .nm { font-size: 0.9rem; }
-.lobby-players.crowd .lp .kick { width: 2.5rem; height: 2.5rem; font-size: 0.75rem; }
 .lp .nm { font-size: 1.15rem; font-weight: 700; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lp .wins { position: absolute; top: -0.4rem; right: 0.6rem; background: var(--sun); color: var(--ink); border-radius: 99px; font-size: 0.8rem; font-weight: 800; padding: 0 0.45rem; }
-.lp.away { opacity: 0.4; }
-.lp .kick {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 4.4rem;
-  height: 4.4rem;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: rgba(255, 90, 78, 0.92);
-  font-size: 0.95rem;
-  font-weight: 800;
-  opacity: 0;
-  transition: opacity 0.15s;
-}
-.lp:hover .kick, .lp:focus-visible .kick { opacity: 1; }
 @keyframes tumble {
   0% { transform: translateY(-3rem) rotate(-30deg) scale(0.4); opacity: 0; }
   100% { transform: none; opacity: 1; }

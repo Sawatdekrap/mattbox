@@ -30,6 +30,7 @@ import {
   sound,
   tileHTML,
 } from './common';
+import { LobbyPlayers } from '../party/lobbyPlayers';
 import { hostControls, waitingFor } from '../party/matchControls';
 import { playIntro } from './intro';
 import type { Intro } from './intro';
@@ -87,6 +88,7 @@ function onMessage(m: SlapdashServerMessage): void {
 function applyState(s: StateMessage): void {
   const before = { phase: S.phase, stage: S.match?.stage, round: S.match?.round };
   S = s;
+  if (s.phase !== 'lobby') lobbyPlayers.letGo();
   net.setBetweenMatches(s.phase === 'lobby' || s.phase === 'results', s.players.length);
   clearInterval(clock);
   if (s.phase !== 'intro') stopIntro();
@@ -188,32 +190,17 @@ function renderLobby(): void {
   lobbySeen = true;
 }
 
-const lpEls = new Map<string, HTMLButtonElement>();
-function renderLobbyPlayers(): void {
-  const box = $('#lobbyPlayers');
-  for (const [id, el] of lpEls) {
-    if (byId(id)) continue;
-    el.remove();
-    lpEls.delete(id);
-  }
-  for (const p of S.players) {
-    let el = lpEls.get(p.id);
-    if (!el) {
-      el = document.createElement('button');
-      el.type = 'button';
-      el.className = 'lp';
-      el.dataset.id = p.id;
-      box.appendChild(el);
-      lpEls.set(p.id, el);
-      if (lobbySeen) sound.pop();
-    }
-    el.classList.toggle('away', !p.connected);
-    el.setAttribute('aria-label', `${p.name}${p.connected ? '' : ', away'}. Click to remove.`);
-    el.innerHTML =
+const lobbyPlayers = new LobbyPlayers<PlayerView>($('#lobbyPlayers'), {
+  draw: (look, p) => {
+    look.innerHTML =
       `${tileHTML(p.look)}<span class="nm">${esc(p.name)}</span>` +
-      (p.wins ? `<span class="wins">${p.wins} ${p.wins === 1 ? 'win' : 'wins'}</span>` : '') +
-      '<span class="kick">Remove</span>';
-  }
+      (p.wins ? `<span class="wins">${p.wins} ${p.wins === 1 ? 'win' : 'wins'}</span>` : '');
+  },
+  added: () => lobbySeen && sound.pop(),
+  kick: id => net.send({ t: 'kick', pid: id }),
+});
+function renderLobbyPlayers(): void {
+  lobbyPlayers.render(S.players);
   $('#lobbyEmpty').hidden = S.players.length > 0;
   fitLobbyPlayers();
   $('#playerCount').textContent = S.players.length ? `${here().length} here` : '';
@@ -224,11 +211,6 @@ function fitLobbyPlayers(): void {
   box.classList.remove('crowd');
   if (box.scrollHeight > box.clientHeight + 1) box.classList.add('crowd');
 }
-
-$('#lobbyPlayers').addEventListener('click', e => {
-  const el = (e.target as Element).closest<HTMLElement>('.lp');
-  if (el?.dataset.id) net.send({ t: 'kick', pid: el.dataset.id });
-});
 
 function renderSettings(): void {
   const st = S.settings;

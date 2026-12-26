@@ -1,0 +1,45 @@
+/* Picking and kicking players in the big screen's lobby (lobbyPlayers.ts). Each game styles its own
+   .lp tiles. Every palette has --sun and --ink, and calls its red --tomato or --bad. */
+.lp { position: relative; }
+.lp-look { display: contents; }
+/* Only the player fades, not the Kick button. */
+.lp.away { opacity: 1; }
+.lp.away .lp-look > * { opacity: 0.4; }
+.lp.away.picked .lp-look > * { opacity: 0.75; }
+
+.lp-pick {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: 1rem;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+.lp:hover .lp-look > :first-child { filter: brightness(1.12); }
+.lp-pick:focus-visible,
+.lp-kick:focus-visible { outline: 0.2rem solid #fff; outline-offset: -0.1rem; }
+.lp.picked .lp-look > :first-child { outline: 0.28rem solid var(--sun); outline-offset: 0.08rem; }
+
+/* Over the name, leaving their icon to click again. */
+.lp-kick {
+  display: none;
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  z-index: 1;
+  transform: translateX(-50%);
+  border: 0;
+  border-radius: 99px;
+  padding: 0.1em 1em 0.25em;
+  background: var(--tomato, var(--bad));
+  box-shadow: inset 0 -0.15em 0 rgb(0 0 0 / 0.2);
+  color: var(--ink);
+  font-family: var(--ui);
+  font-weight: 800;
+  font-size: 1.1rem;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.lp.picked .lp-kick { display: block; }
+.lobby-players.crowd .lp-kick { font-size: 0.95rem; }

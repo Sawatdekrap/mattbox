@@ -139,6 +139,9 @@ instance, and expect a restart to end them. Behind a path prefix, open it with a
     progress are lost.
   - Server mode: the game lives on the server, so the big screen comes back to it unchanged (the code
     is in its address).
+- **Kick a player** from the big screen's lobby, connected or not: click them, then **Kick**. Clicking
+  them again lets them go. A kicked phone goes back to the join screen, and is only let back in if they
+  join again.
 - A party game **ends when its big screen leaves**: either straight away from the big screen's
   **End game** button (in the lobby and on the results), or once the big screen has been gone for
   `PARTY_HOST_GRACE_SECONDS` (30), so a reload or a Wi-Fi blip doesn't end it. Peer to peer, each
@@ -163,7 +166,7 @@ with who found each, then shows a podium and the longest words nobody spotted.
 
 - **Big screen:** settings (board size 3×3 to 10×10, timer, shortest word, and whether shared words
   score for everyone, score double when only one player found them, or cancel), the live round, and
-  the reveal with pause, speed and skip. **End round now** goes on to the reveal, and **Stop match** (two clicks) goes back to the lobby. Click a player to remove them. Keys: Enter starts, Space
+  the reveal with pause, speed and skip. **End round now** goes on to the reveal, and **Stop match** (two clicks) goes back to the lobby. Click a player in the lobby to kick them. Keys: Enter starts, Space
   pauses the reveal, F changes its speed, S skips to the results.
 - **Players:** drag from die to die, diagonals included, and let go to submit. Slide back to undo a
   letter. The first player to join can also start rounds from their phone. On big boards, pinch to
@@ -314,7 +317,7 @@ with lives left wins.
   reactions while holding the bomb), shared round different players where possible. Phones show any
   you won.
 - **Big screen:** settings (lives 1–3, fuse, letters), the ring of players, the bomb, the holder's
-  word as they type it, and the results. Click a player to remove them. **Stop match** goes back to
+  word as they type it, and the results. Click a player in the lobby to kick them. **Stop match** goes back to
   the lobby. Enter starts a match.
 - **Phones:** their own keyboard on your turn (keys act on touch down, a touch between keys takes
   the nearest, and holding delete clears the word), and
@@ -338,7 +341,7 @@ shows a big button, and it begins when all of them are being held down at once.
 | Elimination | Dark phones, and maybe a few tricks, for a few seconds or more. Then everyone's icons light up at once. The slowest to be tapped is out, until one is left.                                                                                  | 2–24    |
 
 - **Big screen:** the mode and match length, who's holding their phone, then a card for each player
-  with their score, whose go it is and who's out. Click a player in the lobby to remove them.
+  with their score, whose go it is and who's out. Click a player in the lobby to kick them.
   **Stop match** goes back to the lobby. Enter starts a match.
 - **Phones:** the first player to join can pick the mode and start from theirs. Phones ask the screen
   to stay on, where the browser allows it (`https://` only). One that locks or drops out has its

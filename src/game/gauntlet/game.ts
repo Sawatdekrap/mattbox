@@ -187,6 +187,8 @@ export class GauntletGame implements PartyGame {
   results: Results | null = null;
   winner: string | null = null;
   readonly players = new Map<string, Player>();
+  /** Rejoin keys of players the big screen kicked. They can only come back by joining again. */
+  private readonly kicked = new Set<string>();
   private readonly clients = new Map<PartyClient, ClientState>();
   private readonly onPlayersChanged: () => void;
   private readonly shuffle: (games: MinigameId[]) => MinigameId[];
@@ -266,6 +268,7 @@ export class GauntletGame implements PartyGame {
     ['lobby', from => (from.isHost || (from.isBoss && this.phase === 'winner')) && this.toLobby()],
     ['games', (from, message) => from.isHost && this.onGames(message)],
     ['tutorials', (from, message) => from.isHost && this.onTutorials(message)],
+    ['kick', (from, message) => from.isHost && this.kick(message.pid)],
     ['skip', (from, message) => from.player && this.onSkip(from.player, message)],
     ['score', (from, message) => from.player && this.onScore(from.player, message)],
     ['event', (from, message) => from.player && this.onEvent(from.player, message)],
@@ -302,6 +305,11 @@ export class GauntletGame implements PartyGame {
       return;
     }
     const key = typeof message.pid === 'string' ? message.pid : undefined;
+    if (key && this.kicked.has(key)) {
+      client.send({ t: 'kicked' });
+      this.sendState(client);
+      return;
+    }
     let player = key ? this.playerByKey(key) : undefined;
     // A phone from an earlier game, or one that was pruned: quietly re-create it from its memory.
     if (!player && typeof message.name === 'string' && message.name.trim()) {
@@ -353,6 +361,22 @@ export class GauntletGame implements PartyGame {
     this.players.set(player.id, player);
     this.onPlayersChanged();
     return player;
+  }
+
+  /** The big screen kicks a player, in the lobby only. Takes their public id. */
+  private kick(playerId: unknown): void {
+    if (this.phase !== 'lobby' || typeof playerId !== 'string') return;
+    const player = this.players.get(playerId);
+    if (!player) return;
+    this.players.delete(playerId);
+    this.kicked.add(player.key);
+    for (const [client, state] of this.clients) {
+      if (state.playerId !== playerId) continue;
+      state.playerId = null;
+      client.send({ t: 'kicked' });
+    }
+    this.onPlayersChanged();
+    this.broadcastState();
   }
 
   private pruneLobby(): void {

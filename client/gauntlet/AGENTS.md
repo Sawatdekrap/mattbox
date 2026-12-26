@@ -56,7 +56,7 @@ what is specific to Gauntlet. The player-facing rules table for every minigame i
 
 | Phase                 | Big screen                                                                                            | Phone                                                                                            |
 | --------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Lobby                 | Logo, QR and code, players, the minigame picker, Tutorials switch, Start match (or Enter)             | Join (name), then "You're in!". The VIP (first to join) can start the match                      |
+| Lobby                 | Logo, QR and code, players (click one to kick them), the minigame picker, Tutorials switch, Start match (or Enter)             | Join (name), then "You're in!". The VIP (first to join) can start the match                      |
 | Announce (first time) | The intro's screen, with "Tutorial coming up on your phone!" in place of the bar, and no countdown    | The same, with "Tutorial coming up!"                                                             |
 | Tutorial (first time) | "Look at your phone!", and who has voted to skip                                                      | A scripted demo of the real minigame, played by a drawn hand, and a quiet Skip button, top right |
 | Intro (4 s)           | "Round N", icon, title slams in, the instruction, "Hard mode" tag, "To survive: …", 3-2-1             | The same, then the phone starts the minigame on the shared clock                                 |
