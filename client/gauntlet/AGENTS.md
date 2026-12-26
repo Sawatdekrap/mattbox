@@ -82,7 +82,9 @@ what is specific to Gauntlet. The player-facing rules table for every minigame i
   save.
 - **Dealing:** the picked minigames are shuffled into a deck and reshuffled when it runs out. The
   same one never comes twice in a row, unless only one is picked.
-- **Picking and tutorials:** the big screen picks which minigames play (at least one) and switches
+- **Picking and tutorials:** the big screen picks which minigames play, and can select or deselect
+  them all, but a match won't start with none. The picker scrolls past three rows, or sooner when a
+  crowd needs the space. The big screen also switches
   tutorials on or off, and remembers both. A tutorial plays once per party, and counts as seen only
   when it plays to the end.
 - **Players:** up to 24. Phones rejoin as the same player after sleeping. One that reconnects

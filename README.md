@@ -224,7 +224,8 @@ the first rounds are easy and lives go faster and faster. The last player standi
 - **There's always a winner:** if everyone still in would lose their last life in the same round,
   the best of them (ties included) keep it and are shown as "Saved". A match started by one player
   is practice: it runs until they're out.
-- **The big screen picks the minigames** in the lobby, and remembers the pick for next time. At least one must stay picked.
+- **The big screen picks the minigames** in the lobby, one at a time or all at once, and remembers the
+  pick for next time. A match needs at least one.
 - **Tutorials:** with the lobby's **Tutorials** switch on (it is at first, and the big screen remembers
   it), the first time a minigame comes up in a party its round starts with a tutorial. Phones play a
   scripted demo of it while the big screen says "Look at your phone!". Every minigame

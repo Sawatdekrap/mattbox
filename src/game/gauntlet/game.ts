@@ -380,15 +380,15 @@ export class GauntletGame implements PartyGame {
   // ---------------------------------------------------------------- match
 
   /**
-   * The big screen picks which minigames to play, between matches only. At least one must stay
-   * picked, so an empty or unknown list is ignored.
+   * The big screen picks which minigames to play, between matches only. It can pick none, but
+   * a match won't start until there's one. A list of only unknown ones is ignored.
    */
   private onGames(message: Message): void {
     if (this.phase !== 'lobby' && this.phase !== 'winner') return;
     if (!Array.isArray(message.games)) return;
     const picked = new Set(message.games.filter(isMinigameId));
     const games = MINIGAME_IDS.filter(id => picked.has(id));
-    if (games.length === 0) return;
+    if (games.length === 0 && message.games.length > 0) return;
     this.games = games;
     this.deck = [];
     this.broadcastState();
@@ -405,7 +405,7 @@ export class GauntletGame implements PartyGame {
   private startMatch(): void {
     if (this.phase !== 'lobby' && this.phase !== 'winner') return;
     const starters = [...this.players.values()].filter(p => p.connected);
-    if (starters.length === 0) return;
+    if (starters.length === 0 || this.games.length === 0) return;
     for (const player of this.players.values()) {
       player.inMatch = player.connected;
       player.lives = player.connected ? LIVES : 0;

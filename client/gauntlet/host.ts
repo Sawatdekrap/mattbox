@@ -255,21 +255,26 @@ function renderLobby(): void {
   $('#tutorialsBtn').setAttribute('aria-checked', String(s.tutorials));
   $('#lobbyEmpty').hidden = s.players.length > 0;
   $('#playerCount').textContent = s.players.length > 0 ? String(s.players.length) : '';
-  const ready = s.players.some(p => p.connected);
-  $<HTMLButtonElement>('#startBtn').disabled = !ready;
-  let hint = 'Waiting for someone to join';
-  if (ready)
-    hint =
-      s.players.length === 1
-        ? 'Solo: play until you run out of lives. Or press Enter.'
-        : 'or press Enter';
-  $('#startHint').textContent = hint;
+  renderStart();
   fitLobby();
+}
+
+/** The Start button, and what it's waiting for: a player, and at least one minigame. */
+function renderStart(): void {
+  const { players } = state!;
+  const here = players.some(p => p.connected);
+  const picked = pickedGames().length > 0;
+  $<HTMLButtonElement>('#startBtn').disabled = !here || !picked;
+  let hint = 'or press Enter';
+  if (!here) hint = 'Waiting for someone to join';
+  else if (!picked) hint = 'Pick at least one minigame';
+  else if (players.length === 1) hint = 'Solo: play until you run out of lives. Or press Enter.';
+  $('#startHint').textContent = hint;
 }
 
 /**
  * Keeps the whole lobby on screen, Start button included, however many join: past a crowd the
- * rules make way, then the player chips shrink.
+ * rules make way, then the minigames show fewer rows (they scroll), then the player chips shrink.
  */
 function fitLobby(): void {
   const main = $('.lobby-main');
@@ -288,7 +293,8 @@ const GAMES_KEY = 'gauntlet.games';
 function savedGames(): MinigameId[] | null {
   try {
     const saved = JSON.parse(localStorage.getItem(GAMES_KEY) ?? 'null') as unknown;
-    return Array.isArray(saved) ? MINIGAME_IDS.filter(id => saved.includes(id)) : null;
+    const known = Array.isArray(saved) ? MINIGAME_IDS.filter(id => saved.includes(id)) : [];
+    return known.length > 0 ? known : null;
   } catch {
     return null;
   }
@@ -313,28 +319,32 @@ function pickedGames(): MinigameId[] {
 }
 
 function pickGames(games: MinigameId[]): void {
-  if (games.length === 0) return;
   pendingGames = games;
   renderPicks();
+  renderStart();
   try {
-    localStorage.setItem(GAMES_KEY, JSON.stringify(games));
+    // Picking none is only a step towards picking some, so a new party doesn't start that way.
+    if (games.length > 0) localStorage.setItem(GAMES_KEY, JSON.stringify(games));
   } catch {
     // Storage unavailable; the pick just isn't remembered.
   }
   net.send({ t: 'games', games });
 }
 
-$('#allGames').addEventListener('click', () => {
-  sound.blip(10);
-  pickGames([...MINIGAME_IDS]);
+$('#allGames').addEventListener('click', event => {
+  const all = pickedGames().length === MINIGAME_IDS.length;
+  sound.blip(all ? -4 : 10);
+  pickGames(all ? [] : [...MINIGAME_IDS]);
+  // After a mouse click, Enter should start the match, not press this again.
+  if (event.detail > 0) $('#allGames').blur();
 });
 
-/** A tile for each minigame. Tap to pick or drop it. The last one picked can't be dropped. */
+/** A tile for each minigame. Tap to pick or drop it. */
 function renderPicks(): void {
   const games = pickedGames();
   const picked = new Set(games);
   $('#gameCount').textContent = `${picked.size} of ${MINIGAME_IDS.length}`;
-  $<HTMLButtonElement>('#allGames').hidden = picked.size === MINIGAME_IDS.length;
+  $('#allGames').textContent = picked.size === MINIGAME_IDS.length ? 'Deselect all' : 'Select all';
   $('#gamePicks').replaceChildren(
     ...MINIGAME_IDS.map(id => {
       const on = picked.has(id);
@@ -346,7 +356,6 @@ function renderPicks(): void {
       );
       tile.type = 'button';
       tile.setAttribute('aria-pressed', String(on));
-      tile.disabled = on && picked.size === 1;
       tile.addEventListener('click', () => {
         const current = pickedGames();
         const next = on ? current.filter(game => game !== id) : [...current, id];

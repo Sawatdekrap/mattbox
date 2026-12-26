@@ -509,8 +509,14 @@ body[data-phase='winner'] .update-btn { top: auto; bottom: 1rem; }
 .lp { display: inline-flex; align-items: center; gap: 0.5em; padding: 0.3em 1em 0.3em 0.3em; border-radius: 99em; background: var(--panel); font-size: 1.15em; }
 .lp.away { opacity: 0.45; }
 .lobby-empty { color: var(--soft); margin: 0; }
-.start-row { display: flex; align-items: center; gap: 1.2em; flex-wrap: wrap; margin-top: 0.6em; }
-.start-hint { color: var(--soft); margin: 0; }
+.start-row { display: flex; align-items: center; gap: 1.2em; margin-top: 0.6em; }
+.start-row .btn { flex: none; white-space: nowrap; }
+/* Small enough that "Click again to end the game" fits on the row. */
+.start-row .btn.ghost { font-size: 0.8em; }
+.start-row .btn.huge { font-size: 1.63em; padding-inline: 1.4em; }
+/* The hint's short lines fit on one line beside both buttons, even then. */
+.start-hint { color: var(--soft); margin: 0; font-size: 0.88em; max-width: 24ch; line-height: 1.3; }
+#h-lobby .end-game { margin-left: auto; }
 
 #h-intro, #h-play, #h-results, #h-winner { flex-direction: column; align-items: center; }
 .intro-main { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; text-align: center; gap: 0.3em; }
@@ -791,10 +797,17 @@ body.quake-small { animation: quake-small 0.28s linear; }
 
 /* ---------------------------------------------------------------- picking minigames (big screen lobby) */
 
-.picker { margin: 0.6em 0 0.4em; }
-.picker .players-head { align-items: center; }
-.btn.small { font-size: 0.8em; padding: 0.25em 0.9em; margin-left: auto; }
-.game-picks { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.4em; }
+.picker { flex: none; display: flex; flex-direction: column; min-height: 0; margin: 0.6em 0 0.4em; }
+.picker .players-head { flex: none; }
+#allGames { margin-left: auto; padding: 0; font-size: 0.9em; }
+#allGames:hover { color: #fff; }
+/* Three rows, then it scrolls, with half of the fourth showing that there's more. */
+.game-picks { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.4em; max-height: 12.7em; overflow-y: auto; }
+.game-picks::-webkit-scrollbar { width: 0.8em; }
+.game-picks::-webkit-scrollbar-thumb { border: 0.2em solid transparent; border-radius: 99em; background: var(--faint) content-box; }
+/* A big crowd: fewer rows, down to one and a half. The players shrink only after that. */
+.lobby-main.crowded .picker { flex: 0 1000 auto; min-height: 11em; }
+.lobby-main.crowded .game-picks { min-height: 5.3em; }
 .pick {
   display: grid;
   justify-items: center;
@@ -814,11 +827,12 @@ body.quake-small { animation: quake-small 0.28s linear; }
 .pick span { font-size: 0.85em; }
 .pick span { line-height: 1.1; text-align: center; }
 .pick.on { opacity: 1; filter: none; background: var(--panel-2); color: #fff; box-shadow: inset 0 0 0 0.15em var(--mint); }
-.pick:disabled { cursor: not-allowed; }
 .switch {
   display: flex;
   align-items: center;
   gap: 0.6em;
+  flex: none;
+  align-self: flex-start;
   margin-top: 0.7em;
   padding: 0.2em 0;
   border: 0;

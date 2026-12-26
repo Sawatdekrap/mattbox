@@ -262,6 +262,11 @@ function showLobby(isVip: boolean): void {
   $('#lobbyCount').textContent =
     `${s.players.length} ${s.players.length === 1 ? 'player' : 'players'} in`;
   $('#vipBox').hidden = !isVip;
+  const picked = s.games.length > 0;
+  $<HTMLButtonElement>('#vipStart').disabled = !picked;
+  $('#vipText').textContent = picked
+    ? 'You joined first, so you can start the match.'
+    : 'Pick at least one minigame on the big screen to start.';
 }
 
 function showWatching(text: string): void {

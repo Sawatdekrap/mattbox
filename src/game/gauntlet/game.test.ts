@@ -433,10 +433,15 @@ describe('gauntlet game', () => {
     expect(host.last('state')!.games).toEqual([...MINIGAME_IDS]);
 
     game.handle(phone, { t: 'games', games: ['tiles'] }); // only the big screen picks
-    game.handle(host, { t: 'games', games: [] }); // at least one must stay picked
     game.handle(host, { t: 'games', games: ['nope'] });
     game.handle(host, { t: 'games', games: 'tiles' });
     expect(game.games).toEqual([...MINIGAME_IDS]);
+
+    game.handle(host, { t: 'games', games: [] });
+    expect(host.last('state')!.games).toEqual([]);
+    game.handle(host, { t: 'start' }); // nothing to play
+    game.handle(phone, { t: 'start' });
+    expect(game.phase).toBe('lobby');
 
     game.handle(host, { t: 'games', games: ['moles', 'tiles', 'moles', 'nope'] });
     expect(game.games).toEqual(['tiles', 'moles']);
