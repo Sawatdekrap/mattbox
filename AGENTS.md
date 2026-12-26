@@ -8,7 +8,8 @@ to install, no accounts.
 
 - The site is static files.
 - The big screen's browser tab runs the game.
-- Phones connect straight to it over WebRTC on the same Wi-Fi.
+- Phones connect straight to it over WebRTC. The same Wi-Fi is best, but phones on other networks can
+  often join too: keep that working.
 - There's no game server to host or pay for.
 
 Prefer changes that keep it that way. Nothing is ruled out, but anything that needs a backend or an
@@ -113,7 +114,10 @@ peer works between two tabs on one computer.
   field, clamp numbers, and whitelist ids. Only the big screen (or the VIP, where a game allows it)
   can start, stop or change settings.
 - **Phones sleep and come back.** A player who reconnects must pick up where they were, as the same
-  player. Test it: reload a player tab mid-round.
+  player. Test it: reload a player tab mid-round. The connection keeps phones' screens on while
+  they're in a game (`client/party/phoneAwake.ts`), where the browser allows it.
+- **A match takes every phone with it.** Someone changing their name when it starts goes into the
+  match like everyone else, and what they'd typed is kept.
 - **The big screen can reload too.** Peer to peer, that starts a fresh game under the same code and
   phones rejoin it. Don't assume game state survives a reload.
 - **Idle big screens pause.** With no phones connected and nobody touching it for 10 minutes, a big

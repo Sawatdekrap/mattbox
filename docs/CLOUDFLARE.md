@@ -132,8 +132,9 @@ each phone sends about one message a second, which is a guess to check before re
 
 - **The domain.** Codes would stay valid only on the site they were made on.
 - **TURN**, the relay for networks that keep devices apart. Moving signalling doesn't change it: it
-  stays on PeerJS's public relays, which we haven't tested. Cloudflare's has 1,000 GB free, then costs
-  $0.05 per GB. It needs short-lived credentials, which this Worker could hand out.
+  stays on PeerJS's public relays, whose addresses no longer resolved in December 2026. Cloudflare's
+  has 1,000 GB free, then costs $0.05 per GB. It needs short-lived credentials, which this Worker
+  could hand out.
 - **Hosting games there too** is a different project: `GameHub` in a Durable Object, with every page on
   a WebSocket as in server mode. Nothing would depend on WebRTC, and phones wouldn't need to share a
   Wi-Fi. But every tap would cross the internet, and it costs far more ([By traffic](#by-traffic)). It

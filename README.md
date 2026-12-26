@@ -19,7 +19,8 @@ By default the games are **peer to peer**: there is no game server to run or pay
 - The **big screen's browser tab runs the game**. It's the same game code the Node server runs
   (`src/game/hub.ts`), loaded into the page (`client/party/localHost.ts`).
 - **Phones connect straight to the big screen** over WebRTC data channels (`client/party/peer.ts`).
-  On the same Wi-Fi, game traffic stays on the local network.
+  On the same Wi-Fi, game traffic stays on the local network. That's the best way to play, but not
+  required: a phone on another network can often join over the internet, if both networks allow it.
 - WebRTC needs a matchmaker to introduce the two ends. This uses the free public
   [PeerJS](https://peerjs.com) signaling server: the big screen registers under its game code, and a
   phone that knows the code asks for it. Only a few KB of setup per phone goes through it, so the big
@@ -74,8 +75,9 @@ or key press, it asks "Still there?", stops taking new phones and lets the scree
 key brings it back, normally with the same code.
 
 **Networks that keep devices apart** (common on office, hotel and guest Wi-Fi): phones can't reach
-the big screen directly. PeerJS's default settings include a public TURN relay, which usually covers
-this, at the cost of routing game traffic through it. If phones can't connect, the join page says
+the big screen directly. The same goes for some mobile networks and VPNs. A TURN relay would cover
+this, but we don't have a working one: the addresses of PeerJS's public relays, in its default
+settings, no longer resolved in December 2026. If phones can't connect, the join page says
 "Can't reach that game's big screen". Put both on the same normal Wi-Fi, or use server mode with a
 tunnel (below).
 
@@ -110,13 +112,15 @@ instance, and expect a restart to end them. Behind a path prefix, open it with a
   shuts the Mattbox, a jack-in-the-box, and winds its crank with a clatter; stay on a game for a
   second and it springs open with a boing and something from that game (the sound button in the
   corner mutes it). **Start** (or Enter) turns that tab into the game's big
-  screen. The Wi-Fi button explains how to play and why everyone needs the same Wi-Fi, and the
+  screen. The Wi-Fi button explains how to play and why the same Wi-Fi works best, and the
   full-screen button hides the browser on the TV. The big screen shows a QR code, the address to
   type, and the game's **4-letter code**.
 - **Join** by scanning the QR code, which opens the player page with the code filled in, or by
   opening the address and typing the code. On the landing page, **Got a code?** takes a code and
   opens the right game's page. There's no public list of running games,
   in either network mode: you join by code.
+- **Phones stay awake** while they're in a game, lobby included, where the browser allows it (it needs
+  https).
 - **Phones sleep and reload.** The player page reconnects by itself and rejoins as the same player.
 - **Reloading the big screen:**
   - Peer to peer: the game ran in that tab, so a reload starts a **fresh game of the same kind under

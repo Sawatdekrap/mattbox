@@ -155,6 +155,8 @@ function onMessage(m: WobbleServerMessage): void {
 function applyState(s: StateMessage): void {
   const prev = S.phase;
   S = { ...S, ...s, you: s.you || null };
+  // A match has started: play it. The name being typed is still there the next time.
+  if (s.phase !== 'lobby') editing = false;
   if (!S.you || editing) return showJoin(S.you ? undefined : removedNote);
   if (s.phase === 'lobby') showLobby();
   else if (PLAY_PHASES.includes(s.phase)) showPlay(prev);
@@ -184,7 +186,8 @@ function showJoin(note?: string): void {
   showScreen('join');
   $('#codeField').hidden = !!code;
   const name = $<HTMLInputElement>('#name');
-  if (document.activeElement !== name) name.value = me.name || suggestedName;
+  // Never over something typed: other players joining redraw this too.
+  if (!name.value && document.activeElement !== name) name.value = me.name || suggestedName;
   renderAvatars();
   $('#joinNote').hidden = !note;
   $('#joinNote').textContent = note || '';
@@ -384,7 +387,6 @@ function showPlay(prev: Phase | null): void {
   if (S.phase === 'playing') {
     P.live = true;
     wrap.classList.remove('locked');
-    void keepAwake();
   }
   if (S.phase === 'timesup') {
     P.live = false;
@@ -441,18 +443,6 @@ function overlay(text: string, ms?: number, cls = ''): void {
       el.firstElementChild?.classList.add('out');
       overlayTimer = setTimeout(() => (el.innerHTML = ''), 350);
     }, ms);
-  }
-}
-
-let wakeLock: WakeLockSentinel | null = null;
-async function keepAwake(): Promise<void> {
-  try {
-    if (!wakeLock && 'wakeLock' in navigator) {
-      wakeLock = await navigator.wakeLock.request('screen');
-      wakeLock.addEventListener('release', () => (wakeLock = null));
-    }
-  } catch {
-    /* not available over plain http on most phones */
   }
 }
 

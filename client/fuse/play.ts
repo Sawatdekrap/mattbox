@@ -160,6 +160,8 @@ function applyState(s: StateMessage): void {
   S = { ...S, ...s, you: s.you || null };
   if (s.phase !== 'results') S.results = undefined;
   if (s.phase === 'lobby') S.match = undefined;
+  // A match has started: play it. The name being typed is still there the next time.
+  if (s.phase !== 'lobby') editing = false;
   if (!S.you || editing) return showJoin(S.you ? undefined : removedNote);
   if (s.phase === 'lobby') showLobby();
   else if (s.phase === 'results') showResults(prev.phase);
@@ -188,7 +190,8 @@ function showJoin(note?: string): void {
   showScreen('join');
   $('#codeField').hidden = !!code;
   const name = $<HTMLInputElement>('#name');
-  if (document.activeElement !== name) name.value = me.name || suggestedName;
+  // Never over something typed: other players joining redraw this too.
+  if (!name.value && document.activeElement !== name) name.value = me.name || suggestedName;
   renderAvatars();
   $('#joinNote').hidden = !note;
   $('#joinNote').textContent = note || '';

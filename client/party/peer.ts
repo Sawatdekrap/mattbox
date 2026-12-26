@@ -16,7 +16,8 @@ export const PEER_ID_PREFIX = 'mattbox-party-v1-';
 
 /**
  * Signaling and ICE settings. Unset fields use PeerJS's defaults (its cloud server, Google STUN,
- * PeerJS TURN). `server` is VITE_SIGNALING, and `page` the address it's relative to.
+ * PeerJS TURN, which had stopped resolving in December 2026). STUN is what lets phones on another
+ * network join, so keep it. `server` is VITE_SIGNALING, and `page` the address it's relative to.
  */
 export function signalingOptions(server: string | undefined, page: string): PeerOptions {
   if (!server) return { debug: 1 };

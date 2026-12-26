@@ -20,7 +20,7 @@ How it works today is in the README ("How it connects"). In short:
 - Test on real devices: iOS Safari and Android Chrome phones, and Chrome, Safari and Firefox big
   screens. Check phones sleeping mid-round and the big screen reloading.
 - Find out how often phones can't connect on guest or office Wi-Fi, where devices are kept apart.
-  Check whether PeerJS's default public TURN relay covers it in practice.
+  Nothing covers it today: PeerJS's public TURN relays no longer resolved in December 2026.
 - Optionally keep the game across big-screen reloads: snapshot game state to `sessionStorage` and
   restore it. Today a reload starts a fresh game under the same code.
 - Show the big screen a clearer status while it claims a code or loses the signaling server (today:
@@ -48,7 +48,7 @@ and hosting is just static files.
   is a few KB per phone and hibernating WebSockets make idle rooms nearly free. The Worker could also
   reject duplicate codes and log failed joins. The plan is in [CLOUDFLARE.md](CLOUDFLARE.md).
 - **TURN credentials** from Cloudflare Realtime TURN, issued by the same Worker (TURN needs a server
-  holding a secret key). This is for client-isolated networks, if PeerJS's public TURN isn't enough.
+  holding a secret key). This is for client-isolated networks, since PeerJS's public TURN has gone.
 - **Alternative:** Trystero (signaling over public Nostr, MQTT or BitTorrent relays) needs no backend
   at all, but depends on relays we don't control.
 

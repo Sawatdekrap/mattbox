@@ -240,7 +240,7 @@ help.addEventListener('click', event => {
 });
 element('help-wifi').textContent =
   NET_MODE === 'p2p'
-    ? "Phones connect straight to this screen, so everyone needs to be on the same Wi-Fi as it. There's nothing to install and no game server."
+    ? "Phones connect straight to this screen. It works best with everyone on the same Wi-Fi as it. Friends elsewhere can often join with the code too, but some networks won't let them through."
     : "Phones connect through this game's server, so everyone needs to be able to reach it: usually the same Wi-Fi as this screen.";
 element('help-trouble').textContent =
   "Can't join? Some guest, hotel and office Wi-Fi stops devices talking to each other. Turn on a phone's hotspot and put this computer and everyone's phones on it instead.";

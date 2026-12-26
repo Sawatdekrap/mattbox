@@ -193,6 +193,8 @@ function applyState(next: StateView): void {
   state = next;
   const you = next.you ? next.players.find(p => p.id === next.you!.id) : undefined;
   if (next.phase !== 'tutorial' || next.round?.n !== teaching?.n) stopTutorial();
+  // A match has started: play it. The name being typed is still there the next time.
+  if (next.phase !== 'lobby') editing = false;
   if (!you || editing) {
     stopGame();
     stopTutorial();

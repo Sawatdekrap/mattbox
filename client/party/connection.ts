@@ -16,6 +16,7 @@ import { CHECK_EVERY_MS, HostUpdates, updateButton } from './hostUpdates';
 import type { LocalHost } from './localHost';
 import { NET_MODE } from './mode';
 import { peerOpener, QUIET_LIMIT_MS } from './peer';
+import { PhoneAwake } from './phoneAwake';
 import {
   CLOSE_FATAL,
   CLOSE_NO_SIGNALING,
@@ -206,6 +207,7 @@ export function connectParty(
   let lastHeard = Date.now();
   /** Failed attempts at a code this page has never been in. */
   let firstTries = 0;
+  const awake = role === 'player' ? new PhoneAwake() : undefined;
 
   const p2pHost = NET_MODE === 'p2p' && role === 'host';
   let host: LocalHost | undefined;
@@ -260,6 +262,7 @@ export function connectParty(
 
   /** Stops trying to reach a party and tells the page why. */
   const giveUp = (reason: ErrorCode, text: string) => {
+    awake?.keep(false);
     if (code) forgetHostToken(code);
     code = null;
     hostToken = undefined;
@@ -279,6 +282,7 @@ export function connectParty(
       case 'party-entered': {
         code = message.party.code;
         entered.add(code);
+        awake?.keep(true);
         lostSince = null;
         firstTries = 0;
         if (message.hostToken) {
@@ -307,6 +311,7 @@ export function connectParty(
           if (p2pHost) forgetLocalParty(code);
         }
         if (CANT_ENTER.has(message.code)) {
+          awake?.keep(false);
           code = null;
           hostToken = undefined;
           // A phone's link goes to one big screen, which has nothing more to say to it.

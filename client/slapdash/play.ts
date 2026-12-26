@@ -156,7 +156,6 @@ function applyState(s: StateMessage): void {
   // Changing your name waits if a match starts: the phone's needed on the table.
   if (s.phase !== 'lobby' && s.phase !== 'results') editing = false;
   if (!you || editing) return showJoin(you ? undefined : removedNote);
-  if (s.phase !== 'lobby') void keepAwake();
   if (s.phase === 'lobby') showLobby(you);
   else if (s.phase === 'intro') showLook();
   else if (s.phase === 'ready') showReady(you, before);
@@ -168,18 +167,8 @@ function applyState(s: StateMessage): void {
 
 // ---------------------------------------------------------------- staying awake
 
-// A phone that locks takes its pads with it, so ask for the screen to stay on, and tell the game
-// straight away when the page is hidden rather than leaving icons on a dark phone.
-let wakeLock: WakeLockSentinel | null = null;
-async function keepAwake(): Promise<void> {
-  if (wakeLock || !('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
-  try {
-    wakeLock = await navigator.wakeLock.request('screen');
-    wakeLock.addEventListener('release', () => (wakeLock = null));
-  } catch {
-    /* not available over plain http, or refused to save battery */
-  }
-}
+// The connection keeps the screen on (client/party/phoneAwake.ts). If the page is hidden anyway, tell
+// the game straight away rather than leaving icons on a dark phone.
 
 /** Something of the browser's, like the address bar, is over the pads. Only matters in play. */
 const isCovered = (): boolean => S.phase === 'play' && cover.covered;
@@ -193,7 +182,6 @@ function checkAwake(): void {
   awake = on;
   if (!on) letGo();
   net.send({ t: 'awake', on });
-  if (on && S.phase && S.phase !== 'lobby') void keepAwake();
 }
 document.addEventListener('visibilitychange', checkAwake);
 
@@ -236,7 +224,8 @@ function showJoin(note?: string): void {
   showScreen('join');
   $('#codeField').hidden = !!code;
   const name = $<HTMLInputElement>('#name');
-  if (document.activeElement !== name) name.value = me.name || suggestedName;
+  // Never over something typed: other players joining redraw this too.
+  if (!name.value && document.activeElement !== name) name.value = me.name || suggestedName;
   $('#joinNote').hidden = !note;
   $('#joinNote').textContent = note || '';
 }
