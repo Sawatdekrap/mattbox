@@ -13,7 +13,7 @@
   <div id="conn" class="conn" hidden>Connection lost. Reconnecting…</div>
   <div id="ended" class="ended" hidden>
     <p id="endedText">This game has ended.</p>
-    <a class="btn" href="../">Back to the lobby</a>
+    <a class="btn" href="../">Back to Mattbox</a>
   </div>
   <button id="soundBtn" class="sound-btn" type="button"></button>
 
@@ -66,7 +66,7 @@
     </div>
     <div class="intro-tally" id="introTally" aria-hidden="true"></div>
     <footer class="foot">
-      <button id="introBack" class="btn ghost" type="button">Back to the lobby</button>
+      <button class="btn ghost to-lobby" type="button">Back to lobby</button>
       <div class="intro-dots" id="introDots" aria-hidden="true"></div>
       <button id="skipBtn" class="btn" type="button">Skip the intro</button>
     </footer>
@@ -83,7 +83,8 @@
     <div class="cards" id="cards"></div>
     <footer class="foot">
       <p id="footText"></p>
-      <button id="stopBtn" class="btn ghost" type="button">Stop match</button>
+      <button id="tableBack" class="btn ghost to-lobby" type="button">Back to lobby</button>
+      <button id="stopBtn" class="btn ghost stop-match" type="button">Stop match</button>
     </footer>
   </section>
 
@@ -96,7 +97,7 @@
     <aside class="res-side">
       <p class="res-mode" id="resMode"></p>
       <button id="againBtn" class="btn huge" type="button">Play again</button>
-      <button id="lobbyBtn" class="btn ghost" type="button">Change mode</button>
+      <button class="btn ghost to-lobby" type="button">Back to lobby</button>
       <button class="btn ghost end-game" type="button">End game</button>
     </aside>
   </section>

@@ -13,7 +13,7 @@
   <div id="conn" class="conn" hidden>Connection lost. Reconnecting…</div>
   <div id="ended" class="ended" hidden>
     <p id="endedText">This game has ended.</p>
-    <a class="btn" href="../">Back to the lobby</a>
+    <a class="btn" href="../">Back to Mattbox</a>
   </div>
   <button id="soundBtn" class="sound-btn" type="button"></button>
 
@@ -85,7 +85,10 @@
       <div class="race" id="liveRace"></div>
       <div class="hype" id="hype" aria-live="polite"></div>
       <p class="play-code">Join late with code <b id="playCode"></b></p>
-      <button id="endBtn" class="btn ghost" type="button">End round now</button>
+      <div class="play-actions">
+        <button id="endBtn" class="btn ghost" type="button">End round now</button>
+        <button class="btn ghost stop-match" type="button">Stop match</button>
+      </div>
     </aside>
   </section>
 
@@ -106,6 +109,7 @@
       <button id="pauseBtn" class="btn ghost" type="button">Pause</button>
       <button id="speedBtn" class="btn ghost" type="button">Speed 1×</button>
       <button id="skipBtn" class="btn ghost" type="button">Skip to results</button>
+      <button class="btn ghost stop-match" type="button">Stop match</button>
     </footer>
   </section>
 
@@ -125,7 +129,7 @@
       </div>
       <div class="res-actions">
         <button id="againBtn" class="btn huge" type="button">Play again</button>
-        <button id="lobbyBtn" class="btn ghost" type="button">Change settings</button>
+        <button class="btn ghost to-lobby" type="button">Back to lobby</button>
         <button class="btn ghost end-game" type="button">End game</button>
       </div>
     </aside>

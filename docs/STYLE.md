@@ -112,6 +112,20 @@ Each game chooses its own colours, but **fills the same roles**:
   - The first player to join (the VIP) can start from their phone.
   - The big screen has a Start button; Enter is a shortcut for it.
   - "Nobody's here yet. Scan the code to be first in."
+- **Shared way to end a match**, with the same names in every game. The behaviour is in
+  `client/party/matchControls.ts`, and each game brings the buttons and their looks:
+
+  | Button        | Where                                 | Who                     | Two clicks | What it does                            |
+  | ------------- | ------------------------------------- | ----------------------- | ---------- | --------------------------------------- |
+  | Play again    | Final results                         | Big screen (Enter), VIP | No         | A new match with the same settings      |
+  | Back to lobby | Final results, and before play starts | Big screen, VIP         | No         | The lobby, keeping players and settings |
+  | Stop match    | During a match                        | Big screen only         | Yes        | The lobby, throwing the match away      |
+  | End game      | Lobby and final results               | Big screen only         | Yes        | Closes the game for everyone            |
+  - Without enough players, Play again is greyed out and says "Waiting for N more players".
+  - Phones that aren't the VIP's say "The host will start the next match."
+  - The VIP's results buttons ignore taps for the first 1.5 s, as fingers may still be playing.
+  - Away players stay through the results, and drop out of the lobby after 90 s.
+  - "Lobby" always means the game's own. The link to the landing page says "Back to Mattbox".
 
 ## Motion
 
@@ -152,8 +166,9 @@ Each game chooses its own colours, but **fills the same roles**:
 
 ## Interaction rules every game keeps
 
-- **Destructive big-screen actions** (end the game, end the round) need confirming. Prefer Wobble's
-  two clicks within 3 seconds ("Click again to end") to `confirm()`, which blocks the page.
+- **Destructive big-screen actions** (end the game, end the round) need confirming: two
+  clicks within 3 seconds ("Click again to end"), with `twoClicks` in `client/party/matchControls.ts`.
+  Never `confirm()`, which blocks the page.
 - **Player text** (names) only ever reaches the page as text (`textContent`, or escaped), never as
   HTML. Names are at most 16 characters.
 - **Phones sleep.** Every screen has to cope with a phone that disappears and comes back mid-game.

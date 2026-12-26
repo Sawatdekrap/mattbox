@@ -30,6 +30,7 @@ import {
   sound,
   tileHTML,
 } from './common';
+import { hostControls, waitingFor } from '../party/matchControls';
 import { playIntro } from './intro';
 import type { Intro } from './intro';
 
@@ -247,14 +248,10 @@ function renderSettings(): void {
     document.querySelector<HTMLElement>(`#${focusGroup} [aria-checked="true"]`)?.focus();
   }
   const count = here().length;
-  const missing = modeInfo(st.mode).minPlayers - count;
-  $<HTMLButtonElement>('#startBtn').disabled = missing > 0;
+  const waiting = waitingFor(count, modeInfo(st.mode).minPlayers);
+  $<HTMLButtonElement>('#startBtn').disabled = waiting !== '';
   $('#startHint').textContent =
-    count === 0
-      ? 'Waiting for someone to join'
-      : missing > 0
-        ? `Waiting for ${missing} more ${missing === 1 ? 'player' : 'players'}`
-        : 'or press Enter';
+    count === 0 ? 'Waiting for someone to join' : waiting || 'or press Enter';
 }
 
 function setSetting(patch: Partial<Settings>): void {
@@ -273,7 +270,6 @@ $('#lengthChips').addEventListener('click', e => {
   const picked = (e.target as Element).closest<HTMLElement>('.chip')?.dataset.v;
   if (picked) setSetting({ rushSeconds: Number(picked) });
 });
-$('#startBtn').addEventListener('click', () => net.send({ t: 'start' }));
 
 // ---------------------------------------------------------------- the intro
 
@@ -295,7 +291,6 @@ function stopIntro(): void {
 }
 
 $('#skipBtn').addEventListener('click', () => net.send({ t: 'skip' }));
-$('#introBack').addEventListener('click', () => net.send({ t: 'lobby' }));
 
 // ---------------------------------------------------------------- the table
 
@@ -317,9 +312,9 @@ function renderTable(before: Before): void {
   const lives = $('#lives');
   lives.hidden = S.match?.mode !== 'echo' || S.phase !== 'play';
   if (S.match) lives.innerHTML = heartsHTML(S.match.lives);
-  if (!$('#stopBtn').classList.contains('armed')) {
-    $('#stopBtn').textContent = S.phase === 'ready' ? 'Back to the lobby' : 'Stop match';
-  }
+  // Nothing's lost by going back before play starts, so only stopping a match needs confirming.
+  $('#tableBack').hidden = S.phase !== 'ready';
+  $('#stopBtn').hidden = S.phase === 'ready';
   const waiting = S.players.filter(p => !p.inMatch).length;
   $('#footText').innerHTML =
     S.phase === 'ready'
@@ -575,67 +570,14 @@ function renderResults(before: Phase | null): void {
   $('#resList').classList.toggle('many', r.standings.length > 8);
   $('.res-main').classList.toggle('crowd', !r.together && r.standings.length > 8);
   $('#resMode').innerHTML = `${modeIconHTML(r.mode)}${esc(modeInfo(r.mode).label)}`;
-  const missing = modeInfo(S.settings?.mode ?? r.mode).minPlayers - here().length;
-  $<HTMLButtonElement>('#againBtn').disabled = missing > 0;
+  controls.showResults(here().length, modeInfo(S.settings?.mode ?? r.mode).minPlayers);
   if (before && before !== 'results') {
     sound.fanfare();
     if (r.together ? team.length > 1 && best : winners.length) confetti(200);
   }
 }
 
-$('#againBtn').addEventListener('click', () => net.send({ t: 'start' }));
-$('#lobbyBtn').addEventListener('click', () => net.send({ t: 'lobby' }));
-
-/** Destructive buttons take two clicks within 3 seconds. */
-function twoClicks(btn: HTMLElement, label: string, armedLabel: string, act: () => void): void {
-  let armed: ReturnType<typeof setTimeout> | null = null;
-  const reset = (): void => {
-    if (armed) clearTimeout(armed);
-    armed = null;
-    btn.classList.remove('armed');
-    btn.textContent = label;
-  };
-  btn.addEventListener('click', () => {
-    if (armed) {
-      reset();
-      act();
-      return;
-    }
-    armed = setTimeout(reset, 3000);
-    btn.classList.add('armed');
-    btn.textContent = armedLabel;
-  });
-}
-
-// Ends the whole game for everyone: every phone goes back to the join screen, and this page is
-// told party_not_found, which shows the ended screen.
-$$('.end-game').forEach(btn =>
-  twoClicks(btn, 'End game', 'Click again to end the game', () => net.end())
-);
-// Nothing's lost by going back before play starts, so only stopping a match needs confirming.
-let stopArmed: ReturnType<typeof setTimeout> | undefined;
-$('#stopBtn').addEventListener('click', () => {
-  const btn = $('#stopBtn');
-  if (S.phase !== 'ready' && !btn.classList.contains('armed')) {
-    btn.classList.add('armed');
-    btn.textContent = 'Click again to stop';
-    stopArmed = setTimeout(() => {
-      btn.classList.remove('armed');
-      btn.textContent = 'Stop match';
-    }, 3000);
-    return;
-  }
-  clearTimeout(stopArmed);
-  btn.classList.remove('armed');
-  net.send({ t: 'lobby' });
-});
-
-// ---------------------------------------------------------------- keyboard
-
-addEventListener('keydown', e => {
-  if (e.target instanceof Element && e.target.closest('button, input')) return;
-  // A held key mustn't start a match and then skip straight past its intro.
-  if (e.key !== 'Enter' || e.repeat) return;
-  if (S.phase === 'lobby' || S.phase === 'results') net.send({ t: 'start' });
-  else if (S.phase === 'intro') net.send({ t: 'skip' });
+const controls = hostControls(net, {
+  betweenMatches: () => S.phase === 'lobby' || S.phase === 'results',
+  onOtherEnter: () => S.phase === 'intro' && net.send({ t: 'skip' }),
 });

@@ -149,6 +149,25 @@ describe('wobble game', () => {
 
     say(a, { t: 'start' }); // play again straight from the results
     expect(game.phase).toBe('countdown');
+  });
+
+  it('lets only the big screen stop a match, and the VIP leave the results', () => {
+    const { game, host, a, b, say } = setup();
+    const phases = ['countdown', 'playing', 'timesup', 'reveal'];
+    for (const phase of phases) {
+      say(host, { t: 'start' });
+      while (game.phase !== phase) game.step();
+      say(a, { t: 'lobby' });
+      expect(game.phase).toBe(phase);
+      say(host, { t: 'lobby' });
+      expect(game.phase).toBe('lobby');
+    }
+    say(host, { t: 'start' });
+    while (game.phase !== 'reveal') game.step();
+    say(host, { t: 'reveal', action: 'skip' });
+    expect(game.phase).toBe('results');
+    say(b, { t: 'lobby' }); // not the VIP
+    expect(game.phase).toBe('results');
     say(a, { t: 'lobby' });
     expect(game.phase).toBe('lobby');
   });

@@ -43,6 +43,7 @@ import {
   verdictText,
   wordHTML,
 } from './common';
+import { hostControls } from '../party/matchControls';
 
 const TIER_NAMES = ['Easy letters', 'Medium letters', 'Hard letters'];
 
@@ -309,8 +310,6 @@ const chipClick = (id: string, patch: (value: string) => Partial<Settings>): voi
 chipClick('#livesChips', v => ({ lives: Number(v) }));
 chipClick('#fuseChips', v => ({ fuse: v as Settings['fuse'] }));
 chipClick('#promptChips', v => ({ prompts: v as Settings['prompts'] }));
-
-$('#startBtn').addEventListener('click', () => net.send({ t: 'start' }));
 
 // ---------------------------------------------------------------- the ring of seats
 
@@ -680,6 +679,7 @@ function onReact(m: ReactMessage): void {
 function renderResults(prevPhase: Phase | null): void {
   const r = S.results;
   if (!r) return;
+  controls.showResults(S.players.filter(p => p.connected).length);
   const first = r.standings[0];
   const winner = first && !r.solo && byId(first.id);
   const solo = r.solo ? byId(first?.id) : undefined;
@@ -733,42 +733,6 @@ function renderResults(prevPhase: Phase | null): void {
   }
 }
 
-$('#againBtn').addEventListener('click', () => net.send({ t: 'start' }));
-$('#lobbyBtn').addEventListener('click', () => net.send({ t: 'lobby' }));
-
-/** Destructive buttons take two clicks within 3 seconds. */
-function twoClicks(btn: HTMLElement, label: string, armedLabel: string, act: () => void): void {
-  let armed: ReturnType<typeof setTimeout> | null = null;
-  const reset = (): void => {
-    if (armed) clearTimeout(armed);
-    armed = null;
-    btn.classList.remove('armed');
-    btn.textContent = label;
-  };
-  btn.addEventListener('click', () => {
-    if (armed) {
-      reset();
-      act();
-      return;
-    }
-    armed = setTimeout(reset, 3000);
-    btn.classList.add('armed');
-    btn.textContent = armedLabel;
-  });
-}
-
-// Ends the whole game for everyone: the server sends every phone back to the join screen and
-// answers this page with party_not_found, which shows the ended screen.
-$$('.end-game').forEach(btn =>
-  twoClicks(btn, 'End game', 'Click again to end the game', () => net.end())
-);
-twoClicks($('#stopBtn'), 'Stop match', 'Click again to stop', () => net.send({ t: 'lobby' }));
-
-// ---------------------------------------------------------------- keyboard
-
-addEventListener('keydown', e => {
-  if (e.target instanceof Element && e.target.closest('button, input')) return;
-  if ((S.phase === 'lobby' || S.phase === 'results') && e.key === 'Enter') {
-    net.send({ t: 'start' });
-  }
+const controls = hostControls(net, {
+  betweenMatches: () => S.phase === 'lobby' || S.phase === 'results',
 });

@@ -8,6 +8,7 @@ import { PARTY_KINDS } from '../../src/game/protocol';
 import type { PartyRole } from '../../src/game/protocol';
 import { connectParty } from '../party/connection';
 import type { PartyConnection, PartyConnectionHandlers } from '../party/connection';
+import { waitingFor } from '../party/matchControls';
 import { drawMugshot, LOGO_FACE } from './face';
 
 // ---------------------------------------------------------------- DOM
@@ -296,10 +297,7 @@ export const reactionSVG = (e: number): string =>
 
 export const { minPlayers: MIN_PLAYERS } = PARTY_KINDS.mugshot;
 /** "Waiting for 2 more players", or nothing once there are enough to start. */
-export function waitingText(here: number): string {
-  const more = MIN_PLAYERS - here;
-  return more > 0 ? `Waiting for ${more} more ${more === 1 ? 'player' : 'players'}` : '';
-}
+export const waitingText = (here: number): string => waitingFor(here, MIN_PLAYERS);
 
 /** A round's suspects go by letter, as the people in a lineup go by number. */
 export const caseName = (index: number): string => `Case ${String.fromCharCode(65 + index)}`;

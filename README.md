@@ -148,7 +148,7 @@ with who found each, then shows a podium and the longest words nobody spotted.
 
 - **Big screen:** settings (board size 3×3 to 10×10, timer, shortest word, and whether shared words
   score for everyone, score double when only one player found them, or cancel), the live round, and
-  the reveal with pause, speed and skip. Click a player to remove them. Keys: Enter starts, Space
+  the reveal with pause, speed and skip. **End round now** goes on to the reveal, and **Stop match** (two clicks) goes back to the lobby. Click a player to remove them. Keys: Enter starts, Space
   pauses the reveal, F changes its speed, S skips to the results.
 - **Players:** drag from die to die, diagonals included, and let go to submit. Slide back to undo a
   letter. The first player to join can also start rounds from their phone. On big boards, pinch to
@@ -244,7 +244,7 @@ the first rounds are easy and lives go faster and faster. The last player standi
   served or binned), which pop up on that player's card with a sound. Results land row by row with a dashed line for the bar, then lost hearts break and anyone
   knocked out is stamped "Out!". Results also show how each player got there: everyone's cut on a
   small copy of Slice's shape, everyone's Zero In tap on an early-to-late line, and misses, wrong whacks
-  or candies spilled. **Stop match** (top right) goes back to the lobby. Enter starts a match.
+  or candies spilled. **Stop match** (top right, two clicks) goes back to the lobby. Enter starts a match.
 - **Sound:** everything is synthesised in `client/gauntlet/audio.ts`, with no audio files. The big
   screen plays music that changes with each phase and speeds up as rounds go on, plus effects.
   Browsers only start sound after a click or key press, so the big screen asks for one; the sound

@@ -13,14 +13,14 @@
   <div id="conn" class="conn" hidden>Connection lost. Reconnecting…</div>
   <div id="ended" class="ended" hidden>
     <p id="endedText">This game has ended.</p>
-    <a class="btn" href="../">Back to the lobby</a>
+    <a class="btn" href="../">Back to Mattbox</a>
   </div>
   <button id="soundGate" class="sound-gate" type="button" hidden>Click anywhere to turn on music and sound</button>
   <div class="corner">
     <span class="corner-logo">Gauntlet</span>
     <span class="corner-code">Code <b id="cornerCode"></b></span>
     <button id="soundBtn" class="sound-btn" type="button"></button>
-    <button class="corner-btn to-lobby" type="button">Stop match</button>
+    <button class="corner-btn stop-match" type="button">Stop match</button>
   </div>
 
   <section id="h-lobby" class="screen">
@@ -53,7 +53,7 @@
         <li>After seven rounds the games get harder.</li>
       </ul>
       <div class="start-row">
-        <button id="startBtn" class="btn huge start-match" type="button">Start match</button>
+        <button id="startBtn" class="btn huge" type="button">Start match</button>
         <p id="startHint" class="start-hint"></p>
         <button class="btn ghost end-game" type="button">End game</button>
       </div>
@@ -106,8 +106,8 @@
     <h2 id="winTitle" class="win-title"></h2>
     <p id="winText" class="win-text"></p>
     <div class="start-row">
-      <button class="btn huge start-match" type="button">Play again</button>
-      <button class="btn ghost to-lobby" type="button">Back to the lobby</button>
+      <button id="againBtn" class="btn huge" type="button">Play again</button>
+      <button class="btn ghost to-lobby" type="button">Back to lobby</button>
       <button class="btn ghost end-game" type="button">End game</button>
     </div>
   </section>

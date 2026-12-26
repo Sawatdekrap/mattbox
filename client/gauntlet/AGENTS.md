@@ -61,7 +61,7 @@ what is specific to Gauntlet. The player-facing rules table for every minigame i
 | Intro (4 s)           | "Round N", icon, title slams in, the instruction, "Hard mode" tag, "To survive: …", 3-2-1             | The same, then the phone starts the minigame on the shared clock                    |
 | Play (~10 s)          | Roster cards with hearts, live counts or a tick when locked in, milestone pops. Never the game itself | The minigame; then "Locked in" while others finish                                  |
 | Results (6.5 s)       | Rows land best first, a dashed line for the bar, hearts break, "Out!" and "Back in!" stamps           | "Safe!", "Ouch!", "Saved!", "Out!", "Back in!" or "Still out", with score and place |
-| Winner                | Crowned winner, "Last one standing after N rounds.", confetti                                         | "You win!" or who won; the VIP can play again                                       |
+| Winner                | Crowned winner, "Last one standing after N rounds.", confetti                                         | "You win!" or who won; the VIP gets Play again / Back to lobby                      |
 
 ## Match rules
 
@@ -86,8 +86,8 @@ what is specific to Gauntlet. The player-facing rules table for every minigame i
   tutorials on or off, and remembers both. A tutorial plays once per party, and counts as seen only
   when it plays to the end.
 - **Players:** up to 24. Phones rejoin as the same player after sleeping. One that reconnects
-  mid-round resumes, and doesn't replay a minigame it already locked in. Away players drop out of
-  the lobby after 60 s.
+  mid-round resumes, and doesn't replay a minigame it already locked in. Away players stay
+  through the results, and drop out of the lobby after 90 s.
 
 ## The minigames
 

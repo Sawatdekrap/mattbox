@@ -250,7 +250,7 @@ export class WobbleGame implements PartyGame {
     start: from => from.isBoss && this.startRound(),
     end: from => from.isHost && this.endRound(),
     reveal: (from, message) => from.isHost && this.controlReveal(message),
-    lobby: from => from.isBoss && this.toLobby(),
+    lobby: from => (from.isHost || (from.isBoss && this.phase === 'results')) && this.toLobby(),
     kick: (from, message) =>
       from.isHost && typeof message.pid === 'string' && this.kick(message.pid),
   };

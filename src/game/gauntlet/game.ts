@@ -47,7 +47,7 @@ export const SCORE_GRACE_MS = 600;
  */
 export const EARLY_END_MS = 2000;
 /** Players who vanish from the lobby are dropped after this long. */
-const LOBBY_GHOST_MS = 60_000;
+const LOBBY_GHOST_MS = 90_000;
 const PRUNE_EVERY_MS = 10_000;
 /** Milestones a phone can send each second. More are dropped, so a phone can't flood the big screen. */
 const EVENTS_PER_SECOND = 8;
@@ -349,7 +349,7 @@ export class GauntletGame implements PartyGame {
   }
 
   private pruneLobby(): void {
-    if (this.phase !== 'lobby' && this.phase !== 'winner') return;
+    if (this.phase !== 'lobby') return;
     const cutoff = Date.now() - LOBBY_GHOST_MS;
     let changed = false;
     for (const player of this.players.values()) {

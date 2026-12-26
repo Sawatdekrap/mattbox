@@ -31,6 +31,7 @@ import {
   esc,
   listNames,
   logoHTML,
+  MIN_PLAYERS,
   partyCodeFromUrl,
   reactionSVG,
   rememberCodeInUrl,
@@ -38,6 +39,7 @@ import {
   sound,
   waitingText,
 } from './common';
+import { hostControls } from '../party/matchControls';
 import { drawFace, drawMugshot, enliven } from './face';
 import { Gallery } from './pad';
 import { drawPhoto } from './photo';
@@ -288,8 +290,6 @@ const chipClick = (id: string, patch: (value: string) => Partial<Settings>): voi
 chipClick('#roundChips', v => ({ rounds: Number(v) }));
 chipClick('#levelChips', v => ({ level: Number(v) }));
 
-$('#startBtn').addEventListener('click', () => net.send({ t: 'start' }));
-
 // ---------------------------------------------------------------- remembering and drawing
 
 const nameOf = (id: string): string => byId(id)?.name ?? 'Someone';
@@ -520,9 +520,7 @@ function pictureWidth(count: number): number {
 }
 
 function renderResults(results: ResultsView, prevPhase: Phase | null): void {
-  const waiting = waitingText(S.players.filter(p => p.connected).length);
-  $<HTMLButtonElement>('#againBtn').disabled = !!waiting;
-  $('#againBtn').textContent = waiting || 'Play again';
+  controls.showResults(S.players.filter(p => p.connected).length, MIN_PLAYERS);
   if (prevPhase === 'results') return;
   const { cases, awards } = results;
   const caught = cases.filter(c => c.caught).length;
@@ -554,46 +552,10 @@ function renderResults(results: ResultsView, prevPhase: Phase | null): void {
   }
 }
 
-$('#againBtn').addEventListener('click', () => net.send({ t: 'start' }));
-$('#lobbyBtn').addEventListener('click', () => net.send({ t: 'lobby' }));
-
-/** Destructive buttons take two clicks within 3 seconds. */
-function twoClicks(btn: HTMLElement, label: string, armedLabel: string, act: () => void): void {
-  let armed: ReturnType<typeof setTimeout> | null = null;
-  const reset = (): void => {
-    if (armed) clearTimeout(armed);
-    armed = null;
-    btn.classList.remove('armed');
-    btn.textContent = label;
-  };
-  btn.addEventListener('click', () => {
-    if (armed) {
-      reset();
-      act();
-      return;
-    }
-    armed = setTimeout(reset, 3000);
-    btn.classList.add('armed');
-    btn.textContent = armedLabel;
-  });
-}
-
-// Ends the whole game for everyone: the server sends every phone back to the join screen and
-// answers this page with party_not_found, which shows the ended screen.
-$$('.end-game').forEach(btn =>
-  twoClicks(btn, 'End game', 'Click again to end the game', () => net.end())
-);
-$('#skipBtn').addEventListener('click', () => net.send({ t: 'skip' }));
-twoClicks($('#stopBtn'), 'Stop match', 'Click again to stop', () => net.send({ t: 'lobby' }));
-
-// ---------------------------------------------------------------- keyboard
-
-addEventListener('keydown', e => {
-  if (e.target instanceof Element && e.target.closest('button, input')) return;
-  if ((S.phase === 'lobby' || S.phase === 'results') && e.key === 'Enter') {
-    net.send({ t: 'start' });
-  }
+const controls = hostControls(net, {
+  betweenMatches: () => S.phase === 'lobby' || S.phase === 'results',
 });
+$('#skipBtn').addEventListener('click', () => net.send({ t: 'skip' }));
 
 // Last, once everything above is ready for the game's messages.
 if (code) net.enter(code);

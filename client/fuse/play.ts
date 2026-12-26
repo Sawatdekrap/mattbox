@@ -43,6 +43,7 @@ import {
   verdictText,
   wordHTML,
 } from './common';
+import { phoneControls } from '../party/matchControls';
 
 /** What this phone remembers across reloads. `pid` is its private rejoin key. */
 interface Me {
@@ -731,10 +732,11 @@ function showResults(prevPhase: Phase | null): void {
       return `<li><span class="ra-title">${esc(title)}</span><span class="ra-big">${big}</span><span class="ra-detail">${esc(detail)}</span></li>`;
     })
     .join('');
-  const vip = S.vip === you.id;
-  $('#resVip').hidden = !vip;
-  $('#resWait').hidden = vip;
+  showControls({
+    vip: S.vip === you.id,
+    entered: prevPhase !== 'results',
+    here: S.players.filter(p => p.connected).length,
+  });
 }
 
-$('#vipAgain').addEventListener('click', () => net.send({ t: 'start' }));
-$('#vipLobby').addEventListener('click', () => net.send({ t: 'lobby' }));
+const showControls = phoneControls(net);

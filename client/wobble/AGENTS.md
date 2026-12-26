@@ -33,20 +33,22 @@ rules.
 ## How a session flows
 
 Phases (`game.ts`): **lobby → countdown (3 s) → playing → time's up (3 s) → reveal → results**. From
-the results, Play again goes straight to the countdown, and Change settings goes back to the lobby.
+the results, Play again goes straight to the countdown, and Back to lobby goes back to the lobby.
 
-| Phase     | Big screen                                                                                 | Phone                                                                     |
-| --------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
-| Join      | –                                                                                          | Code (hidden when it's in the link), name, "Pick a buddy", Join the game  |
-| Lobby     | Wobbling logo, QR and code, players (click to remove), settings, Start round, End game     | Your buddy, rule pills, everyone's buddies; the VIP also gets Start round |
-| Countdown | Blank dice rattle, 3-2-1 slams in                                                          | The same                                                                  |
-| Playing   | Board, big clock, live race of word counts, toasts for long words, End round now           | Board, current word, score and clock, "My words"                          |
-| Time's up | Dice slump, buzzer                                                                         | Board locks and greys, buzzer and buzz                                    |
-| Reveal    | Word by word: path lit on the board, finders, running scores. Pause, speed, skip           | "Eyes on the big screen", and your verdict on each word                   |
-| Results   | Podium with crown, the rest, "Together you found X of the Y words", the ones that got away | Your place, score and longest word; VIP gets Play again / Change settings |
+| Phase     | Big screen                                                                                   | Phone                                                                     |
+| --------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Join      | –                                                                                            | Code (hidden when it's in the link), name, "Pick a buddy", Join the game  |
+| Lobby     | Wobbling logo, QR and code, players (click to remove), settings, Start round, End game       | Your buddy, rule pills, everyone's buddies; the VIP also gets Start round |
+| Countdown | Blank dice rattle, 3-2-1 slams in                                                            | The same                                                                  |
+| Playing   | Board, big clock, live race of word counts, toasts for long words, End round now, Stop match | Board, current word, score and clock, "My words"                          |
+| Time's up | Dice slump, buzzer                                                                           | Board locks and greys, buzzer and buzz                                    |
+| Reveal    | Word by word: path lit on the board, finders, running scores. Pause, speed, skip, Stop match | "Eyes on the big screen", and your verdict on each word                   |
+| Results   | Podium with crown, the rest, "Together you found X of the Y words", the ones that got away   | Your place, score and longest word; VIP gets Play again / Back to lobby   |
 
-The **VIP** is the longest-standing connected player. They can start rounds and return to the lobby
-from their phone, so a group can play without touching the big screen.
+The **VIP** is the longest-standing connected player. They can start rounds, and leave the results
+for the lobby, from their phone, so a group can play without touching the big screen. Only the big screen
+can cut a round short: **End round now** goes on to the reveal, and **Stop match** throws the round
+away and goes to the lobby.
 
 ## Rules
 

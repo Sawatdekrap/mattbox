@@ -30,6 +30,7 @@ import {
   sound,
   tileHTML,
 } from './common';
+import { phoneControls, waitingFor } from '../party/matchControls';
 import { goFullscreen, guardBack, watchCover } from './guard';
 
 /** What this phone remembers across reloads. `pid` is its private rejoin key. */
@@ -292,11 +293,10 @@ function showLobby(you: PlayerView): void {
     m =>
       `<button type="button" class="pick" role="radio" aria-checked="${m.id === mode.id}" data-v="${m.id}">${modeIconHTML(m.id)}${esc(m.label)}</button>`
   ).join('');
-  const missing = mode.minPlayers - here;
+  const waiting = waitingFor(here, mode.minPlayers);
   const start = $<HTMLButtonElement>('#vipStart');
-  start.disabled = missing > 0;
-  start.textContent =
-    missing > 0 ? `Waiting for ${missing} more ${missing === 1 ? 'player' : 'players'}` : 'Start';
+  start.disabled = waiting !== '';
+  start.textContent = waiting || 'Start';
 }
 
 $('#modePicks').addEventListener('click', e => {
@@ -308,8 +308,7 @@ $('#modePicks').addEventListener('click', e => {
   sound.pop();
 });
 $('#vipStart').addEventListener('click', () => net.send({ t: 'start' }));
-$('#vipAgain').addEventListener('click', () => settled() && net.send({ t: 'start' }));
-$('#vipLobby').addEventListener('click', () => settled() && net.send({ t: 'lobby' }));
+const showControls = phoneControls(net);
 $('#skipIntro').addEventListener('click', () => net.send({ t: 'skip' }));
 $('#readyBack').addEventListener('click', () => net.send({ t: 'lobby' }));
 
@@ -542,18 +541,12 @@ function scoreText(r: ResultsView, score: number): string {
   return score ? `Fastest tap: ${seconds(score)}` : 'No taps this time';
 }
 
-/** The buttons come up under hands that are still slapping, so they wait a moment. */
-const SETTLE_MS = 1500;
-let resultsAt = 0;
-const settled = (): boolean => performance.now() - resultsAt > SETTLE_MS;
-
 function showResults(you: PlayerView, before: Phase | null): void {
   const r = S.results;
   if (!r) return;
   showScreen('results');
   const winners = r.winners.map(byId).filter(p => p !== undefined);
   const mineRow = r.standings.find(s => s.id === you.id);
-  if (before !== 'results') resultsAt = performance.now();
   // Every phone fills with the winner, or winners: they're all still on the table.
   const takeover = !r.together && winners.length > 0;
   $('#s-results').classList.toggle('takeover', takeover);
@@ -580,8 +573,12 @@ function showResults(you: PlayerView, before: Phase | null): void {
     : r.together || won
       ? scoreText(r, mineRow.score)
       : `${you.name}: ${ordinal(mineRow.place)}. ${scoreText(r, mineRow.score)}`;
-  $('#resVip').hidden = !isVip();
-  $('#resWait').hidden = isVip();
+  showControls({
+    vip: isVip(),
+    entered: before !== 'results',
+    here: S.players.filter(p => p.connected).length,
+    min: modeInfo(S.settings?.mode ?? r.mode).minPlayers,
+  });
   if (before !== 'results' && before !== null && won) {
     confetti(90);
     buzz([80, 60, 80, 60, 160]);

@@ -318,8 +318,8 @@ body.host { overflow: hidden; }
 .toast.out { animation: toast-out 0.4s ease-in both; }
 @keyframes toast-in { from { transform: translateX(110%) rotate(6deg); } }
 @keyframes toast-out { to { transform: translateX(110%); opacity: 0; } }
-#endBtn { align-self: flex-start; }
-#endBtn.armed, .end-game.armed { --face: var(--tomato); --side: #b8362d; }
+.play-actions { display: flex; flex-wrap: wrap; gap: 0.8rem; }
+.btn.armed { --face: var(--tomato); --side: #b8362d; }
 
 /* ------------------------------------------------------------ reveal */
 
@@ -444,4 +444,7 @@ body.host { overflow: hidden; }
 .missed-board { flex: 1 1 auto; min-height: 0; display: grid; place-items: center start; }
 .missed-word { font-size: 2.2rem; font-weight: 800; margin: 0.6rem 0 0; min-height: 3rem; letter-spacing: 0.04em; }
 .missed-word span { font-size: 1.2rem; color: var(--soft); font-weight: 600; letter-spacing: 0; margin-left: 0.6rem; }
-.res-actions { display: flex; align-items: center; gap: 1.2rem; }
+.res-actions { display: grid; grid-template-columns: auto 1fr; align-items: center; justify-items: start; gap: 1.2rem; }
+.res-actions .btn { white-space: nowrap; }
+/* On its own row, so it stays under the pointer for the second click when its label grows. */
+.res-actions .end-game { grid-column: 1 / -1; }

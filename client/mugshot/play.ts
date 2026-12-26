@@ -43,6 +43,7 @@ import {
   sound,
   waitingText,
 } from './common';
+import { phoneControls } from '../party/matchControls';
 import { drawFace } from './face';
 import { Gallery, Pad } from './pad';
 import type { Tool } from './pad';
@@ -620,19 +621,18 @@ function showResults(prevPhase: Phase | null): void {
     )
     .join('');
   gallery.paintAll();
-  const vip = S.vip === you.id;
-  $('#resVip').hidden = !vip;
-  $('#resWait').hidden = vip;
-  const waiting = waitingText(S.players.filter(p => p.connected).length);
-  $<HTMLButtonElement>('#vipAgain').disabled = !!waiting;
-  $('#vipAgain').textContent = waiting || 'Play again';
+  showControls({
+    vip: S.vip === you.id,
+    entered: prevPhase !== 'results',
+    here: S.players.filter(p => p.connected).length,
+    min: MIN_PLAYERS,
+  });
   if (prevPhase && prevPhase !== 'results') {
     sound.fanfare();
     if (awards.length) confetti(90);
   }
 }
-$('#vipAgain').addEventListener('click', () => net.send({ t: 'start' }));
-$('#vipLobby').addEventListener('click', () => net.send({ t: 'lobby' }));
+const showControls = phoneControls(net);
 
 // Last, once everything above is ready for the game's messages.
 if (code) net.enter(code);

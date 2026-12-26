@@ -45,6 +45,7 @@ import {
   svg,
   svgEl,
 } from './common';
+import { hostControls } from '../party/matchControls';
 import type { Phase, PlayerView, ResultRowView, ResultsView, RoundView, StateView } from './common';
 import { bigText, burst, centerOf, flash, floatText, shake, shockwave } from './fx';
 import { cutPath, longLine, toPath } from './games/split';
@@ -106,22 +107,9 @@ function showEnded(text: string): void {
 
 // ---------------------------------------------------------------- controls
 
-const startMatch = () => {
-  sound.unlock();
-  net.send({ t: 'start' });
-};
-for (const button of document.querySelectorAll('.start-match'))
-  button.addEventListener('click', startMatch);
-for (const button of document.querySelectorAll('.to-lobby'))
-  button.addEventListener('click', () => net.send({ t: 'lobby' }));
-for (const button of document.querySelectorAll('.end-game')) {
-  button.addEventListener('click', () => {
-    if (confirm('End this game for everyone?')) net.end();
-  });
-}
-addEventListener('keydown', event => {
-  if (event.key === 'Enter' && (state?.phase === 'lobby' || state?.phase === 'winner'))
-    startMatch();
+const controls = hostControls(net, {
+  betweenMatches: () => state?.phase === 'lobby' || state?.phase === 'winner',
+  onStart: () => sound.unlock(),
 });
 
 // Browsers only start sound after a click or key press, so the big screen asks for one.
@@ -206,6 +194,7 @@ function applyState(next: StateView): void {
     case 'winner': {
       showScreen('h-winner');
       if (changed) renderWinner();
+      controls.showResults(next.players.filter(p => p.connected).length);
       break;
     }
   }

@@ -43,6 +43,8 @@ lobby → intro → ready → countdown → play → results.
 - **Play**, then **results**, on the big screen and on every phone. When someone has won, their icon
   fills every phone, with "<name> wins!" under it. Players who tie share the screen. The VIP's
   buttons ignore taps for the first 1.5 s, as hands are still slapping.
+- **Leaving.** Until play starts, the big screen or the VIP can go Back to lobby in one tap. After that
+  only the big screen can, with Stop match, which takes two clicks.
 
 ## The rules
 

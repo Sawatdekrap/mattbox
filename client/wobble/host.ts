@@ -36,6 +36,7 @@ import {
   setLetters,
   sound,
 } from './common';
+import { hostControls, twoClicks } from '../party/matchControls';
 
 const TIMES: [number, string][] = [
   [30, '30 sec'],
@@ -311,8 +312,6 @@ $<HTMLInputElement>('#sizeRange').addEventListener('input', e =>
   setSetting({ size: Number((e.target as HTMLInputElement).value) })
 );
 
-$('#startBtn').addEventListener('click', () => net.send({ t: 'start' }));
-
 // ---------------------------------------------------------------- race list
 
 interface RaceItem {
@@ -552,24 +551,7 @@ function onFound(m: FoundMessage): void {
   }
 }
 
-let endArmed: ReturnType<typeof setTimeout> | null = null;
-const endBtn = $('#endBtn');
-function resetEndBtn(): void {
-  if (endArmed) clearTimeout(endArmed);
-  endArmed = null;
-  endBtn.classList.remove('armed');
-  endBtn.textContent = 'End round now';
-}
-endBtn.addEventListener('click', () => {
-  if (endArmed) {
-    resetEndBtn();
-    net.send({ t: 'end' });
-    return;
-  }
-  endArmed = setTimeout(resetEndBtn, 3000);
-  endBtn.classList.add('armed');
-  endBtn.textContent = 'Click again to end';
-});
+const resetEndBtn = twoClicks($('#endBtn'), 'Click again to end', () => net.send({ t: 'end' }));
 
 // ---------------------------------------------------------------- reveal
 
@@ -760,6 +742,7 @@ function renderResults(prev: Phase | null): void {
   const res = S.results;
   const r = S.round;
   if (!res || !r) return;
+  controls.showResults(S.players.filter(p => p.connected).length);
   const players = byId();
   const st = res.standings.filter(s => players[s.id]);
 
@@ -847,29 +830,8 @@ function cycleMissed(): void {
   M.timer = setTimeout(cycleMissed, 2800);
 }
 
-$('#againBtn').addEventListener('click', () => net.send({ t: 'start' }));
-$('#lobbyBtn').addEventListener('click', () => net.send({ t: 'lobby' }));
-
-// Ends the whole game for everyone: the server sends every phone back to the join screen and
-// answers this page with party_not_found, which shows the ended screen. Click twice, like endBtn.
-$$('.end-game').forEach(btn => {
-  let armed: ReturnType<typeof setTimeout> | null = null;
-  const reset = () => {
-    if (armed) clearTimeout(armed);
-    armed = null;
-    btn.classList.remove('armed');
-    btn.textContent = 'End game';
-  };
-  btn.addEventListener('click', () => {
-    if (armed) {
-      reset();
-      net.end();
-      return;
-    }
-    armed = setTimeout(reset, 3000);
-    btn.classList.add('armed');
-    btn.textContent = 'Click again to end the game';
-  });
+const controls = hostControls(net, {
+  betweenMatches: () => S.phase === 'lobby' || S.phase === 'results',
 });
 
 // ---------------------------------------------------------------- keyboard
@@ -877,7 +839,6 @@ $$('.end-game').forEach(btn => {
 addEventListener('keydown', e => {
   if (e.target instanceof Element && e.target.closest('button, input')) return;
   const k = e.key.toLowerCase();
-  if ((S.phase === 'lobby' || S.phase === 'results') && k === 'enter') net.send({ t: 'start' });
   if (S.phase === 'reveal') {
     if (k === ' ') {
       e.preventDefault();

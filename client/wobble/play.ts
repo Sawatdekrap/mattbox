@@ -39,6 +39,7 @@ import {
   setLetters,
   sound,
 } from './common';
+import { phoneControls } from '../party/matchControls';
 
 const PLAY_PHASES: readonly (Phase | null)[] = ['countdown', 'playing', 'timesup'];
 
@@ -158,7 +159,7 @@ function applyState(s: StateMessage): void {
   if (s.phase === 'lobby') showLobby();
   else if (PLAY_PHASES.includes(s.phase)) showPlay(prev);
   else if (s.phase === 'reveal') onReveal(s.reveal, true);
-  else if (s.phase === 'results') showResults();
+  else if (s.phase === 'results') showResults(prev);
 }
 
 // ---------------------------------------------------------------- join
@@ -256,8 +257,7 @@ function showLobby(): void {
 }
 
 $('#vipStart').addEventListener('click', () => net.send({ t: 'start' }));
-$('#vipAgain').addEventListener('click', () => net.send({ t: 'start' }));
-$('#vipLobby').addEventListener('click', () => net.send({ t: 'lobby' }));
+const showControls = phoneControls(net);
 
 // ---------------------------------------------------------------- play
 
@@ -875,7 +875,7 @@ function onReveal(m: RevealView | undefined, fromState: boolean): void {
 // ---------------------------------------------------------------- results
 
 let celebrated: number | null = null;
-function showResults(): void {
+function showResults(prevPhase: Phase | null): void {
   const you = S.you;
   if (!you) return;
   showScreen('results');
@@ -907,7 +907,9 @@ function showResults(): void {
       buzz([30, 60, 30, 60, 90]);
     }
   }
-  const vip = S.vip === you.id;
-  $('#resVip').hidden = !vip;
-  $('#resWait').hidden = vip;
+  showControls({
+    vip: S.vip === you.id,
+    entered: prevPhase !== 'results',
+    here: S.players.filter(p => p.connected).length,
+  });
 }

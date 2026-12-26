@@ -42,7 +42,8 @@ or results.** The brief is 9 s in the first round and 5 s after that. A reveal h
 | Results | How many were caught, all the culprits, the sketches with the most of each reaction | The total, how your own suspects did, and any award                                                |
 
 The sketch phase ends early once every artist who's connected is done, and a vote once every voter
-who's connected has locked in. The big screen's Skip ahead ends any phase or step.
+who's connected has locked in. The big screen's Skip ahead ends any phase or step, and its Stop match
+goes back to the lobby. From the results, the big screen or the VIP can Play again or go Back to lobby.
 
 ## Rules
 

@@ -40,7 +40,7 @@ the bomb to the next turn; the fuse running out is a boom. A boom is a little sc
 through (`BoomStep`, timed by `BOOM_STEP_MS`), so every screen stays in step and a page that reloads
 lands on the right moment: **boom** (1.8 s, the bang alone) → **life** (2.2 s, the life goes now,
 not at the bang) → **examples** (3 s) → **played** (2.2 s, skipped when the match is over). From
-the results, Play again goes straight to the countdown, and Change settings goes back to the lobby.
+the results, Play again goes straight to the countdown, and Back to lobby goes back to the lobby.
 
 | Phase     | Big screen                                                                                                                                                                   | Phone                                                                                                                                            |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -49,7 +49,7 @@ the results, Play again goes straight to the countdown, and Change settings goes
 | Countdown | The ring of seats, 3-2-1 slams in                                                                                                                                            | The same                                                                                                                                         |
 | Turn      | The bomb and its letters, an arrow to the holder, their word as they type it, verdicts                                                                                       | Holder: the letters, their word, a keyboard. Everyone else: who has it, their typing, bonus letters, reactions                                   |
 | Boom      | Burst, quake, "Boom!"; then the victim's card with a heart draining, "Ada loses a life"; then "It could have been" with up to 3 words; then the first, big, "Played for Ada" | The same steps: the victim gets "Boom!" and a long buzz, then their hearts and "You lose a life"; everyone sees the examples and the played word |
-| Results   | Winner with crown, everyone in place order, words played; cards for the longest word and up to 3 highlights                                                                  | Your place, words and longest word, any highlights you won; the VIP gets Play again / Change settings                                            |
+| Results   | Winner with crown, everyone in place order, words played; cards for the longest word and up to 3 highlights                                                                  | Your place, words and longest word, any highlights you won; the VIP gets Play again / Back to lobby                                              |
 
 The **VIP** is the longest-standing connected player. They can start matches and leave the results
 from their phone. Only the big screen can stop a match early (Stop match).

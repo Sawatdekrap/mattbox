@@ -27,7 +27,7 @@
       <p id="joinNote" class="note" hidden></p>
       <button class="btn big" type="submit">Join</button>
     </form>
-    <a class="link" href="../">Back to the lobby</a>
+    <a class="link" href="../">Back to Mattbox</a>
   </section>
 
   <section id="s-lobby" class="screen">
@@ -42,7 +42,7 @@
     </ul>
     <div id="vipBox" class="vip" hidden>
       <p>You joined first, so you can start the match.</p>
-      <button class="btn big vip-start" type="button">Start match</button>
+      <button id="vipStart" class="btn big" type="button">Start match</button>
     </div>
   </section>
 
@@ -88,10 +88,11 @@
   <section id="s-winner" class="screen">
     <div id="winAvatar"></div>
     <h2 id="winTitle" class="win-title"></h2>
-    <div id="winVip" class="vip" hidden>
-      <button class="btn big vip-start" type="button">Play again</button>
-      <button id="vipLobby" class="btn ghost" type="button">Back to the lobby</button>
+    <div id="resVip" class="vip" hidden>
+      <button id="vipAgain" class="btn big" type="button">Play again</button>
+      <button id="vipLobby" class="btn ghost" type="button">Back to lobby</button>
     </div>
+    <p id="resWait" class="status">The host will start the next match.</p>
   </section>
 
   <script type="module" src="./play.ts"></script>

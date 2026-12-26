@@ -321,6 +321,31 @@ describe('gauntlet game', () => {
     expect(host.last('state')!.players[0]).toMatchObject({ connected: true, inMatch: true });
   });
 
+  it('keeps players who left through the results, and drops them in the lobby after 90 s', () => {
+    vi.useFakeTimers();
+    try {
+      const { game, host, say, join } = setup();
+      join('Ada');
+      const b = join('Bo');
+      game.phase = 'winner';
+      game.disconnect(b);
+      vi.advanceTimersByTime(120_000);
+      expect(game.players.size).toBe(2);
+      say(host, { t: 'lobby' });
+      vi.advanceTimersByTime(10_000);
+      expect(game.players.size).toBe(1);
+
+      const c = join('Cy');
+      game.disconnect(c);
+      vi.advanceTimersByTime(80_000);
+      expect(game.players.size).toBe(2);
+      vi.advanceTimersByTime(20_000);
+      expect(game.players.size).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('only lets the big screen send everyone back to the lobby mid-match', () => {
     const { game, host, say, join } = setup();
     const a = join('Ada');

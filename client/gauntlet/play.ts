@@ -25,6 +25,7 @@ import {
   showScreen,
   sound,
 } from './common';
+import { phoneControls } from '../party/matchControls';
 import type { PlayerView, ResultRowView, RoundView, StateView } from './common';
 import { burst, centerOf, flash, shake, shockwave } from './fx';
 import { RUNNERS } from './games';
@@ -168,13 +169,11 @@ $('#editMe').addEventListener('click', () => {
   showJoin();
 });
 
-for (const button of document.querySelectorAll('.vip-start')) {
-  button.addEventListener('click', () => {
-    sound.unlock();
-    net.send({ t: 'start' });
-  });
-}
-$('#vipLobby').addEventListener('click', () => net.send({ t: 'lobby' }));
+$('#vipStart').addEventListener('click', () => {
+  sound.unlock();
+  net.send({ t: 'start' });
+});
+const showControls = phoneControls(net, () => sound.unlock());
 // Phones only make sound after a tap, and a touch only counts once the finger lifts (pointerdown
 // doesn't). Keep listening: iOS stops the sound again when the phone locks or a call comes in.
 for (const type of ['pointerup', 'touchend', 'click', 'keydown']) {
@@ -216,7 +215,7 @@ function applyState(next: StateView): void {
       break;
     }
     case 'winner': {
-      showWinner(isVip);
+      showWinner(isVip, previous?.phase !== 'winner');
       break;
     }
   }
@@ -508,7 +507,7 @@ function resultNote(row: ResultRowView): string {
   return '';
 }
 
-function showWinner(isVip: boolean): void {
+function showWinner(vip: boolean, entered: boolean): void {
   const s = state!;
   showScreen('s-winner');
   const winner = s.players.find(p => p.id === s.winner);
@@ -517,5 +516,5 @@ function showWinner(isVip: boolean): void {
   if (winner) title = winner.id === you.id ? 'You win!' : `${winner.name} wins!`;
   $('#winTitle').textContent = title;
   $('#winAvatar').replaceChildren(winner ? avatar(winner, 'big crowned') : '');
-  $('#winVip').hidden = !isVip;
+  showControls({ vip, entered, here: s.players.filter(p => p.connected).length });
 }
