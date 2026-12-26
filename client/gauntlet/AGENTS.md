@@ -54,14 +54,15 @@ what is specific to Gauntlet. The player-facing rules table for every minigame i
 
 ## How a match flows
 
-| Phase                 | Big screen                                                                                            | Phone                                                                               |
-| --------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Lobby                 | Logo, QR and code, players, the minigame picker, Tutorials switch, Start match (or Enter)             | Join (name), then "You're in!". The VIP (first to join) can start the match         |
-| Tutorial (first time) | "Look at your phone!"                                                                                 | A scripted demo of the real minigame, played by a drawn hand                        |
-| Intro (4 s)           | "Round N", icon, title slams in, the instruction, "Hard mode" tag, "To survive: …", 3-2-1             | The same, then the phone starts the minigame on the shared clock                    |
-| Play (~10 s)          | Roster cards with hearts, live counts or a tick when locked in, milestone pops. Never the game itself | The minigame; then "Locked in" while others finish                                  |
-| Results (6.5 s)       | Rows land best first, a dashed line for the bar, hearts break, "Out!" and "Back in!" stamps           | "Safe!", "Ouch!", "Saved!", "Out!", "Back in!" or "Still out", with score and place |
-| Winner                | Crowned winner, "Last one standing after N rounds.", confetti                                         | "You win!" or who won; the VIP gets Play again / Back to lobby                      |
+| Phase                 | Big screen                                                                                            | Phone                                                                                            |
+| --------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Lobby                 | Logo, QR and code, players, the minigame picker, Tutorials switch, Start match (or Enter)             | Join (name), then "You're in!". The VIP (first to join) can start the match                      |
+| Announce (first time) | The intro's screen, with "Tutorial coming up on your phone!" in place of the bar, and no countdown    | The same, with "Tutorial coming up!"                                                             |
+| Tutorial (first time) | "Look at your phone!", and who has voted to skip                                                      | A scripted demo of the real minigame, played by a drawn hand, and a quiet Skip button, top right |
+| Intro (4 s)           | "Round N", icon, title slams in, the instruction, "Hard mode" tag, "To survive: …", 3-2-1             | The same, then the phone starts the minigame on the shared clock                                 |
+| Play (~10 s)          | Roster cards with hearts, live counts or a tick when locked in, milestone pops. Never the game itself | The minigame; then "Locked in" while others finish                                               |
+| Results (6.5 s)       | Rows land best first, a dashed line for the bar, hearts break, "Out!" and "Back in!" stamps           | "Safe!", "Ouch!", "Saved!", "Out!", "Back in!" or "Still out", with score and place              |
+| Winner                | Crowned winner, "Last one standing after N rounds.", confetti                                         | "You win!" or who won; the VIP gets Play again / Back to lobby                                   |
 
 ## Match rules
 
@@ -70,6 +71,7 @@ what is specific to Gauntlet. The player-facing rules table for every minigame i
 - **The bar:** `threshold(id, level)`. It's "at most" for lower-is-better games and "at least" for
   higher-is-better ones. A score exactly on the bar passes. It tightens each level up to a cap.
 - **Timing:**
+  - Announce 3.5 s, before a tutorial only.
   - Intro 4 s, play 10 s (15 s for Candy Jar, Pack It, Birdwatching and Pizza Maker), results 6.5 s.
   - Scores arriving within 0.6 s after the buzzer count.
   - Once everyone connected has locked in, the round ends 2 s later.
@@ -86,7 +88,10 @@ what is specific to Gauntlet. The player-facing rules table for every minigame i
   them all, but a match won't start with none. The picker scrolls past three rows, or sooner when a
   crowd needs the space. The big screen also switches
   tutorials on or off, and remembers both. A tutorial plays once per party, and counts as seen only
-  when it plays to the end.
+  when it plays to the end or is skipped.
+- **Skipping a tutorial:** Skip on a phone votes, and tapping it again takes the vote back. It's skipped once
+  every connected player in the match has voted, including those who are out. The big screen shows
+  the votes.
 - **Players:** up to 24. Phones rejoin as the same player after sleeping. One that reconnects
   mid-round resumes, and doesn't replay a minigame it already locked in. Away players stay
   through the results, and drop out of the lobby after 90 s.

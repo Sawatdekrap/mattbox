@@ -41,6 +41,7 @@ import {
   rememberCodeInUrl,
   replay,
   showScreen,
+  skipVotes,
   sound,
   svg,
   svgEl,
@@ -144,6 +145,7 @@ renderSound();
 
 const MOODS: Record<Phase, Mood> = {
   lobby: 'lobby',
+  announce: 'lobby',
   tutorial: 'lobby',
   intro: 'intro',
   play: 'play',
@@ -164,6 +166,11 @@ function applyState(next: StateView): void {
     case 'lobby': {
       showScreen('h-lobby');
       renderLobby();
+      break;
+    }
+    case 'announce': {
+      showScreen('h-intro');
+      renderIntro(next.round!, changed);
       break;
     }
     case 'tutorial': {
@@ -399,6 +406,7 @@ $('#tutShow').append(phone(), el('div', 'tut-hand', hand()));
 /** The tutorial runs on the phones, so all there is here is a sign to look at them. */
 function renderTutorial(round: RoundView, fresh: boolean): void {
   $('#tutGame').textContent = MINIGAMES[round.game].title;
+  renderSkipVotes(fresh);
   if (!fresh || round.tutorialAt === null) return;
   sound.whoosh();
   replay($('.tut-look'), 'slam');
@@ -412,6 +420,30 @@ function renderTutorial(round: RoundView, fresh: boolean): void {
       requestAnimationFrame(frame);
   };
   frame();
+}
+
+/** Who has voted to skip the tutorial. Empty until someone does, but its space is kept. */
+function renderSkipVotes(fresh: boolean): void {
+  const { voters, voted } = skipVotes(state!);
+  const box = $('#tutVotes');
+  const before = new Set(
+    fresh ? [] : [...box.querySelectorAll<HTMLElement>('.avatar')].map(face => face.dataset.id)
+  );
+  const faces = voted.map(player => {
+    const face = avatar(player);
+    face.dataset.id = player.id;
+    if (!before.has(player.id)) face.classList.add('pop-in');
+    return face;
+  });
+  if (faces.length === 0) {
+    box.replaceChildren();
+    return;
+  }
+  box.replaceChildren(
+    el('p', '', 'Votes to skip: ', el('b', '', `${voted.length} of ${voters.length}`)),
+    el('div', 'tut-voters', ...faces)
+  );
+  if (voted.some(player => !before.has(player.id))) sound.tick();
 }
 
 // ---------------------------------------------------------------- the match's players
@@ -621,13 +653,17 @@ function onEvent(message: Record<string, unknown>): void {
 
 let introTimer = 0;
 
+/** The start screen: once to announce a tutorial, and again with a countdown to play. */
 function renderIntro(round: RoundView, fresh: boolean): void {
   const info = MINIGAMES[round.game];
   $('#introRound').textContent = `Round ${round.n}`;
   $('#introIcon').replaceChildren(icon(round.game));
   $('#introTitle').textContent = info.title;
   $('#introText').textContent = instructionFor(round.game, round.level);
-  $('#introBar').textContent = `To survive: ${formatThreshold(round.game, round.threshold)}`;
+  const announcing = state!.phase === 'announce';
+  $('#introBar').textContent = announcing
+    ? 'Tutorial coming up on your phone!'
+    : `To survive: ${formatThreshold(round.game, round.threshold)}`;
   $('#introHard').hidden = round.level < 5;
   renderRoster($('#introRoster'), null);
   fitFont($('.intro-main'), 0.5);
@@ -647,6 +683,7 @@ function renderIntro(round: RoundView, fresh: boolean): void {
   let lastShown = -1;
   const count = $('#introCount');
   count.textContent = '';
+  if (announcing) return;
   introTimer = setInterval(() => {
     const left = Math.ceil((round.startsAt - now()) / 1000);
     if (left !== lastShown && left <= 3 && left > 0) {
@@ -1040,6 +1077,7 @@ addEventListener('resize', () => {
       fitLobby();
       break;
     }
+    case 'announce':
     case 'intro': {
       fitIntro();
       break;

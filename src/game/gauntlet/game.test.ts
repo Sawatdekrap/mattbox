@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { EARLY_END_MS, GauntletGame, RANK_EVERY_MS } from './game';
+import { ANNOUNCE_MS, EARLY_END_MS, GauntletGame, RANK_EVERY_MS } from './game';
 import type { MinigameId } from './minigames';
 import { levelForRound, LIVES, MINIGAME_IDS, threshold } from './minigames';
 import { tutorialMs, tutorialSteps } from './tutorials';
@@ -462,6 +462,9 @@ describe('gauntlet game', () => {
     const a = join('Ada');
     join('Bo');
     say(host, { t: 'start' });
+    expect(game.phase).toBe('announce');
+    expect(game.pendingMs).toBe(ANNOUNCE_MS);
+    game.step();
     expect(game.phase).toBe('tutorial');
     const { round } = a.last('state')!;
     expect(round.tutorialAt).toEqual(expect.any(Number));
@@ -476,6 +479,8 @@ describe('gauntlet game', () => {
     game.step(); // the buzzer
     game.step(); // another minigame, with its own tutorial
     expect(game.round).toMatchObject({ game: 'countdown', tutorialAt: expect.any(Number) });
+    expect(game.phase).toBe('announce');
+    game.step();
     expect(game.phase).toBe('tutorial');
     expect(game.pendingMs).toBe(tutorialMs(tutorialSteps('countdown')));
     game.step();
@@ -494,8 +499,57 @@ describe('gauntlet game', () => {
     const { game, host, say, join } = setupWithTutorials(['moles']);
     join('Ada');
     say(host, { t: 'start' });
+    game.step();
+    expect(game.phase).toBe('tutorial');
     say(host, { t: 'lobby' });
     say(host, { t: 'start' });
+    expect(game.phase).toBe('announce');
+  });
+
+  it('skips the tutorial once everyone playing votes to', () => {
+    const { game, host, say, join, idOf, play } = setupWithTutorials(['moles']);
+    const a = join('Ada');
+    const b = join('Bo');
+    say(host, { t: 'start' });
+    const late = join('Cy'); // waiting for the next match, so has no vote
+    say(a, { t: 'skip', round: 1, on: true }); // not before it starts
+    game.step();
+    expect(host.last('state')!.round.skips).toEqual([]);
+
+    say(a, { t: 'skip', round: 1, on: true });
+    expect(host.last('state')!.round.skips).toEqual([idOf(a)]);
+    say(a, { t: 'skip', round: 1, on: false }); // changed their mind
+    say(b, { t: 'skip', round: 1, on: true });
+    say(late, { t: 'skip', round: 1, on: true });
+    say(a, { t: 'skip', round: 2, on: true });
+    say(a, { t: 'skip', round: 1, on: 'yes' });
+    expect(host.last('state')!.round.skips).toEqual([idOf(b)]);
+    expect(game.phase).toBe('tutorial');
+
+    say(a, { t: 'skip', round: 1, on: true });
+    play();
+    say(host, { t: 'lobby' });
+    say(host, { t: 'start' }); // skipping counts as having seen it
+    expect(game.phase).toBe('intro');
+  });
+
+  it("doesn't wait for the skip vote of a player who leaves", () => {
+    const { game, host, say, join } = setupWithTutorials(['moles']);
+    const a = join('Ada');
+    const b = join('Bo');
+    say(host, { t: 'start' });
+    game.step();
+    say(a, { t: 'skip', round: 1, on: true });
+    game.disconnect(b);
+    expect(game.phase).toBe('intro');
+  });
+
+  it('plays the tutorial on when everyone has left', () => {
+    const { game, host, say, join } = setupWithTutorials(['moles']);
+    const a = join('Ada');
+    say(host, { t: 'start' });
+    game.step();
+    game.disconnect(a);
     expect(game.phase).toBe('tutorial');
   });
 

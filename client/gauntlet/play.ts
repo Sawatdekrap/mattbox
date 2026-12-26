@@ -207,6 +207,7 @@ function applyState(next: StateView): void {
       showLobby(isVip);
       break;
     }
+    case 'announce':
     case 'tutorial':
     case 'intro':
     case 'play':
@@ -226,13 +227,17 @@ const OUT = "You're out! Watch the big screen.";
 /** What a player who's out plays for. */
 const COMEBACK = 'Come first to get a life back!';
 
-/** A round's tutorial, intro, play or results, or a watching screen for anyone not in it. */
+/** A round's announcement, tutorial, intro, play or results, or a watching screen for anyone not in it. */
 function showRound(next: StateView, you: PlayerView, previous: StateView | null): void {
   if (!you.inMatch) {
     showWatching(WAITING);
     return;
   }
   switch (next.phase) {
+    case 'announce': {
+      showIntro(next.round!, previous?.phase !== 'announce');
+      break;
+    }
     case 'tutorial': {
       showTutorial(next.round!);
       break;
@@ -281,11 +286,19 @@ function showWatching(text: string): void {
 
 function showTutorial(round: RoundView): void {
   showScreen('s-tutorial');
+  $('#skipBtn').setAttribute('aria-pressed', String(round.skips.includes(state!.you!.id)));
   if (teaching || round.tutorialAt === null) return;
   const { n, game, tutorialAt: startsAt } = round;
   const run = runTutorial($('#s-tutorial'), { game, startsAt, now });
   teaching = { n, run };
 }
+
+$('#skipBtn').addEventListener('click', () => {
+  if (state?.phase !== 'tutorial') return;
+  const on = !state.round!.skips.includes(state.you!.id);
+  buzz(10);
+  net.send({ t: 'skip', round: state.round!.n, on });
+});
 
 function stopTutorial(): void {
   teaching?.run.destroy();
@@ -294,6 +307,7 @@ function stopTutorial(): void {
 
 let introTimer = 0;
 
+/** The start screen: once to announce a tutorial, and again with a countdown to play. */
 function showIntro(round: RoundView, fresh: boolean): void {
   showScreen('s-intro');
   const info = MINIGAMES[round.game];
@@ -302,10 +316,10 @@ function showIntro(round: RoundView, fresh: boolean): void {
   $('#introTitle').textContent = info.title;
   $('#introText').textContent = instructionFor(round.game, round.level);
   const you = state!.players.find(p => p.id === state!.you!.id);
-  $('#introBar').textContent =
-    you && you.lives <= 0
-      ? `You're out. ${COMEBACK}`
-      : `To survive: ${formatThreshold(round.game, round.threshold)}`;
+  const announcing = state!.phase === 'announce';
+  if (announcing) $('#introBar').textContent = 'Tutorial coming up!';
+  else if (you && you.lives <= 0) $('#introBar').textContent = `You're out. ${COMEBACK}`;
+  else $('#introBar').textContent = `To survive: ${formatThreshold(round.game, round.threshold)}`;
   if (fresh) {
     replay($('#introTitle'), 'slam');
     buzz(20);
@@ -317,6 +331,8 @@ function showIntro(round: RoundView, fresh: boolean): void {
     }, 180);
   }
   clearInterval(introTimer);
+  $('#introCount').textContent = '';
+  if (announcing) return;
   let lastShown = -1;
   const tickDown = () => {
     const left = Math.ceil((round.startsAt - now()) / 1000);
@@ -332,7 +348,6 @@ function showIntro(round: RoundView, fresh: boolean): void {
       if (state?.phase === 'intro' && state.round?.n === round.n) showPlay(round);
     }
   };
-  $('#introCount').textContent = '';
   introTimer = setInterval(tickDown, 50) as unknown as number;
   tickDown();
 }

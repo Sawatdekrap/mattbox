@@ -17,7 +17,7 @@ export interface TutorialStep {
   id: string;
   title: string;
   text: string;
-  /** How long the step is on screen. */
+  /** How long the step is acted out for, once there's been READ_MS to read its words. */
   ms: number;
 }
 
@@ -176,7 +176,10 @@ export function tutorialSteps(game: TutorialId): readonly TutorialStep[] {
   return TUTORIALS[game];
 }
 
-/** How long a tutorial runs in all. */
+/** Each step starts with this long to read its words, before anything moves. */
+export const READ_MS = 1000;
+
+/** How long a tutorial runs in all, reading time included. */
 export function tutorialMs(steps: readonly TutorialStep[]): number {
-  return steps.reduce((total, step) => total + step.ms, 0);
+  return steps.reduce((total, step) => total + READ_MS + step.ms, 0);
 }

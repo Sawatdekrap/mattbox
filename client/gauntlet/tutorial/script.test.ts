@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { TUTORIAL_IDS, tutorialMs, tutorialSteps } from '../../../src/game/gauntlet/tutorials';
+import { READ_MS, TUTORIAL_IDS, tutorialSteps } from '../../../src/game/gauntlet/tutorials';
 import { clockAt, spotOpen, stepAt } from './script';
 import { SCRIPTS } from './index';
 
@@ -21,9 +21,19 @@ describe('tutorial timing', () => {
 
   it('finds the step that is on, and stays on the last one at the end', () => {
     const steps = [{ ms: 1000 }, { ms: 500 }];
-    expect(stepAt(steps, -50)).toEqual({ index: 0, ms: 0 });
-    expect(stepAt(steps, 1200)).toEqual({ index: 1, ms: 200 });
+    expect(stepAt(steps, -50)).toEqual({ index: 0, ms: -READ_MS });
+    expect(stepAt(steps, READ_MS + 400)).toEqual({ index: 0, ms: 400 });
+    expect(stepAt(steps, READ_MS + 1200)).toEqual({ index: 1, ms: 200 - READ_MS });
     expect(stepAt(steps, 9000)).toEqual({ index: 1, ms: 500 });
+  });
+
+  it('holds everything still while the words are read', () => {
+    const keys = [
+      [0, 100],
+      [500, 600],
+    ] as const;
+    expect(clockAt(keys, -READ_MS)).toBe(100);
+    expect(spotOpen({ on: () => null, from: 0, tone: 'do' }, -1)).toBe(0);
   });
 
   it('opens and closes spotlights', () => {
@@ -40,7 +50,7 @@ describe.each(TUTORIAL_IDS.map(game => ({ game })))("$game's tutorial", ({ game 
   const script = SCRIPTS[game]();
 
   it('is short, in a few steps, each with a few words', () => {
-    expect(tutorialMs(steps)).toBeLessThanOrEqual(15_000);
+    expect(steps.reduce((total, step) => total + step.ms, 0)).toBeLessThanOrEqual(15_000);
     expect(steps.length).toBeLessThanOrEqual(4);
     for (const { title, text } of steps) {
       expect(title.length).toBeLessThanOrEqual(24);

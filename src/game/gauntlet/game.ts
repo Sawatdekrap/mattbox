@@ -33,8 +33,10 @@ export const COLORS = [
   '#E8B04B',
 ];
 
-export type Phase = 'lobby' | 'tutorial' | 'intro' | 'play' | 'results' | 'winner';
+export type Phase = 'lobby' | 'announce' | 'tutorial' | 'intro' | 'play' | 'results' | 'winner';
 
+/** The title and instruction, before a minigame's tutorial. */
+export const ANNOUNCE_MS = 3500;
 /** The title and instruction, before the minigame starts on every phone. */
 export const INTRO_MS = 4000;
 /** The results between minigames: scores, the threshold, and who lost a life. */
@@ -83,8 +85,10 @@ interface Round {
   level: number;
   seed: number;
   threshold: number;
-  /** When the round's tutorial began, or null if it has none. */
+  /** When the round's tutorial begins, or null if it has none. */
   tutorialAt: number | null;
+  /** Players who have voted to skip the tutorial. */
+  skips: Set<string>;
   /** When play starts and ends. Only a guess until the tutorial is over. */
   startsAt: number;
   endsAt: number;
@@ -169,8 +173,8 @@ function shuffled<T>(items: T[]): T[] {
  * The last player standing wins.
  *
  * Phases run lobby → (intro → play → results)… → winner, then back to the lobby or a new match.
- * With tutorials on, a minigame that has one gets a tutorial phase before its intro, the first time
- * it comes up in the party.
+ * With tutorials on, a minigame gets announce and tutorial phases before its intro, the first time it
+ * comes up in the party. The tutorial ends early if every connected player votes to skip it.
  * Phones play the minigame themselves, so taps aren't held up by the network, and report their
  * score. The server picks the minigame, its seed (so every phone builds the same one), keeps time,
  * and decides who loses a life.
@@ -228,6 +232,8 @@ export class GauntletGame implements PartyGame {
       player.connected = false;
       player.leftAt = Date.now();
       this.broadcastState();
+      // They may have been the only one who hadn't voted to skip.
+      this.skipIfAgreed();
     }
   }
 
@@ -260,6 +266,7 @@ export class GauntletGame implements PartyGame {
     ['lobby', from => (from.isHost || (from.isBoss && this.phase === 'winner')) && this.toLobby()],
     ['games', (from, message) => from.isHost && this.onGames(message)],
     ['tutorials', (from, message) => from.isHost && this.onTutorials(message)],
+    ['skip', (from, message) => from.player && this.onSkip(from.player, message)],
     ['score', (from, message) => from.player && this.onScore(from.player, message)],
     ['event', (from, message) => from.player && this.onEvent(from.player, message)],
   ]);
@@ -451,15 +458,17 @@ export class GauntletGame implements PartyGame {
     const seed = randomInt(2 ** 31);
     const bar = threshold(game, level);
     const teach = this.tutorials && !this.taught.has(game);
-    const teachMs = teach ? tutorialMs(tutorialSteps(game)) : 0;
-    const startsAt = Date.now() + teachMs + INTRO_MS;
+    const tutorialAt = teach ? Date.now() + ANNOUNCE_MS : null;
+    const introAt = tutorialAt === null ? Date.now() : tutorialAt + tutorialMs(tutorialSteps(game));
+    const startsAt = introAt + INTRO_MS;
     this.round = {
       n,
       game,
       level,
       seed,
       threshold: bar,
-      tutorialAt: teach ? Date.now() : null,
+      tutorialAt,
+      skips: new Set(),
       startsAt,
       endsAt: startsAt + durationMs(game, level, seed),
       scores: new Map(),
@@ -469,13 +478,42 @@ export class GauntletGame implements PartyGame {
       this.startIntro(this.round);
       return;
     }
+    this.phase = 'announce';
+    this.broadcastState();
+    this.schedule(ANNOUNCE_MS, () => this.startTutorial(this.round!));
+  }
+
+  private startTutorial(round: Round): void {
+    round.tutorialAt = Date.now();
     this.phase = 'tutorial';
     this.broadcastState();
-    this.schedule(teachMs, () => {
-      // Only counts as taught once it's been seen to the end, not if the match was stopped.
-      this.taught.add(game);
-      this.startIntro(this.round!);
-    });
+    this.schedule(tutorialMs(tutorialSteps(round.game)), () => this.endTutorial(round));
+  }
+
+  /** Only counts as taught once it's been seen to the end or skipped, not if the match was stopped. */
+  private endTutorial(round: Round): void {
+    this.taught.add(round.game);
+    this.startIntro(round);
+  }
+
+  /** A player votes to skip the tutorial, or takes their vote back. */
+  private onSkip(player: Player, message: Message): void {
+    const round = this.round;
+    if (this.phase !== 'tutorial' || !round || message.round !== round.n) return;
+    if (!player.inMatch || typeof message.on !== 'boolean') return;
+    if (message.on === round.skips.has(player.id)) return;
+    if (message.on) round.skips.add(player.id);
+    else round.skips.delete(player.id);
+    this.broadcastState();
+    this.skipIfAgreed();
+  }
+
+  /** Ends the tutorial once every connected player in the match has voted to skip it. */
+  private skipIfAgreed(): void {
+    const round = this.round;
+    if (this.phase !== 'tutorial' || !round) return;
+    const voters = this.entrants().filter(p => p.connected);
+    if (voters.length > 0 && voters.every(p => round.skips.has(p.id))) this.endTutorial(round);
   }
 
   private startIntro(round: Round): void {
@@ -681,6 +719,7 @@ export class GauntletGame implements PartyGame {
         seed: round.seed,
         threshold: round.threshold,
         tutorialAt: round.tutorialAt,
+        skips: [...round.skips],
         startsAt: round.startsAt,
         endsAt: round.endsAt,
         // Only the big screen sees who has finished, and only the phone sees its own final.

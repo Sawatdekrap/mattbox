@@ -7,8 +7,11 @@ added from now on needs one too.**
 ## What a tutorial is
 
 - **When:** with the lobby's **Tutorials** switch on, the first time a minigame comes up in a party,
-  its round starts with its tutorial. Then come the usual intro and the round itself. The switch
-  covers every minigame.
+  its round starts by announcing it: the intro's screen, saying a tutorial is coming up. Then comes the
+  tutorial, then the usual intro with its countdown, and the round itself. The switch covers every
+  minigame.
+- **Skipping:** a quiet Skip button in the top right corner votes to skip. Once every connected player in
+  the match has voted, it goes straight to the intro. The big screen shows the votes.
 - **Where:** on the phones. The big screen says "Look at your phone!".
 - **What:** the real minigame, playing a scripted plan on a clock the script controls, with drawn
   hands playing it. Everything but what matters is dimmed, and a card says what to do.
@@ -28,7 +31,8 @@ These are decided. Keep to them so that every tutorial looks and sounds the same
    really plays it.
 6. **Use only the shared hands, spotlights, cross and card.** No art or styles for one tutorial. If
    something is missing, add it to the shared files, and to the gallery, for all of them.
-7. **Keep it short:** two to four steps, one idea each, about 12 seconds in all and 15 at most.
+7. **Keep it short:** two to four steps, one idea each, about 12 seconds in all and 15 at most, not counting reading time (see
+   "Building one").
    Order them as: the main thing to do, then what makes it harder, then what not to do.
 8. **Words:** the title is what to do, in four words or so, starting with a verb where it can ("Tap
    the moles", "Be quick", "Don't tap these"). The text is one short line on why ("Each one is a
@@ -75,7 +79,9 @@ Say the minigame's id is `tiles`. TypeScript flags a minigame with no words or n
 2. **Let its runner take a plan,** as `runMoles` does, so the script decides what happens:
    `runTiles(ctx, plan: TilesPlan = tilesPlan(ctx.seed, ctx.level))`. Change nothing else about how
    it plays.
-3. **Write the words** and each step's length in `TUTORIALS` in `src/game/gauntlet/tutorials.ts`. The
+3. **Write the words** and each step's length in `TUTORIALS` in `src/game/gauntlet/tutorials.ts`. Every
+   step starts with an extra second (`READ_MS`) when nothing happens, so there's time to read. It's added for
+   you: lengths, and every time in a script, start after it. The
    server uses the lengths, so this file must stay free of DOM code.
 4. **Write the script** in `client/gauntlet/tutorial/tiles.ts`, and add it to `SCRIPTS` in `index.ts`.
    For each step id it gives:
@@ -95,6 +101,10 @@ Say the minigame's id is `tiles`. TypeScript flags a minigame with no words or n
 - **Holding the clock only holds what reads `ctx.now()`.** CSS animations, `setTimeout` and
   `performance.now()` keep going (Goalkeeper's dive and Birdwatching's glide use the last). Hold the
   clock when nothing like that is under way.
+- **Reading time holds the clock too,** at the start of every step, so end each step with nothing under
+  way that doesn't read `ctx.now()`.
+- **The skip button** has the top right corner. A card that has to go up over the title bar gets
+  narrower to miss it, so check its words still fit.
 - **The round never ends by itself:** `ctx.endsAt` is days away. Red Light is the exception. It works
   out its own length, so keep its clock under 10 seconds.
 - **`ctx.level` is 0,** so a runner that checks the level for its looks shows its easy side. The

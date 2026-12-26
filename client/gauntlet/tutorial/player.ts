@@ -101,7 +101,7 @@ export function runTutorial(root: HTMLElement, options: TutorialOptions): Runnin
   handSheet.append(hands.node);
   const overlay = el('div', 'tut-overlay', shade, card, handSheet);
   const frame = el('div', 'tut', header, timebar, stage, overlay);
-  root.replaceChildren(frame);
+  root.prepend(frame);
 
   let clock = clockAt(script.steps[steps[0].id].clock, 0);
   const running = script.run({
@@ -140,15 +140,23 @@ export function runTutorial(root: HTMLElement, options: TutorialOptions): Runnin
     return { spot, hole, ring, badge };
   };
 
-  /** Puts the card next to everything the step lights up, on whichever side has more room. */
+  /**
+   * Puts the card next to everything the step lights up, on whichever side has more room. If it has
+   * to go up over the title bar, it's narrower, to leave the skip button clear.
+   */
   const placeCard = (index: number) => {
     const area = overlay.getBoundingClientRect();
     const boxes = script.steps[steps[index].id].spots.flatMap(spot => spot.on(stage) ?? []);
     const top = Math.min(area.bottom, ...boxes.map(box => box.y)) - area.y;
     const bottom = Math.max(area.y, ...boxes.map(box => box.y + box.height)) - area.y;
     const above = top > area.height - bottom;
-    const y = above ? top - CARD_GAP - card.offsetHeight : bottom + CARD_GAP;
-    card.style.top = `${Math.max(8, Math.min(area.height - card.offsetHeight - 8, y))}px`;
+    const place = () => {
+      const y = above ? top - CARD_GAP - card.offsetHeight : bottom + CARD_GAP;
+      return Math.max(8, Math.min(area.height - card.offsetHeight - 8, y));
+    };
+    card.classList.remove('beside-skip');
+    card.classList.toggle('beside-skip', place() < header.offsetHeight);
+    card.style.top = `${place()}px`;
   };
 
   const showStep = (index: number) => {

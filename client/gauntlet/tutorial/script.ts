@@ -1,4 +1,5 @@
 /** How a tutorial is acted out: the shape of a script, and the sums that play it. No DOM work here. */
+import { READ_MS } from '../../../src/game/gauntlet/tutorials';
 import type { GameContext, RunningGame } from '../games/context';
 import { along, easeOut } from './gestures';
 import type { Touch } from './gestures';
@@ -56,15 +57,18 @@ export function clockAt(keys: readonly Keyframe[], ms: number): number {
   return fromGame;
 }
 
-/** Which step is on, and how far into it. Past the end it stays on the end of the last one. */
+/**
+ * Which step is on, and how far into it. Each starts at -READ_MS, and nothing happens until it gets
+ * to 0, so there's time to read its words. Past the end it stays on the end of the last one.
+ */
 export function stepAt(
   steps: readonly { ms: number }[],
   ms: number
 ): { index: number; ms: number } {
   let left = Math.max(0, ms);
   for (const [index, step] of steps.entries()) {
-    if (left < step.ms) return { index, ms: left };
-    left -= step.ms;
+    if (left < READ_MS + step.ms) return { index, ms: left - READ_MS };
+    left -= READ_MS + step.ms;
   }
   return { index: steps.length - 1, ms: steps.at(-1)!.ms };
 }

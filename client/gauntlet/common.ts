@@ -30,7 +30,7 @@ void Promise.race([
 
 // ---------------------------------------------------------------- state from the server
 
-export type Phase = 'lobby' | 'tutorial' | 'intro' | 'play' | 'results' | 'winner';
+export type Phase = 'lobby' | 'announce' | 'tutorial' | 'intro' | 'play' | 'results' | 'winner';
 
 export interface PlayerView {
   id: string;
@@ -47,8 +47,10 @@ export interface RoundView {
   level: number;
   seed: number;
   threshold: number;
-  /** When the round's tutorial began, or null if it has none. */
+  /** When the round's tutorial begins, or null if it has none. */
   tutorialAt: number | null;
+  /** The ids of players who have voted to skip the tutorial. */
+  skips: string[];
   startsAt: number;
   endsAt: number;
   /** Big screen only: who has sent a final score. */
@@ -120,6 +122,12 @@ export function el<K extends keyof HTMLElementTagNameMap>(
 }
 
 /** Shows the screen with this id and hides the others. */
+/** Who has a vote on skipping the tutorial, and which of them have used it. */
+export function skipVotes(state: StateView): { voters: PlayerView[]; voted: PlayerView[] } {
+  const voters = state.players.filter(p => p.inMatch && p.connected);
+  return { voters, voted: voters.filter(p => state.round?.skips.includes(p.id)) };
+}
+
 export function showScreen(id: string): void {
   for (const screen of document.querySelectorAll('.screen')) {
     screen.classList.toggle('active', screen.id === id);

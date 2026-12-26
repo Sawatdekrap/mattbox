@@ -227,8 +227,11 @@ the first rounds are easy and lives go faster and faster. The last player standi
 - **The big screen picks the minigames** in the lobby, one at a time or all at once, and remembers the
   pick for next time. A match needs at least one.
 - **Tutorials:** with the lobby's **Tutorials** switch on (it is at first, and the big screen remembers
-  it), the first time a minigame comes up in a party its round starts with a tutorial. Phones play a
-  scripted demo of it while the big screen says "Look at your phone!". Every minigame
+  it), the first time a minigame comes up in a party its round starts with a tutorial. Its title and
+  instruction come up first, saying a tutorial is on its way. Then phones play a scripted demo of it while
+  the big screen says "Look at your phone!", and the title comes back with the countdown to play. Players
+  can vote to skip it with the Skip button on their phones: the big screen shows the votes, and it's
+  skipped once everyone connected has voted. Every minigame
   has one, listed in `TUTORIALS` in `src/game/gauntlet/tutorials.ts`. It's the same in every round and
   covers the harder rounds' surprises too.
 - **Minigames are dealt** from a fresh shuffle of the picked ones each pass, never the same one twice in a

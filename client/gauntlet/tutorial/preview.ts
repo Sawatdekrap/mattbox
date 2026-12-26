@@ -4,7 +4,12 @@
  * down, scrub and jump between steps. ?game= picks what plays.
  */
 import { MINIGAMES } from '../../../src/game/gauntlet/minigames';
-import { TUTORIAL_IDS, tutorialMs, tutorialSteps } from '../../../src/game/gauntlet/tutorials';
+import {
+  READ_MS,
+  TUTORIAL_IDS,
+  tutorialMs,
+  tutorialSteps,
+} from '../../../src/game/gauntlet/tutorials';
 import type { TutorialId } from '../../../src/game/gauntlet/tutorials';
 import { el } from '../common';
 import type { RunningGame } from '../games/context';
@@ -34,6 +39,8 @@ function play(): Player {
   document.body.className = 'phone';
   const screen = el('section', 'screen active');
   screen.id = 's-tutorial';
+  // Does nothing here, but shows what it leaves room for.
+  screen.append(el('button', 'skip-btn', 'Skip'));
   document.body.append(screen);
 
   const length = tutorialMs(tutorialSteps(game));
@@ -145,7 +152,7 @@ function controls(): void {
   let from = 0;
   const jumps = steps.map(step => {
     const startsAt = from;
-    from += step.ms;
+    from += READ_MS + step.ms;
     const button = el(
       'button',
       'step',

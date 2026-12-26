@@ -4,7 +4,26 @@
 /* Keeps anything a minigame lifts up, such as a dragged box, under the hands and the card. */
 .tut .stage { isolation: isolate; }
 .tut-tag { padding: 0.05em 0.7em 0.1em; border-radius: 99em; background: var(--sun); color: var(--ink); font-weight: 800; }
-#s-tutorial { padding: 0; }
+#s-tutorial { position: relative; padding: 0; }
+/* The title and tag sit together, leaving the top right corner for the skip button. */
+.tut .play-hud { justify-content: flex-start; gap: 0.5em; padding-right: 4em; white-space: nowrap; }
+
+/* Quiet, but above the dimming. Its see-through border makes it easier to hit. */
+.skip-btn {
+  position: absolute;
+  top: max(0.15em, calc(env(safe-area-inset-top) - 0.35em));
+  right: 0.2em;
+  z-index: 11;
+  padding: 0.1em 0.8em 0.15em;
+  border: 0.55em solid transparent;
+  border-radius: 99em;
+  background: rgba(255, 255, 255, 0.12) padding-box;
+  color: var(--soft);
+  font-size: 0.85em;
+  font-weight: 800;
+  touch-action: manipulation;
+}
+.skip-btn[aria-pressed='true'] { background-color: var(--mint); color: var(--ink); }
 
 .tut-overlay { position: absolute; inset: 0; z-index: 10; overflow: hidden; touch-action: none; }
 .tut-shade { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -28,6 +47,8 @@
   color: var(--ink);
   box-shadow: 0 0 0 4px var(--ink), 0 0.45em 0 4px var(--hot);
 }
+.tut-card.beside-skip { left: 0.6em; right: 4.1em; padding-inline: 0.5em; }
+.tut-card.beside-skip span { font-size: 0.95em; }
 .tut-card b { display: block; font-family: var(--display); font-weight: 400; font-size: 1.7em; line-height: 1.1; }
 .tut-card span { display: block; margin-top: 0.15em; font-size: 1.05em; line-height: 1.25; }
 .tut-dots { display: flex; justify-content: center; gap: 0.4em; margin-top: 0.5em; }
@@ -60,5 +81,9 @@
 .tut-phone .ring { fill: none; stroke: var(--paper); stroke-width: 5; transform-box: fill-box; transform-origin: center; animation: tut-ripple 1s var(--out) infinite; }
 .tut-show .tut-hand { left: 45%; top: 45%; transform: scale(1.5); }
 .tut-show .tut-hand-art { animation: tut-press 1s ease-out infinite; }
+.tut-votes { height: 5.4em; font-size: 1.1em; }
+.tut-votes p { margin: 0.3em 0; color: var(--soft); font-size: 1.2em; }
+.tut-votes b { color: #fff; }
+.tut-voters { display: flex; justify-content: center; gap: 0.3em; font-size: 0.9em; }
 #h-tutorial .timebar { max-width: 40em; margin-top: 1em; }
 @keyframes tut-tilt { from { transform: rotate(-5deg); } to { transform: rotate(4deg); } }
