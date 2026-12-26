@@ -11,9 +11,13 @@ import type { DictionaryLease } from '../../src/game/wobble/dictionary';
 import dictionaryUrl from '../../src/game/wobble/words.dawg?url';
 import { IdleWatch, idleCover } from './hostIdle';
 import type { IdleCover } from './hostIdle';
+import { logLink } from './linkLog';
+import type { LinkLog } from './linkLog';
+import { netLog } from './netLog';
 import {
   CHANNEL,
   peerIdFor,
+  phoneName,
   PING,
   PING_EVERY_MS,
   PONG,
@@ -48,9 +52,24 @@ const OFFLINE_RETRY_MS = [1000, 2000, 4000, 8000];
 /** After a party ends, phones get a moment to hear about it before the channels close. */
 const LINGER_MS = 1500;
 
+/** A message and its fields on one line for the connection log, which leaves out what people typed. */
+const withFields = (message: string, fields: object): string =>
+  [
+    message,
+    ...Object.entries(fields)
+      .filter(([name]) => name !== 'gameName')
+      .map(([name, value]) => `${name} ${String(value)}`),
+  ].join(', ');
+
 const log = {
-  info: (fields: object, message: string) => console.debug(`[host] ${message}`, fields),
-  warn: (fields: object, message: string) => console.warn(`[host] ${message}`, fields),
+  info: (fields: object, message: string) => {
+    console.debug(`[host] ${message}`, fields);
+    netLog.info(withFields(message, fields));
+  },
+  warn: (fields: object, message: string) => {
+    console.warn(`[host] ${message}`, fields);
+    netLog.problem(withFields(message, fields));
+  },
 };
 
 /** Fetches Wobble's dictionary from the site, once. Only a big screen hosting Wobble or Fuse needs it. */
@@ -75,6 +94,15 @@ export interface PrepareOptions {
   preferCode?: string;
 }
 
+/** A phone's channel, from its first knock. */
+interface Phone {
+  link?: HubLink;
+  lastHeard: number;
+  /** It has asked for something. The landing page only looks up which game a code is, then goes. */
+  spoke?: boolean;
+  log: LinkLog;
+}
+
 class LocalHost {
   private hub?: GameHub;
   private peer?: Peer;
@@ -82,7 +110,7 @@ class LocalHost {
   private wobbleDictionary?: Dictionary;
   private ready?: Promise<void>;
   private prepared?: PrepareOptions;
-  private readonly phones = new Map<DataConnection, { link?: HubLink; lastHeard: number }>();
+  private readonly phones = new Map<DataConnection, Phone>();
   private sweep?: ReturnType<typeof setInterval>;
   private wakeLock?: WakeLockSentinel;
   private ended = false;
@@ -92,6 +120,8 @@ class LocalHost {
   private paused = false;
   /** Someone came back, and the signaling server hasn't let this screen back in yet. */
   private resuming = false;
+  /** The signaling server was lost and hasn't been reached since: log that once, not every try. */
+  private signalingLost = false;
   /** Set when the host has chosen to reload, so closing the page doesn't ask again. */
   reloading = false;
 
@@ -233,9 +263,10 @@ class LocalHost {
     return new Promise(resolve => {
       const peer = new Peer(peerIdFor(code), SIGNALING);
       let settled = false;
-      const settle = (result: 'ok' | 'taken' | 'offline') => {
+      const settle = (result: 'ok' | 'taken' | 'offline', why = '') => {
         if (settled) return;
         settled = true;
+        if (result !== 'ok') netLog.problem(`couldn't claim ${code}: ${why}`);
         if (result === 'ok') {
           this.adopt(peer, code);
         } else {
@@ -243,9 +274,14 @@ class LocalHost {
         }
         resolve(result);
       };
-      const timeout = setTimeout(() => settle('offline'), 10_000);
+      const timeout = setTimeout(() => settle('offline', 'signalling never answered'), 10_000);
       peer.on('open', () => settle('ok'));
-      peer.on('error', error => settle(error.type === 'unavailable-id' ? 'taken' : 'offline'));
+      peer.on('error', error =>
+        settle(
+          error.type === 'unavailable-id' ? 'taken' : 'offline',
+          `${error.type}: ${error.message}`
+        )
+      );
       peer.on('open', () => clearTimeout(timeout));
       peer.on('error', () => clearTimeout(timeout));
     });
@@ -261,6 +297,8 @@ class LocalHost {
     let wait = 1000;
     peer.on('disconnected', () => {
       if (this.peer !== peer || peer.destroyed || this.paused) return;
+      if (!this.signalingLost) netLog.problem('lost signalling: no new phones until it is back');
+      this.signalingLost = true;
       if (this.resuming) this.cover?.stillTrying();
       setTimeout(() => {
         if (this.peer === peer && !peer.destroyed && peer.disconnected && !this.paused) {
@@ -271,13 +309,16 @@ class LocalHost {
     });
     peer.on('open', () => {
       wait = 1000;
+      if (this.signalingLost) netLog.info('signalling is back');
+      this.signalingLost = false;
       if (!this.resuming) return;
       this.resuming = false;
       this.idle.used();
       this.cover?.hide();
     });
     peer.on('error', error => {
-      log.warn({ type: error.type }, 'signaling error');
+      // Repeats with every try at reconnecting.
+      if (!this.signalingLost) log.warn({ type: error.type }, 'signaling error');
       // Another game took the code while this one was paused. Nobody's connected, so start afresh:
       // a reload tries for the code again, then picks a new one.
       if (this.resuming && error.type === 'unavailable-id') location.reload();
@@ -331,7 +372,9 @@ class LocalHost {
       return;
     }
     this.idle.used();
-    const phone: { link?: HubLink; lastHeard: number } = { lastHeard: Date.now() };
+    const name = phoneName(channel.peer);
+    netLog.info(`${name}: connecting`);
+    const phone: Phone = { lastHeard: Date.now(), log: logLink(channel.peerConnection, name) };
     const connection: Connection = {
       get isOpen() {
         return channel.open;
@@ -345,22 +388,32 @@ class LocalHost {
       }
       phone.lastHeard = Date.now();
       phone.link = this.hub.connect(connection, { canHost: false });
-      if (!phone.link) channel.close();
+      if (phone.link) {
+        phone.log.opened();
+      } else {
+        phone.log.failed('turned away: too many connections');
+        channel.close();
+      }
     });
     channel.on('data', data => {
       if (typeof data !== 'string') return;
       phone.lastHeard = Date.now();
       if (data === PING) channel.send(PONG);
-      else if (data !== PONG) phone.link?.message(data);
+      else if (data !== PONG) {
+        phone.spoke = true;
+        phone.link?.message(data);
+      }
     });
-    const gone = () => {
+    const gone = (why: string) => {
       if (!this.phones.has(channel)) return;
+      if (phone.link && !phone.spoke) phone.log.finished('only looked up the game');
+      else phone.log.failed(why);
       this.phones.delete(channel);
       phone.link?.closed();
       channel.close();
     };
-    channel.on('close', gone);
-    channel.on('error', gone);
+    channel.on('close', () => gone('the link closed'));
+    channel.on('error', error => gone(`link error ${error.type}`));
     this.phones.set(channel, phone);
   }
 
@@ -368,7 +421,11 @@ class LocalHost {
     const now = Date.now();
     for (const [channel, phone] of this.phones) {
       try {
-        if (now - phone.lastHeard > QUIET_LIMIT_MS) {
+        const quiet = now - phone.lastHeard;
+        if (quiet > QUIET_LIMIT_MS) {
+          phone.log.failed(
+            phone.link ? `heard nothing for ${Math.round(quiet / 1000)} s` : 'the link never opened'
+          );
           this.phones.delete(channel);
           phone.link?.closed();
           channel.close();
@@ -378,6 +435,7 @@ class LocalHost {
       } catch (error) {
         // One broken channel mustn't stop the sweep for the rest.
         this.phones.delete(channel);
+        phone.log.failed('sending to it failed');
         phone.link?.closed();
         log.warn({ error }, 'dropped a broken channel');
       }

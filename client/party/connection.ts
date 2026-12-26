@@ -15,6 +15,8 @@ import type {
 import { CHECK_EVERY_MS, HostUpdates, updateButton } from './hostUpdates';
 import type { LocalHost } from './localHost';
 import { NET_MODE } from './mode';
+import { netLog } from './netLog';
+import { addReportButton } from './netReport';
 import { peerOpener, QUIET_LIMIT_MS } from './peer';
 import { PhoneAwake } from './phoneAwake';
 import {
@@ -22,6 +24,7 @@ import {
   CLOSE_NO_SIGNALING,
   CLOSE_NOT_FOUND,
   CLOSE_REFUSED,
+  closeText,
   webSocketOpener,
 } from './socket';
 import type { PartySocket, SocketOpener } from './socket';
@@ -191,6 +194,8 @@ export function connectParty(
   /** The app's root. Party pages are in a folder of their own, so the default is one level up. */
   appRoot: URL = new URL('../', globalThis.location.href)
 ): PartyConnection {
+  // Every game's join screen and lobbies have these ids.
+  addReportButton('#s-join, #s-lobby, #h-lobby');
   let socket: PartySocket | undefined;
   /** What the open socket is connected to (see SocketOpener.target). */
   let socketTarget: string | null = null;
@@ -223,6 +228,7 @@ export function connectParty(
             },
             async () => {
               // Most likely a new build was published as this page loaded, replacing its files.
+              netLog.problem("couldn't load the page's game files");
               if (!(await reloadIfOutdated())) {
                 stopped = true;
                 handlers.onFatal("Couldn't load the game. Reload to try again.");
@@ -262,6 +268,7 @@ export function connectParty(
 
   /** Stops trying to reach a party and tells the page why. */
   const giveUp = (reason: ErrorCode, text: string) => {
+    netLog.problem(`gave up on ${code}: ${reason}`);
     awake?.keep(false);
     if (code) forgetHostToken(code);
     code = null;
@@ -290,6 +297,10 @@ export function connectParty(
           saveHostToken(code, hostToken);
         }
         if (p2pHost) saveLocalParty(message.party);
+        netLog.info(
+          `entered ${message.party.kind} game ${code} as ${role}, ${message.party.players} players` +
+            (role === 'player' ? `, big screen's build ${message.build ?? 'unstamped'}` : '')
+        );
         handlers.onEntered(message.party);
         // The big screen is running a newer build than this phone's page, so catch up with it. The
         // page's address has the code by now, so it comes straight back.
@@ -301,6 +312,7 @@ export function connectParty(
         break;
       }
       case 'error': {
+        netLog.problem(`game said ${message.code}: ${message.message}`);
         if (shouldRetryEntering(message.code)) {
           closeSocket();
           retry();
@@ -348,6 +360,7 @@ export function connectParty(
     clearTimeout(retryTimer);
     const wait = Math.min(RETRY_MAX_MS, RETRY_MS + retries * RETRY_STEP_MS);
     retries += 1;
+    netLog.info(`trying again in ${wait} ms (try ${retries})`);
     retryTimer = setTimeout(() => {
       socketTarget = null;
       connectTo();
@@ -359,6 +372,10 @@ export function connectParty(
     socket = undefined;
     socketTarget = null;
     handlers.onStatus(false);
+    netLog.problem(
+      `${code ?? 'no game yet'}: ${closeText(closeCode)}${reason ? `: ${reason}` : ''}` +
+        (code && entered.has(code) ? ', after being in the game' : '')
+    );
     if (closeCode === CLOSE_SERVER_FULL) {
       stopped = true;
       handlers.onFatal('The server is full. Try again later.');
@@ -455,12 +472,14 @@ export function connectParty(
     }
   });
 
+  let wasBetween: boolean | undefined;
   const updates = role === 'host' && BUILD ? watchForUpdates(() => host) : undefined;
 
   connectTo();
 
   return {
     host(kind, gameName) {
+      netLog.info(`starting a ${kind} game`);
       code = null;
       hostToken = undefined;
       pendingHost = { kind, gameName };
@@ -473,6 +492,9 @@ export function connectParty(
         // The game ran in this tab, so after a reload it's gone: start the same kind of game again,
         // under the same code if it can be had, for phones to find.
         const saved = loadLocalParty(wanted);
+        netLog.info(
+          `page reloaded: ${saved ? `starting ${saved.kind} again as` : 'nothing saved for'} ${wanted}`
+        );
         if (!saved) {
           queueMicrotask(() => handlers.onError('party_not_found', 'This game has ended.'));
           return;
@@ -483,6 +505,7 @@ export function connectParty(
         join();
         return;
       }
+      netLog.info(`${role} joining ${wanted}`);
       code = wanted;
       firstTries = 0;
       hostToken = role === 'host' ? loadHostToken(code) : undefined;
@@ -491,7 +514,13 @@ export function connectParty(
     },
     send: data => sendRaw({ type: 'party', data }),
     end: () => sendRaw({ type: 'end-party' }),
-    setBetweenMatches: (between, players) => updates?.setState(between, players),
+    setBetweenMatches(between, players) {
+      if (between !== wasBetween) {
+        netLog.info(`${between ? 'between matches' : 'match started'}, ${players} players`);
+        wasBetween = between;
+      }
+      updates?.setState(between, players);
+    },
     get code() {
       return code;
     },

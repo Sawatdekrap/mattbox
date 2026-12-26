@@ -47,6 +47,17 @@ Each deploy can change the pages, so every built page is stamped with its build
 The dev server doesn't stamp pages, so try this with `build:static` and `preview:static`. In server
 mode only the big screen checks.
 
+### When a connection fails
+
+The landing page, the join screens and the lobbies have a small **Connection log** button. It shows what
+this browser's connections did, with a **Copy log** button for sending it to whoever is fixing the game.
+See [docs/SIGNALING.md](docs/SIGNALING.md#reading-a-connection-log) for how to read one.
+
+- It covers the last 12 pages that connected, for up to a week, so it still works after the game is over.
+- It has the build and commit, the browser, game codes, why each link failed or dropped, retries, and
+  when the page was hidden or the network changed. It leaves out player names and IP addresses.
+- It stays in the browser: nothing is sent anywhere.
+
 ## Run it
 
 You need [Node.js](https://nodejs.org) 22.12 or later.

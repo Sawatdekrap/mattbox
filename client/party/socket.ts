@@ -43,6 +43,17 @@ export const CLOSE_NO_SIGNALING = 4012;
 /** Trying again won't help: a big screen that can't host here. The reason says why. */
 export const CLOSE_FATAL = 4010;
 
+const CLOSE_NAMES: Record<number, string> = {
+  [CLOSE_NOT_FOUND]: 'no big screen has that code',
+  [CLOSE_LOST]: 'link failed or dropped',
+  [CLOSE_REFUSED]: 'signalling refused this device (rate limit?)',
+  [CLOSE_NO_SIGNALING]: 'signalling unreachable',
+  [CLOSE_FATAL]: "can't host here",
+};
+
+/** A close code in words, for the connection log. */
+export const closeText = (code: number): string => `${CLOSE_NAMES[code] ?? 'closed'} (${code})`;
+
 /** The Node game server's WebSocket ("server" network mode). One link serves every party. */
 export function webSocketOpener(appRoot: URL): SocketOpener {
   return {

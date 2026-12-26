@@ -1,0 +1,102 @@
+/* The "Connection log" button and its dialog (netReport.ts), the same in every game. Every palette
+   defines these colours and fonts, except that Wobble has no --paper. */
+.net-report-btn {
+  flex: none;
+  border: 0;
+  padding: 0.6rem 0.9rem;
+  background: none;
+  color: var(--paper, #fff7e8);
+  font-family: var(--ui);
+  font-weight: 600;
+  font-size: 0.85rem;
+  opacity: 0.6;
+  cursor: pointer;
+}
+.net-report-btn:hover,
+.net-report-btn:focus-visible { opacity: 1; text-decoration: underline; }
+
+/* Big screens have room for it in the corner. */
+.host .net-report-btn {
+  position: absolute;
+  left: 0.6rem;
+  bottom: 0.3rem;
+}
+/* So does the landing page, except on phones, where it goes under the code form. */
+@media (min-aspect-ratio: 4 / 5) {
+  .join .net-report-btn {
+    position: fixed;
+    left: 0.6rem;
+    bottom: 0.3rem;
+  }
+}
+
+.net-report {
+  box-sizing: border-box;
+  width: min(44rem, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 1.5rem);
+  margin: auto;
+  border: 0;
+  border-radius: 1.2rem;
+  padding: 1.2rem 1.3rem;
+  background: var(--ink);
+  color: var(--paper, #fff7e8);
+  font-family: var(--ui);
+  font-weight: 600;
+  font-size: 1rem;
+  line-height: 1.35;
+  text-align: left;
+  box-shadow: 0 0 0 0.2rem var(--sun);
+}
+.net-report[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+.net-report::backdrop { background: rgb(0 0 0 / 0.6); }
+.net-report h2 {
+  margin: 0;
+  color: var(--sun);
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 1.7rem;
+  line-height: 1.1;
+}
+.net-report p { margin: 0; }
+.net-report-last { overflow-wrap: anywhere; }
+.net-report textarea {
+  box-sizing: border-box;
+  flex: 1 1 18rem;
+  min-height: 7rem;
+  width: 100%;
+  border: 0;
+  border-radius: 0.6rem;
+  padding: 0.7rem;
+  background: rgb(255 255 255 / 0.1);
+  color: inherit;
+  font: 0.75rem / 1.45 ui-monospace, Menlo, Consolas, monospace;
+  white-space: pre;
+  resize: none;
+  touch-action: auto;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.net-report-buttons { display: flex; flex-wrap: wrap; gap: 0.7rem; }
+.net-report-buttons button {
+  border: 0;
+  border-radius: 99px;
+  padding: 0.5rem 1.4rem 0.65rem;
+  background: rgb(255 255 255 / 0.15);
+  color: inherit;
+  font-family: var(--ui);
+  font-weight: 800;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+.net-report-buttons .net-report-copy {
+  background: var(--sun);
+  box-shadow: inset 0 -0.2rem 0 rgb(0 0 0 / 0.2);
+  color: var(--ink);
+}
+.net-report-buttons button:active { transform: translateY(0.1rem); }
+.net-report-buttons button:focus-visible,
+.net-report-btn:focus-visible { outline: 0.2rem solid #fff; outline-offset: 0.15rem; }

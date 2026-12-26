@@ -17,6 +17,10 @@ export function buildIn(html: string): string | null {
 export const BUILD: string | null =
   globalThis.document?.querySelector<HTMLMetaElement>('meta[name="build"]')?.content || null;
 
+/** The commit this page was built from. The dev server says so too, unlike `build`. */
+export const COMMIT: string | null =
+  globalThis.document?.querySelector<HTMLMetaElement>('meta[name="commit"]')?.content || null;
+
 /** True when `other` is a later build than `own`. False when either has no stamp. */
 export function isNewer(other: unknown, own: string | null = BUILD): other is string {
   return typeof other === 'string' && own !== null && other > own;

@@ -14,8 +14,10 @@ import { scatterDrift } from './decor';
 import { createJackInTheBox } from './jackInTheBox';
 import { LandingAudio } from './landingAudio';
 import { NET_MODE } from './party/mode';
+import { netLog } from './party/netLog';
+import { addReportButton } from './party/netReport';
 import { peerOpener } from './party/peer';
-import { CLOSE_NOT_FOUND, webSocketOpener } from './party/socket';
+import { CLOSE_NOT_FOUND, closeText, webSocketOpener } from './party/socket';
 
 /**
  * Mattbox's landing page. The big screen picks a game by turning through them (arrows, arrow keys,
@@ -45,6 +47,7 @@ void Promise.race([
 ]).then(() => document.documentElement.classList.add('ready'));
 
 scatterDrift(element('drift'));
+addReportButton('.join');
 
 // ---------------------------------------------------------------- sound
 
@@ -287,9 +290,14 @@ joinForm.addEventListener('submit', event => {
   }
   setFinding(true);
   setStatus('Finding that game…');
+  netLog.info(`looking for game ${code}`);
   findGame(code).then(
-    kind => openPage(PARTY_KINDS[kind].path, { code }),
+    kind => {
+      netLog.info(`${code} is a ${kind} game`);
+      openPage(PARTY_KINDS[kind].path, { code });
+    },
     (error: Error) => {
+      netLog.problem(`couldn't join ${code}: ${error.message}`);
       setFinding(false);
       fail(error.message);
     }
@@ -346,7 +354,8 @@ function findGame(code: string): Promise<PartyKind> {
             )
           );
       },
-      close: closeCode =>
+      close: closeCode => {
+        netLog.problem(`${code}: ${closeText(closeCode)}`);
         reject(
           new Error(
             closeCode === CLOSE_NOT_FOUND
@@ -357,7 +366,8 @@ function findGame(code: string): Promise<PartyKind> {
                   ? "Can't reach that game's big screen. Join the same Wi-Fi as the big screen and try again."
                   : "Can't reach the game server. Check your connection and try again."
           )
-        ),
+        );
+      },
     });
   });
 }

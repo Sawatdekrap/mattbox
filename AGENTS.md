@@ -126,6 +126,10 @@ peer works between two tabs on one computer.
 - **Old and new pages meet.** After a deploy, a phone can have a different build from its big screen.
   They sort it out by reloading (`client/party/version.ts`), but only if they can still connect: keep
   `enter-party`, `party-entered` and `PEER_ID_PREFIX` working with older pages.
+- **Log what connections do.** Anything new that can fail or drop a link says so through `netLog`
+  (`client/party/netLog.ts`), which players copy from the "Connection log" button. Never log names, IP
+  addresses or tokens. The button goes in `#s-join`, `#s-lobby` and `#h-lobby`, so every game's pages
+  need those ids, and it never shows during a match.
 - **No asset files.** Draw with SVG and CSS, synthesise sound, use the bundled fonts. See
   [docs/STYLE.md](docs/STYLE.md).
 - **Keep docs current.** If a change alters how a game plays, looks or sounds, update that game's

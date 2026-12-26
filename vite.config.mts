@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import type { Plugin } from 'vite';
+import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:net';
 import type { AddressInfo } from 'node:net';
 import process from 'node:process';
@@ -40,13 +41,39 @@ function localSignaling(port: number): Plugin {
   };
 }
 
+/** The commit being built or served, with a `+` if there are changes on top of it. */
+function currentCommit(): string {
+  if (process.env.GITHUB_SHA) return process.env.GITHUB_SHA.slice(0, 7);
+  const git = (...args: string[]) =>
+    execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  try {
+    return git('rev-parse', '--short=7', 'HEAD') + (git('status', '--porcelain') ? '+' : '');
+  } catch {
+    // No git here, as in the Docker build.
+    return 'local';
+  }
+}
+
+/** Puts the commit in every page, for the connection log (client/party/netReport.ts). */
+function commitStamp(): Plugin {
+  return {
+    name: 'commit-stamp',
+    transformIndexHtml: () => [
+      {
+        tag: 'meta',
+        attrs: { name: 'commit', content: currentCommit() },
+        injectTo: 'head-prepend',
+      },
+    ],
+  };
+}
+
 /**
  * Stamps every built page with its build, for pages to tell when a newer one is out: see
  * client/party/version.ts. The time comes first so that later builds sort later.
  */
 function buildStamp(): Plugin {
-  const commit = process.env.GITHUB_SHA?.slice(0, 7) ?? 'local';
-  const content = `${new Date().toISOString()}-${commit}`;
+  const content = `${new Date().toISOString()}-${currentCommit()}`;
   return {
     name: 'build-stamp',
     apply: 'build',
@@ -62,7 +89,7 @@ export default defineConfig(async ({ command }) => {
       ? await freePort()
       : undefined;
   return {
-    plugins: [buildStamp(), ...(signalingPort ? [localSignaling(signalingPort)] : [])],
+    plugins: [buildStamp(), commitStamp(), ...(signalingPort ? [localSignaling(signalingPort)] : [])],
     root: 'client',
     // Relative asset URLs so the client works when served under a path prefix (e.g. /games/).
     base: './',

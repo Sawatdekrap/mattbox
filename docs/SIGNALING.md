@@ -70,6 +70,25 @@ a big screen disconnects from signalling and covers its code with "Still there?"
 - **If you're blocked:** wait it out, put the big screen and the phones on another connection, or
   play in server mode.
 
+## Reading a connection log
+
+Players can copy one from the **Connection log** button (`client/party/netReport.ts`). Ask for the big
+screen's as well as the phone's. Both call a phone's link by the same id, such as `phone 2cd36b1b`, and
+times are UTC by each device's own clock. A `+` after a commit means it had uncommitted changes.
+
+| In the log                                           | Usually means                                             |
+| ---------------------------------------------------- | --------------------------------------------------------- |
+| `signalling refused this device`                     | The rate limit above                                      |
+| `signalling unreachable`                             | No internet, or PeerJS is down                            |
+| `no big screen has that code`                        | Wrong code, or the big screen closed, paused or reloaded  |
+| `the link never opened`, `path checking` or `failed` | The two networks won't let the devices talk to each other |
+| `heard nothing for N s`                              | The other end slept, or left the Wi-Fi                    |
+| `page hidden` just before a drop                     | The phone locked or switched apps                         |
+| `lost signalling` on the big screen                  | New phones can't join; those already in are fine          |
+
+Address kinds: `host` is the local network, `srflx` is the public address STUN found, and `relay` is
+TURN. With no `srflx`, STUN didn't work, so only phones on the same network can join.
+
 ## Using another server
 
 Set `VITE_SIGNALING` to a PeerJS-compatible server's URL, or a path on the site's own address, when
