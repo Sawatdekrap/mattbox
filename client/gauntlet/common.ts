@@ -56,7 +56,7 @@ export interface RoundView {
   /** Big screen only: who has sent a final score. */
   finished?: string[];
   /** Phones only: this phone's score so far. */
-  mine?: { value: number; final: boolean };
+  mine?: { value: number; final: boolean; detail?: Detail };
 }
 
 export interface ResultRowView {

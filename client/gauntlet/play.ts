@@ -6,7 +6,7 @@ import {
   LIVES,
   MINIGAMES,
 } from '../../src/game/gauntlet/minigames';
-import type { Detail, EventKind } from '../../src/game/gauntlet/minigames';
+import type { EventKind } from '../../src/game/gauntlet/minigames';
 import {
   $,
   avatar,
@@ -30,6 +30,7 @@ import type { PlayerView, ResultRowView, RoundView, StateView } from './common';
 import { burst, centerOf, flash, shake, shockwave } from './fx';
 import { RUNNERS } from './games';
 import type { RunningGame } from './games';
+import { ScoreSender } from './scoreSender';
 import { runTutorial } from './tutorial/player';
 
 interface Me {
@@ -40,8 +41,6 @@ interface Me {
 const ME_KEY = 'gauntlet.me';
 /** A name passed in the link (?name=), offered when there's none saved. */
 const suggestedName = (new URLSearchParams(location.search).get('name') ?? '').slice(0, 16);
-/** Progress goes to the big screen at most this often. Final scores go at once. */
-const PROGRESS_EVERY_MS = 150;
 
 function loadMe(): Me {
   try {
@@ -68,7 +67,6 @@ let editing = false;
 let running: { n: number; game: RunningGame } | null = null;
 /** The tutorial on screen, and the round it's for. */
 let teaching: { n: number; run: RunningGame } | null = null;
-let lastFinal: { n: number; value: number } | null = null;
 
 const net = connect('player', {
   onMessage(message) {
@@ -126,6 +124,8 @@ const net = connect('player', {
     $('#conn').hidden = false;
   },
 });
+
+const scores = new ScoreSender(message => net.send(message));
 
 if (code) net.enter(code);
 else showJoin();
@@ -357,6 +357,7 @@ function showIntro(round: RoundView, fresh: boolean): void {
 function showPlay(round: RoundView): void {
   clearInterval(introTimer);
   showScreen('s-play');
+  if (state?.phase === 'play') scores.catchUp(round);
   if (running?.n === round.n) return;
   const you = state!.players.find(p => p.id === state!.you!.id)!;
   $('#playTitle').textContent = MINIGAMES[round.game].title;
@@ -369,9 +370,7 @@ function showPlay(round: RoundView): void {
   stage.className = `stage game-${round.game}`;
 
   // A phone that reconnects after locking in its score shouldn't play again.
-  let already: number | null = null;
-  if (round.mine?.final) already = round.mine.value;
-  else if (lastFinal?.n === round.n) already = lastFinal.value;
+  const already = scores.finalIn(round);
   if (already !== null) {
     running = { n: round.n, game: { destroy() {} } };
     showDone(round, already);
@@ -389,7 +388,7 @@ function showPlay(round: RoundView): void {
       startsAt: round.startsAt,
       endsAt: round.endsAt,
       now,
-      report: reporter(round),
+      report: scores.start(round, value => setTimeout(() => showDone(round, value), 900)),
       event: (kind: EventKind, value?: number) =>
         net.send({ t: 'event', round: round.n, kind, value }),
     }),
@@ -408,47 +407,6 @@ function runTimeBar(round: RoundView): void {
     if (left > 0 && running?.n === round.n) barFrame = requestAnimationFrame(frame);
   };
   frame();
-}
-
-/** Sends scores to the server: progress at most every PROGRESS_EVERY_MS, finals straight away. */
-function reporter(
-  round: RoundView
-): (value: number, final: boolean, live?: number, detail?: Detail) => void {
-  let finalSent = false;
-  let lastSent = 0;
-  let pending: { value: number; live?: number; detail?: Detail } | null = null;
-  let timer = 0;
-  const flush = () => {
-    timer = 0;
-    if (!pending || finalSent) return;
-    net.send({
-      t: 'score',
-      round: round.n,
-      value: pending.value,
-      live: pending.live,
-      detail: pending.detail,
-      final: false,
-    });
-    lastSent = Date.now();
-    pending = null;
-  };
-  return (value, final, live, detail) => {
-    if (finalSent) return;
-    if (final) {
-      finalSent = true;
-      clearTimeout(timer);
-      lastFinal = { n: round.n, value };
-      net.send({ t: 'score', round: round.n, value, live, detail, final: true });
-      setTimeout(() => showDone(round, value), 900);
-      return;
-    }
-    pending = { value, live, detail };
-    if (!timer)
-      timer = setTimeout(
-        flush,
-        Math.max(0, PROGRESS_EVERY_MS - (Date.now() - lastSent))
-      ) as unknown as number;
-  };
 }
 
 function showDone(round: RoundView, value: number): void {

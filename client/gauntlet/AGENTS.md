@@ -93,8 +93,10 @@ what is specific to Gauntlet. The player-facing rules table for every minigame i
   every connected player in the match has voted, including those who are out. The big screen shows
   the votes.
 - **Players:** up to 24. Phones rejoin as the same player after sleeping. One that reconnects
-  mid-round resumes, and doesn't replay a minigame it already locked in. Away players stay
-  through the results, and drop out of the lobby after 90 s.
+  mid-round resumes, and doesn't replay a minigame it already locked in. A score locked in while
+  offline is sent once it's back, and counts if the round is still on. A page that reloads
+  mid-minigame starts it again in the time left, and the better of the two scores counts
+  (`scoreSender.ts`). Away players stay through the results, and drop out of the lobby after 90 s.
 
 ## The minigames
 
