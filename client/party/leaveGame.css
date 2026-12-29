@@ -1,0 +1,25 @@
+/* "Join another game" on a phone's "Reconnecting…" banner (leaveGame.ts), the same in every game.
+   Every palette defines --sun, --ink and --ui. */
+.conn:has(.leave-game:not([hidden])) {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  padding-right: 5px;
+}
+.conn[hidden]:has(.leave-game) { display: none; }
+.leave-game {
+  min-height: 40px;
+  border: 0;
+  border-radius: 99px;
+  padding: 0 14px;
+  background: var(--sun);
+  color: var(--ink);
+  font-family: var(--ui);
+  font-weight: 800;
+  font-size: 14px;
+  cursor: pointer;
+}
+.leave-game[hidden] { display: none; }

@@ -129,11 +129,14 @@ instance, and expect a restart to end them. Behind a path prefix, open it with a
   type, and the game's **4-letter code**.
 - **Join** by scanning the QR code, which opens the player page with the code filled in, or by
   opening the address and typing the code. On the landing page, **Got a code?** takes a code and
-  opens the right game's page. There's no public list of running games,
+  opens the right game's page. So does a game's own join screen: a code for another kind of game takes
+  the phone to that game's page, keeping the player's name. There's no public list of running games,
   in either network mode: you join by code.
 - **Phones stay awake** while they're in a game, lobby included, where the browser allows it (it needs
   https).
 - **Phones sleep and reload.** The player page reconnects by itself and rejoins as the same player.
+  Once its "Reconnecting…" banner has been up for 5 seconds, it gets a **Join another game** button,
+  which goes back to the join screen for a new code.
 - **Reloading the big screen:**
   - Peer to peer: the game ran in that tab, so a reload starts a **fresh game of the same kind under
     the same code**, and phones rejoin it by themselves within a few seconds. Scores and rounds in
@@ -435,6 +438,8 @@ computer, open the big screen in one tab and the player page (`/gauntlet/?code=A
 | `client/party/connection.ts`      | The game pages' link: host or enter by code, reconnects, gives up when the big screen is gone |
 | `client/party/localHost.ts`       | Peer to peer: the game server inside the big screen's tab                                     |
 | `client/party/peer.ts`            | Peer to peer: PeerJS settings, phones' data channels, heartbeat                               |
+| `client/party/gamePage.ts`        | Taking a phone to the right page when its code is for another kind of game                    |
+| `client/party/leaveGame.ts`       | The Join another game button, for phones that have lost their big screen                      |
 | `client/party/version.ts`         | The page's build, and reloading when a newer one is published                                 |
 | `client/party/hostUpdates.ts`     | When a big screen updates itself, and its Update ready button                                 |
 | `client/party/socket.ts`          | The link types, and server mode's WebSocket                                                   |

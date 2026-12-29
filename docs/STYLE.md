@@ -115,6 +115,8 @@ Each game chooses its own colours, but **fills the same roles**:
   - "Nobody's here yet. Scan the code to be first in."
   - Clicking a player on the big screen picks them and shows **Kick** on their tile. Clicking them again
     lets them go (`client/party/lobbyPlayers.ts`; each game draws its own tiles).
+- **Shared way out of a lost game:** once a phone's "Reconnecting…" banner has been up for 5 seconds,
+  it gets a **Join another game** button (`client/party/leaveGame.ts`).
 - **Shared way to end a match**, with the same names in every game. The behaviour is in
   `client/party/matchControls.ts`, and each game brings the buttons and their looks:
 

@@ -12,7 +12,9 @@ import type {
   PartySummary,
   ServerMessage,
 } from '../../src/game/protocol';
+import { carryName, otherGamePage } from './gamePage';
 import { CHECK_EVERY_MS, HostUpdates, updateButton } from './hostUpdates';
+import { leaveOffer } from './leaveGame';
 import type { LocalHost } from './localHost';
 import { NET_MODE } from './mode';
 import { netLog } from './netLog';
@@ -213,6 +215,11 @@ export function connectParty(
   /** Failed attempts at a code this page has never been in. */
   let firstTries = 0;
   const awake = role === 'player' ? new PhoneAwake() : undefined;
+  const offerToLeave = role === 'player' ? leaveOffer(() => leave()) : undefined;
+  const showStatus = (connected: boolean) => {
+    offerToLeave?.(connected);
+    handlers.onStatus(connected);
+  };
 
   const p2pHost = NET_MODE === 'p2p' && role === 'host';
   let host: LocalHost | undefined;
@@ -279,14 +286,46 @@ export function connectParty(
     if (NET_MODE === 'p2p') {
       closeSocket();
       // Nothing left to reconnect to, so stop showing that it's trying.
-      handlers.onStatus(true);
+      showStatus(true);
     }
     handlers.onError(reason, text);
+  };
+
+  /** The player would rather join another game than wait for this one's big screen. */
+  const leave = () => {
+    netLog.info(`left ${code ?? 'no game'} to join another`);
+    awake?.keep(false);
+    // Asking for this code again is a new try at it, not a reconnect.
+    if (code) entered.delete(code);
+    code = null;
+    lostSince = null;
+    firstTries = 0;
+    clearTimeout(retryTimer);
+    closeSocket();
+    showStatus(true);
+    // The one error whose text every page shows as it is.
+    handlers.onError('party_unreachable', 'Enter the 4-letter code from the big screen.');
+  };
+
+  /** Opens the right page for a game of another kind than this page's. Returns false if it's ours. */
+  const goToItsPage = (party: PartySummary): boolean => {
+    const here = globalThis.location.href;
+    const page = otherGamePage(party.kind, party.code, here, appRoot);
+    if (!page) return false;
+    netLog.info(`${party.code} is a ${party.kind} game: opening its page`);
+    stopped = true;
+    closeSocket();
+    carryName(party.kind, here, appRoot);
+    // Replaced, so that Back doesn't return to a page that can't play this game.
+    globalThis.location.replace(page);
+    return true;
   };
 
   const handle = (message: ServerMessage) => {
     switch (message.type) {
       case 'party-entered': {
+        // Before saying hello, so the game never counts a player who's about to go.
+        if (role === 'player' && goToItsPage(message.party)) break;
         code = message.party.code;
         entered.add(code);
         awake?.keep(true);
@@ -374,7 +413,7 @@ export function connectParty(
   const onClosed = (closeCode: number, reason?: string) => {
     socket = undefined;
     socketTarget = null;
-    handlers.onStatus(false);
+    showStatus(false);
     netLog.problem(
       `${code ?? 'no game yet'}: ${closeText(closeCode)}${reason ? `: ${reason}` : ''}` +
         (code && entered.has(code) ? ', after being in the game' : '')
@@ -450,7 +489,7 @@ export function connectParty(
       open: () => {
         if (socket !== next) return;
         retries = 0;
-        handlers.onStatus(true);
+        showStatus(true);
         join();
       },
       message: text => {

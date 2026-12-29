@@ -124,6 +124,10 @@ peer works between two tabs on one computer.
 - **Phones sleep and come back.** A player who reconnects must pick up where they were, as the same
   player. Test it: reload a player tab mid-round. The connection keeps phones' screens on while
   they're in a game (`client/party/phoneAwake.ts`), where the browser allows it.
+- **Any join screen takes any game's code.** `connection.ts` sends the phone to the right game's page
+  (`client/party/gamePage.ts`) with the name saved under `<game>.me`, so every game's phone page keeps
+  its player there, with a `name`. The page needs a `#conn` banner too, for the way out of a lost game
+  (`client/party/leaveGame.ts`).
 - **A match takes every phone with it.** Someone changing their name when it starts goes into the
   match like everyone else, and what they'd typed is kept.
 - **The big screen can reload too.** Peer to peer, that starts a fresh game under the same code and
