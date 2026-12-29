@@ -10,20 +10,20 @@ what is specific to Mugshot.
 
 ## Where things are
 
-| Path                                   | What                                                                               |
-| -------------------------------------- | ---------------------------------------------------------------------------------- |
-| `src/game/mugshot/game.ts`             | The rules: groups, phases, votes, reveals, results. The referee.                   |
-| `src/game/mugshot/faces.ts`            | `PARTS` of a face, the difficulty `LEVELS`, and `dealLineup()`                     |
-| `src/game/mugshot/photos.ts`           | What each scene hides at each level, and `pickPhotos()`                            |
-| `src/game/mugshot/sketch.ts`           | `Sketch`: checks and caps what a phone draws. `piecesOf()` splits it for sending   |
-| `src/game/mugshot/messages.ts`         | Types for every message between the game and the pages, both ways (types only)     |
-| `src/game/mugshot/shared.ts`           | What the rules and pages share: times, pad size, colours, reactions, feeling words |
-| `client/mugshot/face.ts`               | Draws suspects from the rules' numbers, and makes them fidget                      |
-| `client/mugshot/photo.ts`              | Draws the 12 scenes                                                                |
-| `client/mugshot/pad.ts`                | The drawing pad, painting sketches, and the `Gallery` of sketches received         |
-| `client/mugshot/index.html`, `play.ts` | Phone page                                                                         |
-| `client/mugshot/host.html`, `host.ts`  | Big screen                                                                         |
-| `client/mugshot/common.ts`, `.css`     | Shared: DOM helpers, connection, clock, sound, countdowns, reactions, palette      |
+| Path                                   | What                                                                             |
+| -------------------------------------- | -------------------------------------------------------------------------------- |
+| `src/game/mugshot/game.ts`             | The rules: groups, phases, votes, reveals, results. The referee.                 |
+| `src/game/mugshot/faces.ts`            | `PARTS` of a face, the difficulty `LEVELS`, and `dealLineup()`                   |
+| `src/game/mugshot/photos.ts`           | What each scene hides at each level, and `pickPhotos()`                          |
+| `src/game/sketch/`                     | Shared with Squiggle: `Sketch` checks and caps a drawing, `piecesOf()` splits it |
+| `src/game/mugshot/messages.ts`         | Types for every message between the game and the pages, both ways (types only)   |
+| `src/game/mugshot/shared.ts`           | What the rules and pages share: times, levels, reactions, feeling words          |
+| `client/mugshot/face.ts`               | Draws suspects from the rules' numbers, and makes them fidget                    |
+| `client/mugshot/photo.ts`              | Draws the 12 scenes                                                              |
+| `client/sketch/`                       | Shared with Squiggle: the pad, its tools, and the `Gallery` of sketches received |
+| `client/mugshot/index.html`, `play.ts` | Phone page                                                                       |
+| `client/mugshot/host.html`, `host.ts`  | Big screen                                                                       |
+| `client/mugshot/common.ts`, `.css`     | Shared: DOM helpers, connection, clock, sound, countdowns, reactions, palette    |
 
 ## How a session flows
 
@@ -33,7 +33,7 @@ or results.** The brief is 9 s in the first round and 5 s after that. A reveal h
 
 | Phase   | Big screen                                                                          | Phone                                                                                              |
 | ------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Lobby   | Logo, QR and code, players (click one to kick them), settings, Start match                 | Your buddy, the settings, how to play; the VIP gets Start match                                    |
+| Lobby   | Logo, QR and code, players (click one to kick them), settings, Start match          | Your buddy, the settings, how to play; the VIP gets Start match                                    |
 | Brief   | Who's in each group, by case letter                                                 | Your case, and who else is on it                                                                   |
 | Memory  | The same                                                                            | Your photo                                                                                         |
 | Sketch  | The same, with a green ring and name for everyone who's done                        | The pad, 15 colours and a picker, thin, thick, fill, undo, Done                                    |

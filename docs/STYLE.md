@@ -17,7 +17,7 @@ says so and why.
   (`maxPlayers` in `PARTY_KINDS`), and its big screen must stay readable with all 24. A game whose
   design needs other people (voting, bluffing, teams) may set a minimum. Otherwise it should work
   from 1 player, as Wobble, Gauntlet and Fuse all do, and Slapdash in two of its three modes.
-  Mugshot needs 2 (`minPlayers`).
+  Mugshot and Squiggle need 2 (`minPlayers`).
 - **Players play on phones.** Touch on a phone is the only supported way to play. Mouse, keyboard
   and desktop play aren't guaranteed, or even supported, so don't design for them. The big screen
   is for showing the game and for the host's controls.
@@ -41,6 +41,7 @@ settles. Nothing is thin, grey, glassy or corporate.
 | Fuse     | A cartoon bomb on a velvet-plum stage: a fizzing fuse, sparks and bursts                    |
 | Slapdash | Phones on a dark walnut table, lit up like arcade pads                                      |
 | Mugshot  | A police lineup in olive and cream: a ruled wall, striped shirts, paper prints              |
+| Squiggle | An art class with brick-red walls: an easel, a register and a corkboard                     |
 | Landing  | A game-show stage: spotlights, a marquee sign with a Party Pack ribbon, one jack-in-the-box |
 
 A new game starts by writing its line, in the header comment of its main CSS file and in its
@@ -59,16 +60,16 @@ A new game starts by writing its line, in the header comment of its main CSS fil
 
 Each game chooses its own colours, but **fills the same roles**:
 
-| Role          | What it's for                                           | Wobble    | Gauntlet  | Fuse      | Slapdash  | Mugshot   | Landing   |
-| ------------- | ------------------------------------------------------- | --------- | --------- | --------- | --------- | --------- | --------- |
-| Background    | One saturated or deep field the whole game sits on      | `#3046e8` | `#15122b` | `#3d1a4f` | `#54301f` | `#39401c` | `#0d3b45` |
-| Deep / panel  | Cards, trays, panels, pills, a step from the background | `#1f2fb8` | `#2b2458` | `#2a1038` | `#38200f` | `#262b11` | `#0a2b33` |
-| Ink           | Outlines, dark text on light surfaces, shadows          | `#1d1b3a` | `#15122b` | `#1a0b22` | `#1c0f08` | `#1b1d0e` | `#0b1c21` |
-| Paper         | A warm white (never pure `#fff`) for light surfaces     | `#fff7e8` | `#fff8ec` | `#fff5e6` | `#fff4e3` | `#fff7e3` | `#fff7ea` |
-| Sun (primary) | Primary buttons, highlights, the thing to look at       | `#ffc93c` | `#ffd23f` | `#ffc93c` | `#ffcb3d` | `#ffcb3d` | `#ffcf3c` |
-| Good          | Success, accepted, safe                                 | `#34e0a1` | `#2ee6a6` | `#3ae3a4` | `#3ae3a4` | `#3ae3a4` | `#3ae3a4` |
-| Bad           | Rejected, lost, hurry, destructive (armed)              | `#ff5a4e` | `#ff4d5e` | `#ff5a4e` | `#ff5a4e` | `#ff5a4e` | `#ff5a4e` |
-| Accent        | A pink for personality: shadows, hearts, defaults       | `#ff5da2` | `#ff3d7f` | `#ff6fb5` | `#ff6fb5` | `#ff6fb5` | `#ff5da2` |
+| Role          | What it's for                                           | Wobble    | Gauntlet  | Fuse      | Slapdash  | Mugshot   | Squiggle  | Landing   |
+| ------------- | ------------------------------------------------------- | --------- | --------- | --------- | --------- | --------- | --------- | --------- |
+| Background    | One saturated or deep field the whole game sits on      | `#3046e8` | `#15122b` | `#3d1a4f` | `#54301f` | `#39401c` | `#8e3a2b` | `#0d3b45` |
+| Deep / panel  | Cards, trays, panels, pills, a step from the background | `#1f2fb8` | `#2b2458` | `#2a1038` | `#38200f` | `#262b11` | `#5f2218` | `#0a2b33` |
+| Ink           | Outlines, dark text on light surfaces, shadows          | `#1d1b3a` | `#15122b` | `#1a0b22` | `#1c0f08` | `#1b1d0e` | `#2a0f09` | `#0b1c21` |
+| Paper         | A warm white (never pure `#fff`) for light surfaces     | `#fff7e8` | `#fff8ec` | `#fff5e6` | `#fff4e3` | `#fff7e3` | `#fff7e3` | `#fff7ea` |
+| Sun (primary) | Primary buttons, highlights, the thing to look at       | `#ffc93c` | `#ffd23f` | `#ffc93c` | `#ffcb3d` | `#ffcb3d` | `#ffcb3d` | `#ffcf3c` |
+| Good          | Success, accepted, safe                                 | `#34e0a1` | `#2ee6a6` | `#3ae3a4` | `#3ae3a4` | `#3ae3a4` | `#3ae3a4` | `#3ae3a4` |
+| Bad           | Rejected, lost, hurry, destructive (armed)              | `#ff5a4e` | `#ff4d5e` | `#ff5a4e` | `#ff5a4e` | `#ff5a4e` | `#ff5a4e` | `#ff5a4e` |
+| Accent        | A pink for personality: shadows, hearts, defaults       | `#ff5da2` | `#ff3d7f` | `#ff6fb5` | `#ff6fb5` | `#ff6fb5` | `#ff6fb5` | `#ff5da2` |
 
 - Keep the meanings: **yellow is "do this / look here", green is good, red is bad.** A new game
   shouldn't make red its primary button or green its warning.

@@ -1,0 +1,130 @@
+/* Squiggle: an art class with brick-red walls. Drawings go up on an easel, guesses on a corkboard,
+   and the players are the register. The fonts are imported from @fontsource in common.ts. */
+
+:root {
+  --brick: #8e3a2b;
+  --deep: #5f2218;
+  --ink: #2a0f09;
+  --paper: #fff7e3;
+  --paper-side: #e2cfa8;
+  --cork: #d8a263;
+  --cork-side: #a8713a;
+  --wood: #c58a4c;
+  --sun: #ffcb3d;
+  --sun-side: #d99a12;
+  --mint: #3ae3a4;
+  --tomato: #ff5a4e;
+  --pink: #ff6fb5;
+  --soft: rgba(255, 255, 255, 0.82);
+  --display: 'Bagel Fat One', 'Baloo 2', system-ui, sans-serif;
+  --ui: 'Baloo 2', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--brick);
+  color: #fff;
+  font-family: var(--ui);
+  font-weight: 600;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+
+.screen { display: none; }
+.screen.active { display: flex; }
+
+/* ------------------------------------------------------------ buttons */
+
+.btn {
+  --face: var(--sun);
+  --side: var(--sun-side);
+  border: 0;
+  border-radius: 0.7em;
+  padding: 0.45em 1.1em 0.55em;
+  background: var(--face);
+  color: var(--ink);
+  font-weight: 800;
+  box-shadow: inset 0 -0.22em 0 var(--side), 0 0.12em 0 rgba(36, 12, 6, 0.45);
+  transition: transform 0.08s, box-shadow 0.08s, filter 0.15s;
+  touch-action: manipulation;
+}
+.btn:active:not(:disabled) {
+  transform: translateY(0.12em);
+  box-shadow: inset 0 -0.1em 0 var(--side), 0 0 0 rgba(36, 12, 6, 0.45);
+}
+.btn:disabled { filter: saturate(0.2) brightness(0.8); cursor: not-allowed; opacity: 0.6; }
+.btn:focus-visible, .chip:focus-visible, button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.btn.ghost {
+  --face: rgba(255, 255, 255, 0.12);
+  --side: rgba(36, 12, 6, 0.35);
+  color: #fff;
+}
+.btn.armed { --face: var(--tomato); --side: #c0362c; color: #fff; }
+
+/* ------------------------------------------------------------ logo and drawings */
+
+.logo { display: inline-flex; flex-direction: column; align-items: center; margin: 0; font-family: var(--display); font-weight: 400; line-height: 1; }
+.logo-word { color: var(--sun); text-shadow: 0.06em 0.07em 0 var(--ink); }
+.logo-line { width: 4.1em; margin-top: 0.02em; filter: drop-shadow(0 0.05em 0 var(--ink)); }
+.star, .brush, .reaction { width: 1em; height: 1em; display: block; flex: none; }
+
+/* ------------------------------------------------------------ the word's blanks */
+
+.blanks { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.15em 0.55em; font-family: var(--display); line-height: 1; }
+.blanks span { display: flex; gap: 0.12em; }
+.blanks i { font-style: normal; width: 0.68em; height: 1.1em; text-align: center; border-bottom: 0.11em solid var(--paper); }
+.blanks .on { color: var(--sun); border-color: var(--sun); animation: slam 0.4s var(--bounce) both; }
+.blanks .mark { width: 0.35em; border-color: transparent; }
+
+/* ------------------------------------------------------------ avatars */
+
+.avatar {
+  --c: #fff;
+  display: inline-grid;
+  place-items: center;
+  width: 2.2em;
+  height: 2.2em;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: inset 0 -0.16em 0 rgba(0, 0, 0, 0.18);
+  font-size: 1em;
+  line-height: 1;
+  flex: none;
+}
+.avatar > span { font-size: 1.25em; transform: translateY(-0.03em); }
+
+/* ------------------------------------------------------------ countdowns */
+
+/* A reveal goes at its own pace, so nothing counts down. */
+.untimed .timer, .untimed .clock { visibility: hidden; }
+
+@keyframes slam {
+  0% { transform: scale(2.4); opacity: 0; }
+  60% { transform: scale(0.92); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+canvas.confetti {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 50;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+

@@ -437,6 +437,7 @@ button, input { font: inherit; color: inherit; }
 .jib-mid.wobble { --j-ink: #1d1b3a; --j-spring: #fff7e8; }
 .jib-mid.gauntlet { --j-ink: #15122b; --j-spring: #4dd8ff; }
 .jib-mid.mugshot { --j-ink: #1b1d0e; --j-spring: #b9c46a; }
+.jib-mid.squiggle { --j-ink: #2a0f09; --j-spring: #ff8f6b; }
 .jib-mid.fuse { --j-ink: #1a0b22; --j-spring: #e9c58c; }
 .jib-mid.slapdash { --j-ink: #1c0f08; --j-spring: #ffcb3d; }
 .box-letter {
@@ -513,6 +514,7 @@ button, input { font: inherit; color: inherit; }
 .info.wobble { --g-sun: #ffc93c; --g-accent: #ff5da2; }
 .info.gauntlet { --g-sun: #ffd23f; --g-accent: #ff3d7f; }
 .info.mugshot { --g-sun: #ffcb3d; --g-accent: #7d8a3c; }
+.info.squiggle { --g-sun: #ffcb3d; --g-accent: #c04a34; }
 .info.fuse { --g-sun: #ffc93c; --g-accent: #ff8a3d; }
 .info.slapdash { --g-sun: #ffcb3d; --g-accent: #ff5a4e; }
 .game-name {

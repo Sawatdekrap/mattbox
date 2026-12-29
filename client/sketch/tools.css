@@ -1,0 +1,50 @@
+/* The sketch pad on a phone, with its colours and brushes. Each game brings the palette. */
+
+.pad-wrap { position: relative; flex: 1; min-height: 0; width: 100%; }
+.pad {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 10px;
+  touch-action: none;
+}
+
+.inks { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; width: 100%; max-width: 420px; flex: none; }
+.inks button, .inks .any {
+  height: 38px;
+  border: 0;
+  border-radius: 10px;
+  padding: 0;
+  box-shadow: inset 0 -3px 0 rgba(14, 16, 4, 0.25);
+}
+.inks [aria-pressed='true'], .inks .any.on { outline: 3px solid var(--sun); outline-offset: 1px; }
+.inks [data-ink='#1b1d0e'] { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35); }
+.inks .any {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(#ff5a4e, #ffcb3d, #3ae3a4, #63aef0, #b58cf5, #ff6fb5, #ff5a4e);
+}
+.inks .any::after { content: ''; width: 20px; height: 20px; border-radius: 50%; background: var(--ink-now); }
+.inks .any input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
+
+.brushes { display: flex; gap: 5px; }
+.brushes button {
+  width: 50px;
+  height: 50px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--deep);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.brushes svg { width: 28px; height: 28px; }
+.brushes [aria-checked='true'] { background: var(--paper); color: var(--ink); box-shadow: inset 0 -3px 0 var(--paper-side); }
+
+@media (max-width: 350px) {
+  .brushes button { width: 42px; }
+}

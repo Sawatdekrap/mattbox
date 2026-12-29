@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#8e3a2b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Squiggle</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./common.css">
+  <link rel="stylesheet" href="./phone.css">
+</head>
+<body class="phone">
+  <div id="conn" class="conn" hidden>Reconnecting…</div>
+
+  <!-- Join -->
+  <section id="s-join" class="screen">
+    <h1 class="logo" id="joinLogo" aria-label="Squiggle"></h1>
+    <p class="lede">Draw it, and hope somebody gets it.</p>
+    <form id="joinForm" class="join-form" autocomplete="off">
+      <div id="codeField" class="code-field" hidden>
+        <label for="code">Game code</label>
+        <input id="code" maxlength="4" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="ABCD" pattern="[A-Za-z]{4}" inputmode="text">
+        <p class="fine">It's on the big screen.</p>
+      </div>
+      <label for="name">Your name</label>
+      <input id="name" maxlength="16" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Type a name" required>
+      <p class="label" id="avatarLabel">Pick a buddy</p>
+      <div id="avatars" class="avatar-grid" role="radiogroup" aria-labelledby="avatarLabel"></div>
+      <p id="joinNote" class="note" hidden></p>
+      <button class="btn big" type="submit">Join the game</button>
+    </form>
+    <a class="link back" href="../">Back to Mattbox</a>
+  </section>
+
+  <!-- Lobby -->
+  <section id="s-lobby" class="screen">
+    <div class="me-card">
+      <div id="lobbyAvatar"></div>
+      <h2 id="lobbyName"></h2>
+      <button id="editMe" class="link" type="button">Change name or buddy</button>
+    </div>
+    <p class="game-code">Game <b id="lobbyCode"></b></p>
+    <p class="status" id="lobbyStatus">You're in. The host will start the match.</p>
+    <ul id="lobbyRules" class="rules" aria-label="Match settings"></ul>
+    <div class="how">
+      <p>Take turns to draw a word. The big screen shows it as you draw.</p>
+      <p>Everyone else types guesses on their phone. The sooner you get it, the more you earn.</p>
+    </div>
+    <div id="lobbyPlayers" class="mini-players"></div>
+    <div id="vipBox" class="vip" hidden>
+      <p id="vipNote"></p>
+      <button id="vipStart" class="btn big" type="button">Start match</button>
+    </div>
+  </section>
+
+  <!-- Your turn: picking a word -->
+  <section id="s-pick" class="screen">
+    <header class="bar"><span>Your turn to draw</span><b class="clock" data-clock role="timer"></b></header>
+    <div class="timer"><i data-bar></i></div>
+    <h2 class="big-title">Pick a word</h2>
+    <div id="options" class="options" role="group" aria-label="Words"></div>
+  </section>
+
+  <!-- Drawing it -->
+  <section id="s-sketch" class="screen">
+    <header class="bar"><span>Draw: <b id="sketchWord"></b></span><b class="clock" data-clock role="timer"></b></header>
+    <div class="timer"><i data-bar></i></div>
+    <div class="pad-wrap"><canvas id="pad" class="pad" role="img" aria-label="Drawing pad"></canvas></div>
+    <div id="inks" class="inks" role="group" aria-label="Colours"></div>
+    <div class="tools">
+      <div id="brushes" class="brushes" role="radiogroup" aria-label="Tools"></div>
+      <span id="gotCount" aria-live="polite"></span>
+      <button id="undo" class="btn ghost" type="button">Undo</button>
+    </div>
+  </section>
+
+  <!-- Guessing -->
+  <section id="s-guess" class="screen">
+    <header class="bar"><span id="guessTitle">What is it?</span><b class="clock" data-clock role="timer"></b></header>
+    <div class="timer"><i data-bar></i></div>
+    <div id="guessBlanks" class="blanks" role="img"></div>
+    <form id="guessForm" class="guess-form" autocomplete="off">
+      <input id="guess" maxlength="40" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" enterkeyhint="send" placeholder="Type a guess" aria-label="Your guess">
+      <button class="btn" type="submit">Guess</button>
+    </form>
+    <p id="guessNote" class="guess-note" aria-live="assertive"></p>
+    <ul id="said" class="said" aria-label="Your guesses"></ul>
+  </section>
+
+  <!-- Someone else is picking, you've got it, or the word's been shown -->
+  <section id="s-wait" class="screen">
+    <div id="waitArt" class="wait-art"></div>
+    <h2 id="waitTitle" class="big-title" aria-live="polite"></h2>
+    <p id="waitText" class="status"></p>
+    <div id="reacts" class="reacts" role="group" aria-label="React to the drawing" hidden></div>
+  </section>
+
+  <!-- Results -->
+  <section id="s-results" class="screen">
+    <div id="resAvatar" class="res-avatar"></div>
+    <h2 id="resTitle" class="big-title"></h2>
+    <p id="resText" class="status"></p>
+    <div id="resVip" class="vip" hidden>
+      <button id="vipAgain" class="btn big" type="button">Play again</button>
+      <button id="vipLobby" class="btn ghost" type="button">Back to lobby</button>
+    </div>
+    <p class="status" id="resWait">The host will start the next match.</p>
+  </section>
+
+  <script type="module" src="./play.ts"></script>
+</body>
+</html>

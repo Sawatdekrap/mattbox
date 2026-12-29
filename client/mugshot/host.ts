@@ -42,7 +42,7 @@ import {
 import { LobbyPlayers } from '../party/lobbyPlayers';
 import { hostControls } from '../party/matchControls';
 import { drawFace, drawMugshot, enliven } from './face';
-import { Gallery } from './pad';
+import { Gallery } from '../sketch/pad';
 import { drawPhoto } from './photo';
 
 /** The latest state from the game, before the first one arrives too. */

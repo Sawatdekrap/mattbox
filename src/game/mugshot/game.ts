@@ -13,7 +13,6 @@ import type {
   ResultsView,
   RevealStep,
   Settings,
-  SketchMessage,
   StateMessage,
   Unchecked,
   YouView,
@@ -30,10 +29,11 @@ import {
   SKETCH_MS,
   VOTE_MS,
 } from './shared';
-import { piecesOf, Sketch } from './sketch';
 import type { PartyClient, PartyGame } from '../party';
 import { PARTY_KINDS } from '../protocol';
 import { randomHex } from '../random';
+import type { SketchMessage } from '../sketch/shared';
+import { piecesOf, Sketch } from '../sketch/sketch';
 import { unref } from '../timers';
 
 export type { Phase, Settings } from './messages';

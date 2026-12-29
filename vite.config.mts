@@ -110,6 +110,8 @@ export default defineConfig(async ({ command }) => {
           'slapdash-host': page('slapdash/host.html'),
           mugshot: page('mugshot/index.html'),
           'mugshot-host': page('mugshot/host.html'),
+          squiggle: page('squiggle/index.html'),
+          'squiggle-host': page('squiggle/host.html'),
         },
       },
     },

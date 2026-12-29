@@ -84,6 +84,17 @@ const M = {
   orange: '#ff9d4d',
   pink: '#ff6fb5',
 };
+/* Squiggle's colours, from client/squiggle/common.css. */
+const Q = {
+  ink: '#2a0f09',
+  paper: '#fff7e3',
+  wood: '#c58a4c',
+  sun: '#ffcb3d',
+  mint: '#3ae3a4',
+  pink: '#ff6fb5',
+  sky: '#63aef0',
+  tomato: '#ff5a4e',
+};
 const SPARK = 'M0 -13 L3.5 -4 L12 -5 L5 1.5 L9 10 L0 5 L-9 10 L-5 1.5 L-12 -5 L-3.5 -4 Z';
 
 /** A paper letter tile, 26 units square. */
@@ -113,6 +124,15 @@ function mugshotSketch(color: string, mouth: string): string {
 /** A pencil, pointing down. */
 const MUGSHOT_PENCIL = `<path d="M-6 -20 H6 V10 L0 21 L-6 10 Z" fill="${M.sun}" stroke-width="3" stroke-linejoin="round"/>
   <path d="M-6 -20 H6 V-12 H-6 Z" fill="${M.pink}" stroke-width="3" stroke-linejoin="round"/>`;
+
+/** A blob of paint, about 26 units across. */
+const squiggleSplat = (color: string): string =>
+  `<path d="M0-11C4-12 5-7 8-7C12-7 13-2 10 0C9 3 13 5 9 8C6 10 4 6 1 9C-1 13-6 12-6 8C-7 5-12 6-12 2C-12-1-8-1-8-4C-9-8-5-11-3-8C-2-7-2-11 0-11Z" transform="scale(1.3)" fill="${color}" stroke-width="2.3" stroke-linejoin="round"/>`;
+
+/** A paintbrush with paint on it, pointing down. */
+const squiggleBrush = (color: string): string =>
+  `<rect x="-3.5" y="-24" width="7" height="24" rx="3" fill="${Q.wood}" stroke-width="3"/>
+  <path d="M-6 0 H6 V6 C8 13 3 16 0 23 C-3 16 -8 13 -6 6 Z" fill="${color}" stroke-width="3" stroke-linejoin="round"/>`;
 
 export const GAME_CARDS: Record<PartyKind, GameCard> = {
   fuse: {
@@ -180,6 +200,26 @@ export const GAME_CARDS: Record<PartyKind, GameCard> = {
       { x: 126, y: 6, r: 12, svg: mugshotSketch(M.orange, 'M-4 5 Q0 1 4 5') },
       { x: 162, y: 62, r: -24, svg: MUGSHOT_PENCIL },
       { x: 174, y: 124, r: -8, svg: mugshotSketch(M.lilac, 'M-4 4 H4') },
+    ],
+  },
+  squiggle: {
+    blurb: 'Take turns to draw a word while everyone else races to guess it.',
+    head: `<path d="M-26 -14 C-32 -44 26 -50 32 -22 C34 -12 22 -8 24 2 C28 24 8 36 -8 33 C-34 28 -36 4 -26 -14 Z" fill="${Q.wood}" stroke-linejoin="round"/>
+      <g stroke-width="2.5">
+        <circle cx="-13" cy="-24" r="6" fill="${Q.tomato}"/><circle cx="4" cy="-29" r="6" fill="${Q.sun}"/>
+        <circle cx="19" cy="-21" r="6" fill="${Q.mint}"/><circle cx="-22" cy="16" r="5" fill="${Q.sky}"/>
+      </g>
+      <g stroke="none">
+        <circle cx="-11" cy="-3" r="6" fill="${Q.paper}"/><circle cx="9" cy="-3" r="6" fill="${Q.paper}"/>
+        <circle cx="-9.5" cy="-2" r="3" fill="${Q.ink}"/><circle cx="10.5" cy="-2" r="3" fill="${Q.ink}"/>
+      </g>
+      <path d="M-11 13 Q0 25 11 12 Z" fill="${Q.ink}" stroke-width="3" stroke-linejoin="round"/>`,
+    bits: [
+      { x: 22, y: -8, r: -14, svg: squiggleSplat(Q.mint) },
+      { x: 0, y: 36, r: 24, svg: squiggleBrush(Q.pink) },
+      { x: 126, y: 6, r: 12, svg: squiggleSplat(Q.pink) },
+      { x: 162, y: 62, r: -24, svg: squiggleBrush(Q.sky) },
+      { x: 174, y: 124, r: 30, svg: squiggleSplat(Q.sun) },
     ],
   },
   wobble: {

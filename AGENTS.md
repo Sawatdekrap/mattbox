@@ -67,6 +67,13 @@ them. Then six faces line up on the big screen, and everyone else picks the culp
 on their phones: more than half of the votes catches them. Theme: a police lineup in olive and cream.
 Written in TypeScript.
 
+### Squiggle: [client/squiggle/AGENTS.md](client/squiggle/AGENTS.md)
+
+Draw and guess, for 2 or more. Players take turns to draw a word on their phone, which the big screen
+shows as they draw, while everyone else types guesses. The sooner you get it the more you earn, and the
+drawer earns by how many get it. Words are Easy, Medium or Hard, from our own list. Theme: an art class
+with brick-red walls, with an easel, a register and a corkboard. Written in TypeScript.
+
 ## Commands
 
 ```bash
@@ -95,6 +102,7 @@ peer works between two tabs on one computer.
 | `src/game/party.ts`                  | One running game: its code, connections and the `PartyGame` interface every game implements       |
 | `src/game/partyGames.ts`             | Creates each kind of game                                                                         |
 | `src/game/<game>/`                   | A game's rules. The referee: phones only draw what it says and send input                         |
+| `src/game/sketch/`, `client/sketch/` | Drawing on a phone, for the games that do: Mugshot and Squiggle                                   |
 | `client/party/`                      | How pages connect: `connection.ts`, `peer.ts` (phones), `localHost.ts` (big screen runs the game) |
 | `client/<game>/`                     | A game's pages: `index.html` (phone) and `host.html` (big screen)                                 |
 | `client/index.html`, `games.ts`      | The landing page: turn through the games on the Mattbox, start one, or join by code               |

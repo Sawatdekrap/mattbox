@@ -4,6 +4,7 @@ import { MugshotGame } from './mugshot/game';
 import type { PartyGame } from './party';
 import type { PartyKind } from './protocol';
 import { SlapdashGame } from './slapdash/game';
+import { SquiggleGame } from './squiggle/game';
 import type { DictionaryLease } from './wobble/dictionary';
 import { WobbleGame } from './wobble/game';
 
@@ -36,6 +37,7 @@ export function partyGameFactory(sources: PartyGameSources): CreatePartyGame {
     },
     slapdash: ({ onPlayersChanged }) => new SlapdashGame({ onPlayersChanged }),
     mugshot: ({ onPlayersChanged }) => new MugshotGame({ onPlayersChanged }),
+    squiggle: ({ onPlayersChanged }) => new SquiggleGame({ onPlayersChanged }),
   };
   return (kind, hooks) => factories[kind](hooks);
 }

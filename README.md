@@ -9,6 +9,7 @@ shows the game to the room, and everyone plays on their own phone after joining 
 - **Fuse:** a word bomb, passed round the room before it goes off.
 - **Slapdash:** every phone goes on the table, and you hunt for your icon and slap it.
 - **Mugshot:** glimpse a suspect, sketch them from memory, and see if the room can pick them out.
+- **Squiggle:** take turns to draw a word while everyone else races to guess it.
 
 ## How it connects
 
@@ -377,6 +378,30 @@ A police sketch game for 2 to 24 players. Everyone is split into groups, one for
 - **Pages:** `client/mugshot/index.html` (players) and `host.html` (big screen), in TypeScript. Rules
   in `src/game/mugshot/`.
 
+### Squiggle
+
+Draw and guess, for 2 to 24 players, and best with 3 or more.
+
+1. **Pick:** when it's your turn, pick one of three words on your phone. You have 10 seconds.
+2. **Draw:** draw it on your phone, with thin and thick brushes, fill, undo and any colour. The big
+   screen shows it as you go. No words or letters.
+3. **Guess:** everyone else types guesses on their phone. Wrong ones go up on the big screen, and if
+   you're close, only you are told. A letter or two fills in as time runs down.
+4. **Score:** the first to get it earns 100, then 90, 80 and so on, down to 50. The drawer earns up to
+   100, by the share of players who got it.
+
+- **Rounds:** 1 to 3, and everyone draws once a round. The default is 2, or 1 with more than 8 players.
+- **Drawing time:** 45, 60 (the default) or 90 seconds. It ends early if everyone gets it.
+- **Words:** Easy (the default), Medium, Hard, or Rising, which gets harder each round. There are over
+  500 of each, and the big screen remembers which it has used, so they don't repeat until they run out.
+- **Dropping out:** a drawer has 10 seconds to come back. If nobody had got it, they get another go at
+  the end of the round.
+- **Reactions:** once you know the word you can react to the drawing. The results show every drawing,
+  with the room's favourite first.
+- **Big screen:** Skip ahead ends the current step, and Stop match goes back to the lobby.
+- **Pages:** `client/squiggle/index.html` (players) and `host.html` (big screen), in TypeScript. Rules
+  in `src/game/squiggle/`.
+
 ## Development
 
 ```bash
@@ -403,7 +428,9 @@ computer, open the big screen in one tab and the player page (`/gauntlet/?code=A
 | `src/game/gauntlet/`              | Gauntlet's match rules, and its minigames' plans, bars and scoring                            |
 | `src/game/fuse/`                  | Fuse's rules, and its prompts (sorted by how many words fit) and example words                |
 | `src/game/slapdash/`              | Slapdash's players, table of phones, and a file of rules for each mode                        |
-| `src/game/mugshot/`               | Mugshot's rules, its suspects and lineups, what each photo hides, and sketches                |
+| `src/game/mugshot/`               | Mugshot's rules, its suspects and lineups, and what each photo hides                          |
+| `src/game/squiggle/`              | Squiggle's rules, words and guess checking                                                    |
+| `src/game/sketch/`                | Checking what phones draw, for Mugshot and Squiggle                                           |
 | `client/index.html`               | The landing page: `main.ts` and the modules it imports, and `landing.css`                     |
 | `client/party/connection.ts`      | The game pages' link: host or enter by code, reconnects, gives up when the big screen is gone |
 | `client/party/localHost.ts`       | Peer to peer: the game server inside the big screen's tab                                     |
@@ -416,3 +443,5 @@ computer, open the big screen in one tab and the player page (`/gauntlet/?code=A
 | `client/fuse/`                    | Fuse's player page (`index.html`) and big screen (`host.html`)                                |
 | `client/slapdash/`                | Slapdash's player page (`index.html`) and big screen (`host.html`)                            |
 | `client/mugshot/`                 | Mugshot's player page, big screen, and the drawing of faces, photos and sketches              |
+| `client/squiggle/`                | Squiggle's player page (`index.html`) and big screen (`host.html`)                            |
+| `client/sketch/`                  | The drawing pad, for Mugshot and Squiggle                                                     |

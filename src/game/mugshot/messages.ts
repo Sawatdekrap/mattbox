@@ -1,7 +1,13 @@
 // Every message between Mugshot's rules and its pages, both ways. Types only.
 import type { Face, Trait } from './faces';
 import type { Photo } from './photos';
-import type { SketchStep } from './shared';
+import type {
+  FillMessage,
+  LineMessage,
+  MoreMessage,
+  SketchMessage,
+  UndoMessage,
+} from '../sketch/shared';
 
 export type Phase = 'lobby' | 'brief' | 'memory' | 'sketch' | 'vote' | 'reveal' | 'results';
 
@@ -145,15 +151,6 @@ export interface YouMessage {
   avatar: string;
 }
 
-/** Part of a sketch. Pieces come in order, and piece 0 starts it afresh. */
-export interface SketchMessage {
-  t: 'sketch';
-  id: string;
-  piece: number;
-  of: number;
-  steps: SketchStep[];
-}
-
 export interface ReactMessage {
   t: 'react';
   pid: string;
@@ -182,20 +179,6 @@ export type HelloMessage =
   | { t: 'hello'; role: 'player'; pid?: string | null; name?: string; avatar?: string };
 export type JoinMessage = { t: 'join'; name: string; avatar: string };
 
-/** Drawing. `n` is the step's index in the sketch, so a message out of step is ignored. */
-export type LineMessage = { t: 'line'; id: string; n: number; c: string; w: number; p: number[] };
-/** More points for the last line. */
-export type MoreMessage = { t: 'more'; id: string; n: number; p: number[] };
-export type FillMessage = {
-  t: 'fill';
-  id: string;
-  n: number;
-  c: string;
-  x: number;
-  y: number;
-};
-/** Undo back to the first `n` steps. */
-export type UndoMessage = { t: 'undo'; id: string; n: number };
 export type DoneMessage = { t: 'done'; id: string; done: boolean };
 
 /** A voter picks a suspect, and can change their mind until they lock it in. */

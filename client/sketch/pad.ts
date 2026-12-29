@@ -1,6 +1,5 @@
 // Sketches: drawing one on a phone, and painting a finished one on any screen.
-import type { SketchMessage } from '../../src/game/mugshot/messages';
-import type { SketchStep } from '../../src/game/mugshot/shared';
+import type { SketchMessage, SketchStep } from '../../src/game/sketch/shared';
 import {
   BRUSHES,
   MAX_FILLS,
@@ -8,10 +7,10 @@ import {
   MAX_STEPS,
   PAD_HEIGHT as H,
   PAD_WIDTH as W,
+  PAPER,
   POINTS_PER_MESSAGE,
-} from '../../src/game/mugshot/shared';
+} from '../../src/game/sketch/shared';
 
-const PAPER = '#fff7e3';
 /** How different a pixel can be from where a fill starts and still be filled. */
 const FILL_TOLERANCE = 90;
 
@@ -48,7 +47,8 @@ function flood(g: CanvasRenderingContext2D, x: number, y: number, color: string)
   g.putImageData(image, 0, 0);
 }
 
-function paintStep(g: CanvasRenderingContext2D, step: SketchStep): void {
+/** Paints one step on top of what's there. */
+export function paintStep(g: CanvasRenderingContext2D, step: SketchStep): void {
   if (step.k === 'fill') return flood(g, step.x, step.y, step.c);
   const { p } = step;
   const width = BRUSHES[step.w];
@@ -135,7 +135,7 @@ export type PadMessage =
   | { t: 'fill'; n: number; c: string; x: number; y: number }
   | { t: 'undo'; n: number };
 
-/** Points are sent this often while drawing. */
+/** Points are sent this often while drawing, unless a game asks for something else. */
 const SEND_EVERY_MS = 100;
 /** Points closer together than this are dropped, in pad units. */
 const MIN_STEP = 4;
@@ -155,7 +155,8 @@ export class Pad {
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
-    private readonly send: (message: PadMessage) => void
+    private readonly send: (message: PadMessage) => void,
+    private readonly sendEveryMs = SEND_EVERY_MS
   ) {
     canvas.addEventListener('pointerdown', e => this.down(e));
     canvas.addEventListener('pointermove', e => this.move(e));
@@ -225,7 +226,7 @@ export class Pad {
     this.sent = 0;
     this.add({ k: 'line', c, w: this.tool === 'thin' ? 0 : 1, p: [x, y] });
     this.flush();
-    this.timer = setInterval(() => this.flush(), SEND_EVERY_MS);
+    this.timer = setInterval(() => this.flush(), this.sendEveryMs);
   }
 
   private move(e: PointerEvent): void {

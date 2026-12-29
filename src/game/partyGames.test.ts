@@ -4,6 +4,7 @@ import { GauntletGame } from './gauntlet/game';
 import { MugshotGame } from './mugshot/game';
 import { partyGameFactory } from './partyGames';
 import { SlapdashGame } from './slapdash/game';
+import { SquiggleGame } from './squiggle/game';
 import { leaseWobbleDictionary } from './wobble/dictionaryFile';
 import { WobbleGame } from './wobble/game';
 
@@ -81,6 +82,19 @@ describe('partyGameFactory', () => {
     game.handle(phone, { t: 'join', name: 'Ada' });
 
     expect(game).toBeInstanceOf(MugshotGame);
+    expect(game.playerCount).toBe(1);
+    expect(onPlayersChanged).toHaveBeenCalledOnce();
+    game.stop();
+  });
+
+  it('creates Squiggle, reporting player changes', () => {
+    const onPlayersChanged = vi.fn();
+    const game = createPartyGame('squiggle', { code: 'BCDF', onPlayersChanged });
+    const phone = { role: 'player' as const, send: vi.fn() };
+    game.connect(phone);
+    game.handle(phone, { t: 'join', name: 'Ada' });
+
+    expect(game).toBeInstanceOf(SquiggleGame);
     expect(game.playerCount).toBe(1);
     expect(onPlayersChanged).toHaveBeenCalledOnce();
     game.stop();

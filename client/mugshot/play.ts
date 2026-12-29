@@ -3,7 +3,6 @@
 import {
   FEELINGS,
   FEELINGS_OFFERED,
-  INKS,
   LEVEL_NAMES,
   RISING,
   AVATARS,
@@ -17,7 +16,6 @@ import type {
   PlayerView,
   ResultsView,
   Settings,
-  SketchMessage,
   StateMessage,
   YouView,
 } from '../../src/game/mugshot/messages';
@@ -45,8 +43,9 @@ import {
 } from './common';
 import { phoneControls } from '../party/matchControls';
 import { drawFace } from './face';
-import { Gallery, Pad } from './pad';
-import type { Tool } from './pad';
+import type { SketchMessage } from '../../src/game/sketch/shared';
+import { Gallery, Pad } from '../sketch/pad';
+import { padTools } from '../sketch/tools';
 import { drawPhoto } from './photo';
 
 /** What this phone remembers across reloads. `pid` is its private rejoin key. */
@@ -336,53 +335,7 @@ const pad = new Pad($<HTMLCanvasElement>('#pad'), message => {
   if (padId) net.send({ ...message, id: padId });
 });
 
-const TOOLS: { id: Tool; label: string; svg: string }[] = [
-  { id: 'thin', label: 'Thin', svg: '<path d="M5 19L19 5" stroke-width="3"/>' },
-  { id: 'thick', label: 'Thick', svg: '<path d="M7 17L17 7" stroke-width="9"/>' },
-  {
-    id: 'fill',
-    label: 'Fill',
-    svg: '<path d="M4 12L12 4L20 12L12 20Z" fill="currentColor" stroke-width="2"/><path d="M21.5 15v4" stroke-width="3"/>',
-  },
-];
-
-function renderTools(): void {
-  $('#brushes').innerHTML = TOOLS.map(
-    t =>
-      `<button type="button" role="radio" aria-checked="${t.id === pad.tool}" data-tool="${t.id}" aria-label="${t.label}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${t.svg}</svg></button>`
-  ).join('');
-  $$('#inks [data-ink]').forEach(el =>
-    el.setAttribute('aria-pressed', String(el.dataset.ink === pad.color))
-  );
-  const custom = !INKS.includes(pad.color);
-  $('#anyInk').classList.toggle('on', custom);
-  $('#anyInk').style.setProperty('--ink-now', custom ? pad.color : 'transparent');
-}
-
-$('#inks').innerHTML =
-  INKS.map(
-    (c, i) =>
-      `<button type="button" data-ink="${c}" style="background:${c}" aria-label="Colour ${i + 1}"></button>`
-  ).join('') +
-  '<label id="anyInk" class="any"><input type="color" value="#8446c9" aria-label="Any colour"></label>';
-
-$('#inks').addEventListener('click', e => {
-  const ink = (e.target as Element).closest<HTMLElement>('[data-ink]')?.dataset.ink;
-  if (!ink) return;
-  pad.color = ink;
-  renderTools();
-});
-$('#anyInk input').addEventListener('input', e => {
-  pad.color = (e.target as HTMLInputElement).value.toLowerCase();
-  renderTools();
-});
-$('#brushes').addEventListener('click', e => {
-  const tool = (e.target as Element).closest<HTMLElement>('[data-tool]')?.dataset.tool;
-  if (!tool) return;
-  pad.tool = tool as Tool;
-  renderTools();
-});
-$('#undo').addEventListener('click', () => pad.undo());
+padTools(pad);
 const sendDone = (done: boolean): void => {
   pad.lift();
   if (padId) net.send({ t: 'done', id: padId, done });
@@ -392,7 +345,6 @@ $('#done').addEventListener('click', () => {
   buzz(30);
 });
 $('#keepDrawing').addEventListener('click', () => sendDone(false));
-renderTools();
 
 function showSketch(match: MatchView, you: YouView, prevPhase: Phase | null): void {
   showScreen('sketch');

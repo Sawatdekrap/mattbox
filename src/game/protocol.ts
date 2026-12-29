@@ -62,6 +62,12 @@ export const PARTY_KINDS = {
     maxPlayers: 24,
     minPlayers: 2,
   },
+  squiggle: {
+    label: 'Squiggle',
+    path: 'squiggle/',
+    maxPlayers: 24,
+    minPlayers: 2,
+  },
 } as const satisfies Record<string, PartyKindInfo>;
 
 export type PartyKind = keyof typeof PARTY_KINDS;
