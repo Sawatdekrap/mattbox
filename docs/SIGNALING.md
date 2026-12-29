@@ -89,6 +89,39 @@ times are UTC by each device's own clock. A `+` after a commit means it had unco
 Address kinds: `host` is the local network, `srflx` is the public address STUN found, and `relay` is
 TURN. With no `srflx`, STUN didn't work, so only phones on the same network can join.
 
+- **`other end's addresses` with no `host`:** the phone never got a usable local address for the big
+  screen. On mobile data that's expected. On the same Wi-Fi, either the big screen didn't offer one (its
+  own log would show no `host` under `own addresses`), or the phone couldn't look it up: Chrome hides
+  local addresses behind `.local` names, which are looked up over the local network.
+- **`701 TURN host lookup received error`** is in every log while PeerJS's relays don't resolve.
+  `701 STUN` doesn't matter if there's an `srflx`.
+- **Signalling errors after `page hidden`** are probably the phone cutting off a background page. Look
+  at the tries made with the page open instead.
+
+### Known problem: no path to the big screen (28 December 2026)
+
+**Not fixed yet.** Two Android phones on Chrome couldn't join the same two games. Nearly every
+try got through signalling, then ended in `the link never opened` or was cut short. The few that
+signalling didn't answer were made with the page hidden. Both phones had `host` and `srflx`
+addresses of their own, but only ever saw one `srflx` for the big screen. One phone failed on both Wi-Fi
+and mobile data; the other's log didn't say which it was on.
+
+We don't have the big screen's log, so the cause isn't confirmed. The suspects:
+
+- **The network keeps devices apart.** The computer we think was the big screen was on what looked like
+  an iPhone hotspot minutes later.
+- **macOS is denying the browser local network access** (System Settings → Privacy & Security → Local
+  Network).
+- **On mobile data, the carrier's NAT.** Only a relay gets past a strict one.
+
+To pick it up:
+
+1. Allow the browser local network access on the big screen's computer, and restart the browser.
+2. Try a phone on the same normal home router, with mobile data off. Then try the hotspot again.
+3. If it fails, get the big screen's log and check its `own addresses` for `host`.
+4. For mobile data, hotspots and guest Wi-Fi, add a TURN relay: see
+   [CLOUDFLARE.md](CLOUDFLARE.md#to-decide).
+
 ## Using another server
 
 Set `VITE_SIGNALING` to a PeerJS-compatible server's URL, or a path on the site's own address, when

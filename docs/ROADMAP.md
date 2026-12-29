@@ -21,6 +21,8 @@ How it works today is in the README ("How it connects"). In short:
   screens. Check phones sleeping mid-round and the big screen reloading.
 - Find out how often phones can't connect on guest or office Wi-Fi, where devices are kept apart.
   Nothing covers it today: PeerJS's public TURN relays no longer resolved in December 2026.
+- Fix phones that can't reach the big screen, as two couldn't on 28 December 2026. What we know and what
+  to try next are in [SIGNALING.md](SIGNALING.md#known-problem-no-path-to-the-big-screen-28-december-2026).
 - Optionally keep the game across big-screen reloads: snapshot game state to `sessionStorage` and
   restore it. Today a reload starts a fresh game under the same code.
 - Show the big screen a clearer status while it claims a code or loses the signaling server (today:

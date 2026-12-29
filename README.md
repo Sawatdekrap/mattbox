@@ -85,11 +85,11 @@ TV). Many smart-TV browsers have weak WebRTC support.
 or key press, it asks "Still there?", stops taking new phones and lets the screen sleep. Any click or
 key brings it back, normally with the same code.
 
-**Networks that keep devices apart** (common on office, hotel and guest Wi-Fi): phones can't reach
-the big screen directly. The same goes for some mobile networks and VPNs. A TURN relay would cover
-this, but we don't have a working one: the addresses of PeerJS's public relays, in its default
-settings, no longer resolved in December 2026. If phones can't connect, the join page says
-"Can't reach that game's big screen". Put both on the same normal Wi-Fi, or use server mode with a
+**Networks that keep devices apart** (common on office, hotel and guest Wi-Fi, and possible on phone
+hotspots): phones can't reach the big screen directly. The same goes for some mobile networks
+and VPNs. A TURN relay would cover this, but we don't have a working one: the addresses of PeerJS's
+public relays, in its default settings, no longer resolved in December 2026. If phones can't connect,
+the join page says "Can't reach that game's big screen". Put both on the same normal Wi-Fi, or use server mode with a
 tunnel (below).
 
 ### Server mode (offline, or as before)
