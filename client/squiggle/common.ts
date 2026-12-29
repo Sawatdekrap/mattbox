@@ -239,10 +239,6 @@ class Sound {
     this.run(587.33 * Math.pow(2, Math.min(before, 12) / 12), [0, 7], 0.08, 0.3, 0.2);
   }
 
-  close(): void {
-    this.run(440, [0, 2, 0], 0.07, 0.14, 0.16);
-  }
-
   /** A letter fills in. */
   hint(): void {
     this.tone(1046.5, 0.25, { type: 'triangle', vol: 0.14 });

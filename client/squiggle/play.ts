@@ -377,9 +377,8 @@ function showGuess(match: MatchView, entered: boolean): void {
   guessInput.focus();
 }
 
-function note(text: string, kind = ''): void {
+function note(text: string): void {
   $('#guessNote').textContent = text;
-  $('#guessNote').className = `guess-note ${kind}`;
 }
 
 $('#guessForm').addEventListener('submit', e => {
@@ -393,19 +392,12 @@ $('#guessForm').addEventListener('submit', e => {
 });
 
 function onSaid(m: SaidMessage): void {
-  if (m.turn !== guessTurn || m.verdict === 'right') return;
-  const close = m.verdict === 'close';
+  if (m.turn !== guessTurn) return;
   const item = document.createElement('li');
   item.textContent = m.text;
-  item.classList.toggle('close', close);
   $('#said').prepend(item);
-  note(close ? 'So close!' : 'Not that. Keep going', m.verdict);
-  if (close) {
-    sound.close();
-    buzz([20, 40, 20]);
-  } else {
-    replay($('#guessForm'), 'shake');
-  }
+  note('Not that. Keep going');
+  replay($('#guessForm'), 'shake');
 }
 
 // ---------------------------------------------------------------- between goes

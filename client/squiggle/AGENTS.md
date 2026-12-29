@@ -14,7 +14,7 @@ what is specific to Squiggle.
 | `src/game/squiggle/game.ts`             | The rules: turns, hints, guesses, points, results. The referee.                                                                                      |
 | `src/game/squiggle/words.ts`            | The word list, by difficulty. Only the rules import it                                                                                               |
 | `src/game/squiggle/deck.ts`             | Deals words without repeats                                                                                                                          |
-| `src/game/squiggle/guess.ts`            | `judge()`: whether a guess is right, close or wrong                                                                                                  |
+| `src/game/squiggle/guess.ts`            | `isRight()`: whether a guess is right                                                                                                                |
 | `src/game/squiggle/messages.ts`         | Types for every message between the game and the pages, both ways (types only)                                                                       |
 | `src/game/squiggle/shared.ts`           | What the rules and pages share: times, settings, reactions                                                                                           |
 | `src/game/sketch/`                      | Shared with Mugshot: `Sketch` checks and caps what a phone draws                                                                                     |
@@ -51,8 +51,8 @@ big screen or the VIP can Play again or go Back to lobby.
 - **Points:** 100 for the first to get it, then 90, 80 and so on, never under 50. The drawer gets the
   share of guessers who got it, out of 100. Points land at the reveal.
 - **Guesses:** capitals, accents, spaces, punctuation, a leading "a" or "the" and a plural "s" don't
-  matter, and some words take more than one answer. A **close** guess is one slip out (two in words of 9
-  letters or more), or has the word inside it. Only the guesser is told.
+  matter, and some words take more than one answer. Every other guess goes up on the corkboard, however close.
+  Nobody's told they were close.
 - **Hints:** one letter fills in at half time and another at three quarters, but never more than a
   third of the word.
 - **A drawer who drops out** has 10 seconds to come back and carry on. After that the turn ends. If
@@ -67,6 +67,9 @@ big screen or the VIP can Play again or go Back to lobby.
 
 - They're sorted by how hard they are to **draw**, not to spell. **Easy:** one thing you can picture.
   **Medium:** more detail, or two words. **Hard:** ideas, sayings and long names.
+- **Each one is a real thing, name, idea or saying,** never just words put together: "vending machine"
+  or "hit the nail on the head", but not "big snail" or "delayed train". If you wouldn't expect to find
+  it as an entry somewhere, or hear people say it as a set phrase, leave it out.
 - `sofa|couch` shows blanks for "sofa" and takes "couch" too. Add the American word where it differs.
 - Tests check that each level has at least 500 words and that no word or alternative is in the list
   twice, on any level.
@@ -99,7 +102,7 @@ a corkboard on the right.
 ## Rules for changes
 
 - **The word is secret until the reveal.** During a drawing it only goes to the drawer and to players
-  who've got it, and the corkboard never shows a right or close guess. Tests check it.
+  who've got it, and the corkboard never shows a right guess. Tests check it.
 - **Guesses go to big screens only** (`log`), not in the state, so a busy room doesn't flood phones.
 - **The drawing goes to big screens step by step** (`draw`), and whole (`sketch`) to one that connects
   part way. After a reconnect the drawer's phone sends it all again.

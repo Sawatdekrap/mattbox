@@ -257,17 +257,16 @@ describe('squiggle game', () => {
     expect(guessers()[0].last('draw')).toBeUndefined();
   });
 
-  it('logs wrong guesses, and tells only the guesser about a close one', () => {
+  it('logs every wrong guess, however close', () => {
     const { host, draw, turn, guessers, guess, drawer, word, game } = setup(3);
     draw();
     turn().entry = 'umbrella|brolly';
     const [ada] = guessers();
     guess(ada, '  <b>hat\n ');
     expect(host.last('log')!.entries).toEqual([{ pid: ada.last('state')!.you.id, text: '<b>hat' }]);
-    const logs = host.sent.length;
     guess(ada, 'umbrela');
-    expect(ada.last('said')).toMatchObject({ text: 'umbrela', verdict: 'close' });
-    expect(host.sent).toHaveLength(logs);
+    expect(host.last('log')!.entries[0].text).toBe('umbrela');
+    expect(ada.last('said')).toEqual({ t: 'said', turn: turn().id, text: 'umbrela' });
     guess(drawer(), word());
     expect(turn().got.size).toBe(0);
     guess(ada, 'BROLLY');

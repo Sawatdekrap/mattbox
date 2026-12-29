@@ -7,7 +7,6 @@ import type {
   SketchStep,
   UndoMessage,
 } from '../sketch/shared';
-import type { Verdict } from './guess';
 
 export type Phase = 'lobby' | 'pick' | 'draw' | 'reveal' | 'results';
 
@@ -133,12 +132,11 @@ export interface LogMessage {
   all: boolean;
 }
 
-/** To whoever guessed: how it went. Nobody else is told about a close one. */
+/** To whoever guessed: it's wrong. A right guess shows in the state instead. */
 export interface SaidMessage {
   t: 'said';
   turn: string;
   text: string;
-  verdict: Verdict;
 }
 
 export interface ReactMessage {

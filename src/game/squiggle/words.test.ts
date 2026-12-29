@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Deck } from './deck';
-import { judge } from './guess';
+import { isRight } from './guess';
 import { MAX_GUESS } from './shared';
 import { WORDS } from './words';
 
@@ -30,7 +30,7 @@ describe('WORDS', () => {
       for (const word of entry.split('|')) {
         expect(word).toMatch(/^[\p{L}\p{N}][\p{L}\p{N} '-]*$/u);
         expect(word.length).toBeLessThanOrEqual(MAX_GUESS);
-        expect(judge(word, entry)).toBe('right');
+        expect(isRight(word, entry)).toBe(true);
       }
     }
   });

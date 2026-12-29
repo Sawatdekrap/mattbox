@@ -1,5 +1,5 @@
 import { Deck } from './deck';
-import { judge } from './guess';
+import { isRight } from './guess';
 import type {
   DrawingView,
   LogEntry,
@@ -216,7 +216,7 @@ function shuffle<T>(items: readonly T[]): T[] {
  * you earn, and the drawer earns by how many get it.
  *
  * The word is secret until the reveal: only the drawer, and players who've already got it, are sent
- * it. Close guesses are only mentioned to whoever made them.
+ * it. Every wrong guess goes up for the room to see, however close.
  */
 export class SquiggleGame implements PartyGame {
   phase: Phase = 'lobby';
@@ -702,10 +702,10 @@ export class SquiggleGame implements PartyGame {
     const now = this.now();
     if (!text || now - player.lastGuess < GUESS_EVERY_MS) return;
     player.lastGuess = now;
-    const verdict = judge(text, turn.entry);
-    this.send(client, { t: 'said', turn: turn.id, text, verdict });
-    if (verdict === 'close') return;
-    if (verdict === 'wrong') return this.log(turn, { pid: player.id, text });
+    if (!isRight(text, turn.entry)) {
+      this.send(client, { t: 'said', turn: turn.id, text });
+      return this.log(turn, { pid: player.id, text });
+    }
     turn.got.set(player.id, guessPoints(turn.got.size));
     this.log(turn, { pid: player.id });
     this.broadcastState();

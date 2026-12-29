@@ -385,8 +385,8 @@ Draw and guess, for 2 to 24 players, and best with 3 or more.
 1. **Pick:** when it's your turn, pick one of three words on your phone. You have 10 seconds.
 2. **Draw:** draw it on your phone, with thin and thick brushes, fill, undo and any colour. The big
    screen shows it as you go. No words or letters.
-3. **Guess:** everyone else types guesses on their phone. Wrong ones go up on the big screen, and if
-   you're close, only you are told. A letter or two fills in as time runs down.
+3. **Guess:** everyone else types guesses on their phone. Wrong ones go up on the big screen for
+   everyone to see. A letter or two fills in as time runs down.
 4. **Score:** the first to get it earns 100, then 90, 80 and so on, down to 50. The drawer earns up to
    100, by the share of players who got it.
 
