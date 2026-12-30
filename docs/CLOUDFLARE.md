@@ -18,6 +18,10 @@ One Worker on one domain:
 | `/signal/` | The Worker, passing each game to its own Durable Object            |
 | The rest   | Static assets: `dist/`, exactly as `npm run build:static` makes it |
 
+**Signalling needs Durable Objects** even though the games don't. The big screen and a phone each hold
+their own WebSocket, and separate Worker requests don't share memory, so something has to pass messages
+between them. The way round it is a stock PeerServer on an always-on machine, behind a Cloudflare Tunnel.
+
 It's a Worker with static assets rather than Cloudflare Pages because Durable Objects need a Worker,
 and Cloudflare's own guides now move Pages projects this way. Requests for static files are free and
 don't count towards the Worker's limits.
@@ -115,7 +119,28 @@ each phone sends about one message a second, which is a guess to check before re
 - **Signalling depends on hibernation.** Without it, the big screen's open WebSocket is billed for the
   whole game, and the free limit drops to the same 28 or so games a day as hosting.
 
+## Keeping account details out of the repo
+
+The repo is public. None of this is set up yet.
+
+- **Fine to commit:** the Worker's code, and a `wrangler.jsonc` with its name, entry point and bindings.
+- **Never commit:** the account ID, zone ID, tokens, keys or the domain. `account_id` is optional in the
+  config: Wrangler also takes `CLOUDFLARE_ACCOUNT_ID` from the environment. The domain is still visible
+  to anyone using the site.
+- **Before adding a Worker,** ignore `.wrangler/` and `.dev.vars*`. `.gitignore` only covers `.env*`.
+- **Log in with `wrangler login`,** which keeps its credentials outside the repo. Set Worker secrets with
+  `wrangler secret put`.
+- **Add a pre-commit check:** a secret scan, plus our own account ID and domain read from an ignored
+  file. GitHub's push protection is on, but it won't catch those two.
+- **Deploy by hand at first,** so GitHub holds no Cloudflare credentials. To automate it, use a narrowly
+  scoped token in GitHub's encrypted secrets.
+- **To test:** whether `wrangler deploy` keeps a custom domain that was added in the dashboard and isn't
+  in the config. Its docs don't settle it.
+
 ## Steps
+
+Signalling can move on its own first: leave the site on GitHub Pages and set `VITE_SIGNALING` to the
+Worker's full URL. The `/id` request then needs CORS, unless step 2 has removed it.
 
 1. **Done:** pages can use any signalling server (`VITE_SIGNALING`), with a local one to test against.
 2. **Give phones their own ids** in `client/party/peer.ts`, with the game code in them. It works with
@@ -131,10 +156,8 @@ each phone sends about one message a second, which is a guess to check before re
 ## To decide
 
 - **The domain.** Codes would stay valid only on the site they were made on.
-- **TURN**, the relay for networks that keep devices apart. Moving signalling doesn't change it: it
-  stays on PeerJS's public relays, whose addresses no longer resolved in December 2026. Cloudflare's
-  has 1,000 GB free, then costs $0.05 per GB. It needs short-lived credentials, which this Worker
-  could hand out.
+- **TURN**, the relay for networks that keep devices apart. Moving signalling doesn't change it, and it
+  doesn't need Durable Objects. The design is in [TURN.md](TURN.md).
 - **Hosting games there too** is a different project: `GameHub` in a Durable Object, with every page on
   a WebSocket as in server mode. Nothing would depend on WebRTC, and phones wouldn't need to share a
   Wi-Fi. But every tap would cross the internet, and it costs far more ([By traffic](#by-traffic)). It

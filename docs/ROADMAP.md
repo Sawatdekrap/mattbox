@@ -49,8 +49,9 @@ and hosting is just static files.
   public server. It would be reliable, under our control, and within the free tier, since signaling
   is a few KB per phone and hibernating WebSockets make idle rooms nearly free. The Worker could also
   reject duplicate codes and log failed joins. The plan is in [CLOUDFLARE.md](CLOUDFLARE.md).
-- **TURN credentials** from Cloudflare Realtime TURN, issued by the same Worker (TURN needs a server
-  holding a secret key). This is for client-isolated networks, since PeerJS's public TURN has gone.
+- **A TURN relay** from Cloudflare, for networks that keep devices apart, since PeerJS's public one has
+  gone. Only hosts we give a pass would get it, so it can't be used by just anyone. It's designed but
+  put off: see [TURN.md](TURN.md).
 - **Alternative:** Trystero (signaling over public Nostr, MQTT or BitTorrent relays) needs no backend
   at all, but depends on relays we don't control.
 

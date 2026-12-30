@@ -120,7 +120,7 @@ To pick it up:
 2. Try a phone on the same normal home router, with mobile data off. Then try the hotspot again.
 3. If it fails, get the big screen's log and check its `own addresses` for `host`.
 4. For mobile data, hotspots and guest Wi-Fi, add a TURN relay: see
-   [CLOUDFLARE.md](CLOUDFLARE.md#to-decide).
+   [TURN.md](TURN.md).
 
 ## Using another server
 
