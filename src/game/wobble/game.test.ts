@@ -124,7 +124,9 @@ describe('wobble game', () => {
     expect(b.last('word')!.result).toBe('ok');
     say(a, { t: 'word', seq: 3, path: [0, 2] });
     expect(a.last('word')!.result).toBe('bad');
-    say(a, { t: 'word', seq: 4, path: [0, 1] });
+    // Two dice are too short for a word, unless one is Qu. There's only one of those.
+    const pair = game.round!.tiles.slice(0, 2).includes('QU') ? [2, 3] : [0, 1];
+    say(a, { t: 'word', seq: 4, path: pair });
     expect(a.last('word')!.result).toBe('short');
     expect(host.last('found')!.count).toBe(2);
     expect(b.last('found')).toBeUndefined(); // phones don't show it
