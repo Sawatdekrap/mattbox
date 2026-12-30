@@ -6,6 +6,7 @@ import '@fontsource/bagel-fat-one/latin-400.css';
 import type { MugshotClientMessage, MugshotServerMessage } from '../../src/game/mugshot/messages';
 import { PARTY_KINDS } from '../../src/game/protocol';
 import type { PartyRole } from '../../src/game/protocol';
+import { GameClock } from '../party/clock';
 import { connectParty } from '../party/connection';
 import type { PartyConnection, PartyConnectionHandlers } from '../party/connection';
 import { waitingFor } from '../party/matchControls';
@@ -50,12 +51,9 @@ export function replay(element: Element, className: string): void {
 
 // ---------------------------------------------------------------- clock
 
-let offset = 0;
-function syncClock(serverNow: number): void {
-  if (serverNow) offset = serverNow - Date.now();
-}
+const clock = new GameClock();
 /** The game's clock, so every screen counts down together. */
-export const now = (): number => Date.now() + offset;
+export const now = (): number => clock.now();
 
 // ---------------------------------------------------------------- connection
 
@@ -76,10 +74,14 @@ export interface MugshotConnection extends Omit<PartyConnection, 'send'> {
 export function connect(role: PartyRole, handlers: MugshotHandlers): MugshotConnection {
   return connectParty(role, {
     ...handlers,
+    onEntered(party) {
+      clock.reset();
+      handlers.onEntered(party);
+    },
     onMessage(data) {
       if (!data || typeof data !== 'object') return;
       const message = data as MugshotServerMessage;
-      if ('now' in message) syncClock(message.now);
+      if ('now' in message) clock.sync(message.now);
       handlers.onMessage(message);
     },
   });

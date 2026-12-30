@@ -193,7 +193,7 @@ export interface TriedMessage {
   typed?: string;
 }
 
-/** Someone without the bomb sent a reaction. */
+/** To big screens: someone without the bomb sent a reaction. */
 export interface ReactMessage {
   t: 'react';
   pid: string;

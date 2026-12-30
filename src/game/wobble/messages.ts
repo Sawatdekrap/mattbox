@@ -145,7 +145,7 @@ export interface WordResultMessage {
   pts?: number;
 }
 
-/** Someone found a word. `pid` is the public id. */
+/** To big screens: someone found a word. `pid` is the public id. */
 export interface FoundMessage {
   t: 'found';
   pid: string;

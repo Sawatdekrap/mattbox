@@ -276,6 +276,12 @@ export class WobbleGame implements PartyGame {
     for (const [client, state] of this.clients) if (state.ready) client.send(message);
   }
 
+  private toHosts(message: WobbleServerMessage): void {
+    for (const [client, state] of this.clients) {
+      if (state.ready && client.role === 'host') client.send(message);
+    }
+  }
+
   private isOnline(playerId: string): boolean {
     for (const state of this.clients.values()) if (state.playerId === playerId) return true;
     return false;
@@ -467,7 +473,7 @@ export class WobbleGame implements PartyGame {
     player.words.set(word, { path: message.path, at: Date.now() });
     player.played = true;
     reply('ok', { word, pts: points(word.length) });
-    this.broadcast({ t: 'found', pid: player.id, count: player.words.size, len: word.length });
+    this.toHosts({ t: 'found', pid: player.id, count: player.words.size, len: word.length });
   }
 
   // ---------------------------------------------------------------- reveal

@@ -10,6 +10,7 @@ import type {
 } from '../../src/game/slapdash/messages';
 import { ECHO_LIVES, LOOKS } from '../../src/game/slapdash/shared';
 import type { PartyRole } from '../../src/game/protocol';
+import { GameClock } from '../party/clock';
 import { connectParty } from '../party/connection';
 import type { PartyConnection, PartyConnectionHandlers } from '../party/connection';
 
@@ -58,12 +59,9 @@ export function ordinal(n: number): string {
 
 // ---------------------------------------------------------------- clock
 
-let offset = 0;
-function syncClock(serverNow: number): void {
-  if (serverNow) offset = serverNow - Date.now();
-}
+const clock = new GameClock();
 /** The game's clock, so every screen counts down together. */
-export const now = (): number => Date.now() + offset;
+export const now = (): number => clock.now();
 
 // ---------------------------------------------------------------- connection
 
@@ -84,10 +82,14 @@ export interface SlapdashConnection extends Omit<PartyConnection, 'send'> {
 export function connect(role: PartyRole, handlers: SlapdashHandlers): SlapdashConnection {
   return connectParty(role, {
     ...handlers,
+    onEntered(party) {
+      clock.reset();
+      handlers.onEntered(party);
+    },
     onMessage(data) {
       if (!data || typeof data !== 'object') return;
       const message = data as SlapdashServerMessage;
-      if ('now' in message) syncClock(message.now);
+      if ('now' in message) clock.sync(message.now);
       handlers.onMessage(message);
     },
   });

@@ -302,8 +302,10 @@ export class MugshotGame implements PartyGame {
     client.send(message);
   }
 
-  private broadcast(message: MugshotServerMessage): void {
-    for (const [client, state] of this.clients) if (state.ready) client.send(message);
+  private toHosts(message: MugshotServerMessage): void {
+    for (const [client, state] of this.clients) {
+      if (state.ready && client.role === 'host') client.send(message);
+    }
   }
 
   private isOnline(playerId: string): boolean {
@@ -630,7 +632,7 @@ export class MugshotGame implements PartyGame {
     player.lastReact = now;
     artist.reactions[message.e] += 1;
     if (!this.match!.reacted.includes(artist)) this.match!.reacted.push(artist);
-    this.broadcast({ t: 'react', pid: player.id, sketch: artist.sketchId, e: message.e });
+    this.toHosts({ t: 'react', pid: player.id, sketch: artist.sketchId, e: message.e });
   }
 
   private onFeel(player: Player, message: Incoming<'feel'>): void {

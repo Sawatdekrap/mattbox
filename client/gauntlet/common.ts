@@ -6,6 +6,7 @@ import './style.css';
 import { compareScores } from '../../src/game/gauntlet/minigames';
 import type { Detail, MinigameId } from '../../src/game/gauntlet/minigames';
 import type { PartyRole } from '../../src/game/protocol';
+import { GameClock } from '../party/clock';
 import { connectParty } from '../party/connection';
 import type { PartyConnection, PartyConnectionHandlers } from '../party/connection';
 
@@ -200,9 +201,9 @@ export function replay(element: Element, className: string): void {
 }
 // ---------------------------------------------------------------- clock
 
-let offset = 0;
+const clock = new GameClock();
 /** The server's clock, so every phone starts and stops the minigame at the same moment. */
-export const now = (): number => Date.now() + offset;
+export const now = (): number => clock.now();
 
 // ---------------------------------------------------------------- connection
 
@@ -213,10 +214,14 @@ export interface GauntletHandlers extends Omit<PartyConnectionHandlers, 'onMessa
 export function connect(role: PartyRole, handlers: GauntletHandlers): PartyConnection {
   return connectParty(role, {
     ...handlers,
+    onEntered(party) {
+      clock.reset();
+      handlers.onEntered(party);
+    },
     onMessage(data) {
       if (!data || typeof data !== 'object') return;
       const message = data as Record<string, unknown> & { t: string };
-      if (typeof message.now === 'number') offset = message.now - Date.now();
+      if (typeof message.now === 'number') clock.sync(message.now);
       handlers.onMessage(message);
     },
   });

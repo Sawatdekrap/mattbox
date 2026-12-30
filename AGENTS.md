@@ -95,18 +95,18 @@ peer works between two tabs on one computer.
 
 ## How the code is organised
 
-| Where                                | What                                                                                              |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| `src/game/protocol.ts`               | Messages, limits and `PARTY_KINDS` (the list of games), shared with the client                    |
-| `src/game/hub.ts`                    | Lobby and parties, independent of transport. Runs in the big screen's tab or in Node              |
-| `src/game/party.ts`                  | One running game: its code, connections and the `PartyGame` interface every game implements       |
-| `src/game/partyGames.ts`             | Creates each kind of game                                                                         |
-| `src/game/<game>/`                   | A game's rules. The referee: phones only draw what it says and send input                         |
-| `src/game/sketch/`, `client/sketch/` | Drawing on a phone, for the games that do: Mugshot and Squiggle                                   |
-| `client/party/`                      | How pages connect: `connection.ts`, `peer.ts` (phones), `localHost.ts` (big screen runs the game) |
-| `client/<game>/`                     | A game's pages: `index.html` (phone) and `host.html` (big screen)                                 |
-| `client/index.html`, `games.ts`      | The landing page: turn through the games on the Mattbox, start one, or join by code               |
-| `src/index.ts`, `src/game/server.ts` | Server mode only: Express and WebSockets into the same hub                                        |
+| Where                                | What                                                                                                                              |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `src/game/protocol.ts`               | Messages, limits and `PARTY_KINDS` (the list of games), shared with the client                                                    |
+| `src/game/hub.ts`                    | Lobby and parties, independent of transport. Runs in the big screen's tab or in Node                                              |
+| `src/game/party.ts`                  | One running game: its code, connections and the `PartyGame` interface every game implements                                       |
+| `src/game/partyGames.ts`             | Creates each kind of game                                                                                                         |
+| `src/game/<game>/`                   | A game's rules. The referee: phones only draw what it says and send input                                                         |
+| `src/game/sketch/`, `client/sketch/` | Drawing on a phone, for the games that do: Mugshot and Squiggle                                                                   |
+| `client/party/`                      | How pages connect: `connection.ts`, `peer.ts` (phones), `localHost.ts` (big screen runs the game). `clock.ts` is the game's clock |
+| `client/<game>/`                     | A game's pages: `index.html` (phone) and `host.html` (big screen)                                                                 |
+| `client/index.html`, `games.ts`      | The landing page: turn through the games on the Mattbox, start one, or join by code                                               |
+| `src/index.ts`, `src/game/server.ts` | Server mode only: Express and WebSockets into the same hub                                                                        |
 
 ## Rules for every change
 

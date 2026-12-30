@@ -126,6 +126,7 @@ describe('wobble game', () => {
     say(a, { t: 'word', seq: 4, path: [0, 1] });
     expect(a.last('word')!.result).toBe('short');
     expect(host.last('found')!.count).toBe(2);
+    expect(b.last('found')).toBeUndefined(); // phones don't show it
 
     game.step(); // time's up
     expect(game.phase).toBe('timesup');

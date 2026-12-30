@@ -443,6 +443,7 @@ describe('fuse game', () => {
     game.clock += 1000;
     say(other, { t: 'react', e: 3 });
     expect(host.sent.filter(m => m.t === 'react')).toHaveLength(2);
+    expect(other.last('react')).toBeUndefined(); // only the big screen shows them
   });
 
   it('lets only the big screen stop a match, and the VIP leave the results', () => {

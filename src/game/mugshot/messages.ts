@@ -151,6 +151,7 @@ export interface YouMessage {
   avatar: string;
 }
 
+/** To big screens: someone reacted to a sketch. */
 export interface ReactMessage {
   t: 'react';
   pid: string;

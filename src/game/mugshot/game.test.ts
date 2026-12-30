@@ -337,6 +337,7 @@ describe('mugshot game', () => {
     say(artist, { t: 'react', sketch: 'nope', e: 1 });
     expect(current().artists[0].reactions).toEqual([2, 0, 0, 0]);
     expect(host.last('react')).toMatchObject({ sketch, e: 0 });
+    expect(voter.last('react')).toBeUndefined(); // only the big screen shows them
     say(voter, { t: 'feel', sketch, word: 1 });
     say(artist, { t: 'feel', sketch, word: FEELINGS.length });
     say(artist, { t: 'feel', sketch, word: 1 });

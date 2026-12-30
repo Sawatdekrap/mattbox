@@ -1,13 +1,16 @@
 import type { SketchStep } from '../../src/game/sketch/shared';
-import { paintSketch, paintStep } from './pad';
+import { Easel, paintStep } from './pad';
 
 /** A sketch on the big screen while someone's still drawing it on their phone. */
 export class LiveSketch {
   private id = '';
   private steps: SketchStep[] = [];
 
+  private readonly easel: Easel;
+
   constructor(private readonly canvas: HTMLCanvasElement) {
-    paintSketch(canvas, []);
+    this.easel = new Easel(canvas);
+    this.easel.load([]);
   }
 
   /** Shows a sketch. Asking for the one that's already up changes nothing. */
@@ -18,13 +21,13 @@ export class LiveSketch {
   load(id: string, steps: readonly SketchStep[]): void {
     this.id = id;
     this.steps = steps.map(step => (step.k === 'line' ? { ...step, p: [...step.p] } : step));
-    paintSketch(this.canvas, this.steps);
+    this.easel.load(this.steps);
   }
 
   add(id: string, n: number, step: SketchStep): void {
     if (id !== this.id || n !== this.steps.length) return;
     this.steps.push(step.k === 'line' ? { ...step, p: [...step.p] } : step);
-    this.paint(step);
+    this.easel.add(step, this.steps.length);
   }
 
   /** Carries on with the last line. */
@@ -33,17 +36,13 @@ export class LiveSketch {
     if (id !== this.id || n !== this.steps.length - 1 || line?.k !== 'line') return;
     const from = line.p.slice(-2);
     line.p.push(...points);
-    this.paint({ ...line, p: [...from, ...points] });
+    const g = this.canvas.getContext('2d');
+    if (g) paintStep(g, { ...line, p: [...from, ...points] });
   }
 
   undoTo(id: string, n: number): void {
     if (id !== this.id) return;
     this.steps.length = Math.min(n, this.steps.length);
-    paintSketch(this.canvas, this.steps);
-  }
-
-  private paint(step: SketchStep): void {
-    const g = this.canvas.getContext('2d');
-    if (g) paintStep(g, step);
+    this.easel.undoTo(this.steps);
   }
 }

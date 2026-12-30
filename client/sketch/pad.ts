@@ -1,4 +1,5 @@
 // Sketches: drawing one on a phone, and painting a finished one on any screen.
+import { floodFill } from './flood';
 import type { SketchMessage, SketchStep } from '../../src/game/sketch/shared';
 import {
   BRUSHES,
@@ -11,44 +12,16 @@ import {
   POINTS_PER_MESSAGE,
 } from '../../src/game/sketch/shared';
 
-/** How different a pixel can be from where a fill starts and still be filled. */
-const FILL_TOLERANCE = 90;
-
-/** Fills the area around a point, and one pixel into its edge, so no pale fringe is left. */
-function flood(g: CanvasRenderingContext2D, x: number, y: number, color: string): void {
+/** Fills an area, and returns the picture afterwards. */
+function flood(g: CanvasRenderingContext2D, x: number, y: number, color: string): ImageData {
   const image = g.getImageData(0, 0, W, H);
-  const data = image.data;
-  const start = y * W + x;
-  const [r, gr, b] = data.subarray(start * 4, start * 4 + 3);
-  const to = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16));
-  const alike = (p: number): boolean =>
-    Math.abs(data[p * 4] - r) + Math.abs(data[p * 4 + 1] - gr) + Math.abs(data[p * 4 + 2] - b) <
-    FILL_TOLERANCE;
-  const seen = new Uint8Array(W * H);
-  const stack = [start];
-  const area: number[] = [];
-  seen[start] = 1;
-  const visit = (p: number): void => {
-    if (seen[p]) return;
-    seen[p] = 1;
-    if (alike(p)) stack.push(p);
-    else area.push(p);
-  };
-  while (stack.length) {
-    const p = stack.pop()!;
-    area.push(p);
-    const column = p % W;
-    if (column > 0) visit(p - 1);
-    if (column < W - 1) visit(p + 1);
-    if (p >= W) visit(p - W);
-    if (p < W * (H - 1)) visit(p + W);
-  }
-  for (const p of area) data.set(to, p * 4);
+  floodFill(image.data, W, H, x, y, color);
   g.putImageData(image, 0, 0);
+  return image;
 }
 
-/** Paints one step on top of what's there. */
-export function paintStep(g: CanvasRenderingContext2D, step: SketchStep): void {
+/** Paints one step on top of what's there. After a fill, returns the whole picture. */
+export function paintStep(g: CanvasRenderingContext2D, step: SketchStep): ImageData | undefined {
   if (step.k === 'fill') return flood(g, step.x, step.y, step.c);
   const { p } = step;
   const width = BRUSHES[step.w];
@@ -59,11 +32,12 @@ export function paintStep(g: CanvasRenderingContext2D, step: SketchStep): void {
   if (p.length < 4) {
     g.arc(p[0], p[1], width / 2, 0, Math.PI * 2);
     g.fill();
-    return;
+    return undefined;
   }
   g.moveTo(p[0], p[1]);
   for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]);
   g.stroke();
+  return undefined;
 }
 
 /** Clears a canvas and paints a sketch on it. */
@@ -77,11 +51,57 @@ export function paintSketch(canvas: HTMLCanvasElement, steps: readonly SketchSte
   for (const step of steps) paintStep(g, step);
 }
 
-/** The finished sketches this page has been sent, each painted once and then copied. */
+/** Pictures an Easel keeps to undo to. Each takes 1.7 MB. */
+const KEEP_FILLS = 6;
+
+/**
+ * A canvas with a sketch being drawn on it. Fills are slow to paint, so it keeps the picture from
+ * just after the latest few, and undoing paints only what came after one.
+ */
+export class Easel {
+  private kept: { steps: number; picture: ImageData }[] = [];
+
+  constructor(private readonly canvas: HTMLCanvasElement) {}
+
+  /** Paints a whole sketch from nothing. */
+  load(steps: readonly SketchStep[]): void {
+    this.kept = [];
+    this.paint(steps);
+  }
+
+  /** Paints the step just added, the last of `count`. */
+  add(step: SketchStep, count: number): void {
+    const g = this.canvas.getContext('2d');
+    const picture = g && paintStep(g, step);
+    if (!picture) return;
+    this.kept.push({ steps: count, picture });
+    if (this.kept.length > KEEP_FILLS) this.kept.shift();
+  }
+
+  /** Goes back to these steps, the first of those it had. */
+  undoTo(steps: readonly SketchStep[]): void {
+    this.kept = this.kept.filter(kept => kept.steps <= steps.length);
+    this.paint(steps);
+  }
+
+  private paint(steps: readonly SketchStep[]): void {
+    const last = this.kept.at(-1);
+    if (last) this.canvas.getContext('2d')?.putImageData(last.picture, 0, 0);
+    else paintSketch(this.canvas, []);
+    for (let i = last?.steps ?? 0; i < steps.length; i += 1) this.add(steps[i], i + 1);
+  }
+}
+
+/**
+ * The finished sketches this page has been sent, each painted once and then copied. A sketch with
+ * fills can take a phone a while, so they're painted one a frame, the ones on screen first.
+ */
 export class Gallery {
   private readonly pieces = new Map<string, SketchStep[]>();
   private readonly whole = new Map<string, SketchStep[]>();
   private readonly painted = new Map<string, HTMLCanvasElement>();
+  private readonly waiting = new Set<string>();
+  private frame?: number;
 
   /** Takes in a piece. Returns the whole sketch once the last piece is in. */
   receive({ id, piece, of, steps }: SketchMessage): SketchStep[] | undefined {
@@ -96,34 +116,60 @@ export class Gallery {
     return all;
   }
 
-  /** Paints a sketch, or blank paper if it hasn't arrived yet. */
-  paint(canvas: HTMLCanvasElement, id: string): void {
-    const steps = this.whole.get(id);
-    if (!steps) return paintSketch(canvas, []);
-    let done = this.painted.get(id);
-    if (!done) {
-      done = document.createElement('canvas');
-      paintSketch(done, steps);
-      this.painted.set(id, done);
+  /** Paints every canvas on the page that has a data-sketch: blank paper until its turn comes. */
+  paintAll(only?: string): void {
+    for (const canvas of this.canvases(only)) {
+      const id = canvas.dataset.sketch!;
+      const done = this.painted.get(id);
+      if (done) copy(canvas, done);
+      else {
+        paintSketch(canvas, []);
+        if (this.whole.has(id)) this.waiting.add(id);
+      }
     }
-    canvas.width = W;
-    canvas.height = H;
-    canvas.getContext('2d')?.drawImage(done, 0, 0);
+    this.paintSoon();
   }
 
-  /** Paints every canvas on the page that has a data-sketch. */
-  paintAll(only?: string): void {
-    document.querySelectorAll<HTMLCanvasElement>('canvas[data-sketch]').forEach(canvas => {
-      const id = canvas.dataset.sketch!;
-      if (!only || only === id) this.paint(canvas, id);
-    });
+  private canvases(only?: string): HTMLCanvasElement[] {
+    const all = [...document.querySelectorAll<HTMLCanvasElement>('canvas[data-sketch]')];
+    return only === undefined ? all : all.filter(canvas => canvas.dataset.sketch === only);
+  }
+
+  private paintSoon(): void {
+    if (this.waiting.size) this.frame ??= requestAnimationFrame(() => this.paintNext());
+  }
+
+  private paintNext(): void {
+    this.frame = undefined;
+    const waiting = this.canvases().filter(canvas => this.waiting.has(canvas.dataset.sketch!));
+    const id = (waiting.find(isOnScreen) ?? waiting[0])?.dataset.sketch;
+    // The page has moved on from the rest.
+    if (id === undefined) return this.waiting.clear();
+    this.waiting.delete(id);
+    const done = document.createElement('canvas');
+    paintSketch(done, this.whole.get(id) ?? []);
+    this.painted.set(id, done);
+    for (const canvas of this.canvases(id)) copy(canvas, done);
+    this.paintSoon();
   }
 
   clear(): void {
     this.pieces.clear();
     this.whole.clear();
     this.painted.clear();
+    this.waiting.clear();
   }
+}
+
+function copy(canvas: HTMLCanvasElement, from: HTMLCanvasElement): void {
+  canvas.width = W;
+  canvas.height = H;
+  canvas.getContext('2d')?.drawImage(from, 0, 0);
+}
+
+function isOnScreen(element: Element): boolean {
+  const { left, right, top, bottom, width } = element.getBoundingClientRect();
+  return width > 0 && right > 0 && bottom > 0 && left < innerWidth && top < innerHeight;
 }
 
 export type Tool = 'thin' | 'thick' | 'fill';
@@ -147,6 +193,7 @@ const MIN_STEP = 4;
 export class Pad {
   tool: Tool = 'thin';
   color = '#1b1d0e';
+  private readonly easel: Easel;
   private steps: SketchStep[] = [];
   private pointer: number | null = null;
   /** How many numbers of the last line have been sent. */
@@ -158,6 +205,7 @@ export class Pad {
     private readonly send: (message: PadMessage) => void,
     private readonly sendEveryMs = SEND_EVERY_MS
   ) {
+    this.easel = new Easel(canvas);
     canvas.addEventListener('pointerdown', e => this.down(e));
     canvas.addEventListener('pointermove', e => this.move(e));
     for (const end of ['pointerup', 'pointercancel'] as const) {
@@ -174,7 +222,7 @@ export class Pad {
   load(steps: readonly SketchStep[]): void {
     this.lift();
     this.steps = steps.map(step => (step.k === 'line' ? { ...step, p: [...step.p] } : step));
-    paintSketch(this.canvas, this.steps);
+    this.easel.load(this.steps);
   }
 
   undo(): void {
@@ -182,7 +230,7 @@ export class Pad {
     if (!this.steps.length) return;
     this.steps.pop();
     this.send({ t: 'undo', n: this.steps.length });
-    paintSketch(this.canvas, this.steps);
+    this.easel.undoTo(this.steps);
   }
 
   /** Finishes the line being drawn, and sends the last of it. */
@@ -251,8 +299,7 @@ export class Pad {
 
   private add(step: SketchStep): void {
     this.steps.push(step);
-    const g = this.canvas.getContext('2d');
-    if (g) paintStep(g, step);
+    this.easel.add(step, this.steps.length);
   }
 
   private flush(): void {

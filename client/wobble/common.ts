@@ -6,6 +6,7 @@ import '@fontsource/baloo-2/latin-800.css';
 import '@fontsource/bagel-fat-one/latin-400.css';
 import type { PartyRole } from '../../src/game/protocol';
 import type { WobbleClientMessage, WobbleServerMessage } from '../../src/game/wobble/messages';
+import { GameClock } from '../party/clock';
 import { connectParty } from '../party/connection';
 import type { PartyConnection, PartyConnectionHandlers } from '../party/connection';
 
@@ -46,12 +47,9 @@ export function reflow(element: HTMLElement): void {
 
 // ---------------------------------------------------------------- clock
 
-let offset = 0;
-function syncClock(serverNow: number): void {
-  if (serverNow) offset = serverNow - Date.now();
-}
+const clock = new GameClock();
 /** The game's clock, so every screen counts down together. */
-export const now = (): number => Date.now() + offset;
+export const now = (): number => clock.now();
 
 export function fmtTime(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -108,10 +106,14 @@ export interface WobbleConnection extends Omit<PartyConnection, 'send'> {
 export function connect(role: PartyRole, handlers: WobbleHandlers): WobbleConnection {
   return connectParty(role, {
     ...handlers,
+    onEntered(party) {
+      clock.reset();
+      handlers.onEntered(party);
+    },
     onMessage(data) {
       if (!data || typeof data !== 'object') return;
       const message = data as WobbleServerMessage;
-      if ('now' in message) syncClock(message.now);
+      if ('now' in message) clock.sync(message.now);
       handlers.onMessage(message);
     },
   });

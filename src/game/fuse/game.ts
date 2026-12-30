@@ -309,6 +309,12 @@ export class FuseGame implements PartyGame {
     for (const [client, state] of this.clients) if (state.ready) client.send(message);
   }
 
+  private toHosts(message: FuseServerMessage): void {
+    for (const [client, state] of this.clients) {
+      if (state.ready && client.role === 'host') client.send(message);
+    }
+  }
+
   private isOnline(playerId: string): boolean {
     for (const state of this.clients.values()) if (state.playerId === playerId) return true;
     return false;
@@ -733,7 +739,7 @@ export class FuseGame implements PartyGame {
       const target = this.players.get(holder);
       if (target) target.heckled += 1;
     }
-    this.broadcast({ t: 'react', pid: player.id, e });
+    this.toHosts({ t: 'react', pid: player.id, e });
   }
 
   private explode(): void {
