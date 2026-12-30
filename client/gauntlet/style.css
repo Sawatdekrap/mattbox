@@ -364,6 +364,7 @@ body.phone .screen {
 .sp-target { font-size: 1.5em; font-weight: 800; }
 .sp-target b { font-family: var(--display); font-weight: 400; color: var(--sun); font-size: 1.5em; }
 .sp-board { width: min(100%, 60vh); aspect-ratio: 1; flex: none; overflow: hidden; touch-action: none; }
+.sp-shape, .sp-piece { fill-rule: evenodd; }
 .sp-shape { fill: var(--sky); stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
 .sp-piece { fill: var(--hot); stroke: var(--ink); stroke-width: 1.2; stroke-linejoin: round; }
 .sp-line { stroke: var(--paper); stroke-width: 0.9; stroke-dasharray: 2.5 1.6; }
@@ -410,7 +411,8 @@ body.phone .screen {
 .cj-count { padding-top: 0.2em; }
 .cj-count span { color: var(--soft); font-size: 1.3em; font-weight: 800; }
 .cj-stage { position: relative; flex: 1; min-height: 0; width: 100%; display: grid; place-items: center; }
-.cj-jar { height: 100%; max-width: 100%; overflow: visible; }
+/* Placed absolutely, so it always fits its space and never covers the words under it. */
+.cj-jar { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .cj-glass { fill: rgba(255, 255, 255, 0.07); stroke: var(--paper); stroke-width: 5; stroke-linejoin: round; }
 .cj-lid { fill: var(--hot); stroke: var(--ink); stroke-width: 4; }
 /* The lid: held off to one side while open, rattling as a warning, then slammed down over the mouth. */
@@ -446,8 +448,10 @@ body.phone .screen {
   pointer-events: none;
 }
 .cj-spill i { display: block; width: 4em; height: 0.22em; border-radius: 99em; background: #fff; transform: scaleX(var(--left, 1)); transform-origin: left; }
-.cj-verdict { font-size: 1.6em; font-weight: 800; min-height: 1.3em; }
+.cj-verdict { position: relative; z-index: 1; margin-top: 0.3em; font-size: 1.6em; font-weight: 800; min-height: 1.3em; }
 .cj-hint { color: var(--soft); animation: blink 0.6s steps(2) infinite; }
+/* It keeps its space once it's done, so the jar doesn't jump. */
+.cj-hint[hidden] { display: block; visibility: hidden; }
 
 /* ------------------------------------------------------------ big screen */
 
@@ -495,8 +499,10 @@ body[data-phase='winner'] .update-btn { top: auto; bottom: 1rem; }
   box-shadow: 0 0.4em 0 rgba(0, 0, 0, 0.3);
   text-align: left;
 }
-.join-or { grid-column: 1 / -1; margin: 0; color: var(--soft); white-space: nowrap; }
-.join-or b { color: #fff; }#qr { width: 11em; height: 11em; border-radius: 0.6em; background: #fff; }
+.join-or { grid-column: 1 / -1; margin: 0; color: var(--soft); }
+/* A long address wraps inside the card. */
+.join-or b { color: #fff; overflow-wrap: anywhere; }
+#qr { width: 11em; height: 11em; border-radius: 0.6em; background: #fff; }
 .join-lead { margin: 0; color: var(--soft); }
 .code { margin: 0; font-family: var(--display); font-size: 3.6em; line-height: 1; letter-spacing: 0.1em; color: var(--sun); }
 .lobby-main { flex: 1; max-width: 40em; max-height: 100%; min-height: 0; display: flex; flex-direction: column; gap: 0.8em; }

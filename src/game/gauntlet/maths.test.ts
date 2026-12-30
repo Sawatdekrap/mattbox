@@ -126,6 +126,6 @@ describe('quick maths', () => {
     expect(mathsCorrect({ a: 4, b: 4, op: '−', answer: 0 }, '0')).toBe(true);
     expect(MINIGAMES.maths.better).toBe('higher');
     expect(formatScore('maths', 7)).toBe('7 correct');
-    expect(formatThreshold('maths', threshold('maths', 0))).toBe('3+ correct');
+    expect(formatThreshold('maths', threshold('maths', 0))).toBe('2+ correct');
   });
 });

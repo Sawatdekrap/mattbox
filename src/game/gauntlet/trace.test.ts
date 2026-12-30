@@ -70,7 +70,7 @@ describe('trace it', () => {
       kinds.add(plan.kind);
       expect(middle(plan)[0]).toBeCloseTo(50, 1);
       expect(middle(plan)[1]).toBeCloseTo(50, 1);
-      expect(longest(plan)).toBeCloseTo(76, 0);
+      expect(longest(plan)).toBeCloseTo(84, 0);
     }
     expect(kinds).toEqual(new Set(SIMPLE_KINDS));
   });
@@ -86,17 +86,16 @@ describe('trace it', () => {
     expect(complexShare(HARD_FROM_LEVEL)).toBe(1);
   });
 
-  it('shows only complex shapes when hard, smaller and off-centre', () => {
+  it('shows only complex shapes when hard, off-centre but still big', () => {
     const kinds = new Set<string>();
     for (const seed of SEEDS) {
-      const easy = tracePlan(seed, HARD_FROM_LEVEL - 1);
       const plan = tracePlan(seed, HARD_FROM_LEVEL);
       kinds.add(plan.kind);
-      expect(longest(plan)).toBeLessThan(longest(easy));
-      expect(longest(plan)).toBeLessThanOrEqual(60.1);
+      expect(longest(plan)).toBeLessThanOrEqual(78.1);
       const [x, y] = middle(plan);
-      expect(Math.hypot(x - 50, y - 50)).toBeGreaterThan(8);
-      expect(longest(tracePlan(seed, HARD_FROM_LEVEL + 10))).toBeLessThanOrEqual(46.1);
+      expect(Math.hypot(x - 50, y - 50)).toBeGreaterThan(2.9);
+      // However high the level, it covers most of the box.
+      expect(longest(tracePlan(seed, HARD_FROM_LEVEL + 10))).toBeGreaterThanOrEqual(69.9);
     }
     expect(kinds).toEqual(new Set(COMPLEX_KINDS));
   });

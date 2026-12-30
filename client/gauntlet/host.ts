@@ -824,10 +824,10 @@ function traceThumb(plan: TracePlan, path: Point[] | undefined, color: string): 
 
 function sliceThumb(plan: SplitPlan, row: ResultRowView, color: string): SVGSVGElement {
   const drawing = svg('<svg viewBox="-4 -4 108 108"></svg>', 'thumb');
-  drawing.append(svgEl('path', { d: toPath(plan.shape), class: 'sp-shape' }));
+  drawing.append(svgEl('path', { d: toPath(plan.shape, plan.holes), class: 'sp-shape' }));
   const { a, b } = row.detail ?? {};
   if (a && b) {
-    const piece = svgEl('path', { d: cutPath(plan.shape, a, b), class: 'sp-piece' });
+    const piece = svgEl('path', { d: cutPath(plan.shape, a, b, plan.holes), class: 'sp-piece' });
     piece.style.fill = color;
     drawing.append(piece, svgEl('line', { ...longLine(a, b), class: 'sp-line' }));
   }
@@ -886,7 +886,7 @@ function rowDetail(
   if (plan) {
     box.append(sliceThumb(plan, row, player.color));
     if (detail.a && detail.b) {
-      const share = splitShare(plan.shape, detail.a as Point, detail.b as Point).share;
+      const share = splitShare(plan.shape, detail.a as Point, detail.b as Point, plan.holes).share;
       box.append(el('small', '', `cut ${share.toFixed(1)}%`));
     }
     return box;

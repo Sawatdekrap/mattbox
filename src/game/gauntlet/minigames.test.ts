@@ -70,6 +70,16 @@ function isConvex(points: readonly Point[]): boolean {
   return true;
 }
 
+/** Whether a point is inside a polygon. */
+function contains(points: readonly Point[], x: number, y: number): boolean {
+  let inside = false;
+  for (const [index, [x1, y1]] of points.entries()) {
+    const [x2, y2] = points[(index + 1) % points.length];
+    if (y1 > y !== y2 > y && x < x1 + ((y - y1) / (y2 - y1)) * (x2 - x1)) inside = !inside;
+  }
+  return inside;
+}
+
 describe('gauntlet minigames', () => {
   it('makes every threshold harder, or no easier, as the level rises', () => {
     for (const id of MINIGAME_IDS) {
@@ -174,9 +184,44 @@ describe('gauntlet minigames', () => {
           expect(y).toBeLessThanOrEqual(87.1);
         }
       }
-      // Hard shapes are all concave: some line through the shape leaves it and comes back.
-      expect(isConvex(splitPlan(seed, HARD_FROM_LEVEL).shape)).toBe(false);
+      // Hard shapes all have a dent or a hole: some line through the shape leaves it and comes back.
+      const hard = splitPlan(seed, HARD_FROM_LEVEL);
+      expect(isConvex(hard.shape) && !hard.holes?.length).toBe(false);
     }
+  });
+
+  it("leaves a shape's holes out of its share", () => {
+    const hole: Point[] = [
+      [1, 1],
+      [4, 1],
+      [4, 9],
+      [1, 9],
+    ];
+    // 100 less a hole of 24 is 76, and the left half is 50 less all of the hole.
+    expect(splitShare(square, [5, -5], [5, 20], [hole]).share).toBeCloseTo((26 / 76) * 100);
+    // Through the middle of the hole.
+    expect(splitShare(square, [-5, 5], [20, 5], [hole]).share).toBeCloseTo(50);
+  });
+
+  it('puts holes in some hard shapes, well inside them and apart from each other', () => {
+    let holed = 0;
+    for (let seed = 0; seed < 300; seed += 1) {
+      expect(splitPlan(seed, HARD_FROM_LEVEL - 1).holes ?? []).toEqual([]);
+      const { shape, holes = [] } = splitPlan(seed, HARD_FROM_LEVEL);
+      if (holes.length > 0) holed += 1;
+      for (const [index, hole] of holes.entries()) {
+        expect(isSimplePolygon(hole)).toBe(true);
+        for (const other of [shape, ...holes.slice(index + 1)]) {
+          const nearest = Math.min(
+            ...hole.flatMap(([x, y]) => other.map(([ox, oy]) => Math.hypot(x - ox, y - oy)))
+          );
+          expect(nearest).toBeGreaterThan(2);
+        }
+        for (const [x, y] of hole) expect(contains(shape, x, y)).toBe(true);
+      }
+    }
+    expect(holed).toBeGreaterThan(50);
+    expect(holed).toBeLessThan(200);
   });
 
   it('shuts the candy jar lid more often, with less warning, as the level rises', () => {

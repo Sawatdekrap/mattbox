@@ -130,6 +130,27 @@
 .kp-pips i.save { background: var(--mint); }
 .kp-pips i.goal { background: var(--bad); }
 
+/* Saves and goals are called in the top left corner, beside the count, so they never hide a ball. */
+.kp-call {
+  position: absolute;
+  top: 0.5em;
+  left: 0.5em;
+  opacity: 0;
+  font-family: var(--display);
+  font-size: 1.35em;
+  line-height: 1.1;
+  white-space: nowrap;
+  -webkit-text-stroke: 0.08em var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0.05em 0.08em 0 var(--ink);
+  transform-origin: 0 50%;
+  pointer-events: none;
+}
+.kp-call.good { color: var(--mint); }
+.kp-call.bad { color: var(--bad); }
+.kp-call.streak { color: var(--sun); }
+.kp-call.show { animation: kp-call 0.95s var(--out) forwards; }
+
 .kp-ready { position: absolute; inset: 0 0 34%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 0.3em; pointer-events: none; }
 .kp-ready[hidden] { display: none; }
 .kp-ready b { font-family: var(--display); font-weight: 400; font-size: 2.8em; line-height: 1; color: var(--sun); text-shadow: 0.05em 0.05em 0 var(--hot), 0.1em 0.1em 0 var(--ink); animation: blink 0.9s steps(2) infinite; }
@@ -139,6 +160,7 @@
 .kp-verdict.good { color: var(--mint); box-shadow: 0 0 0 0.1em var(--mint); }
 .kp-verdict.bad { color: var(--bad); box-shadow: 0 0 0 0.1em var(--bad); }
 
+@keyframes kp-call { from { transform: scale(0.3) rotate(-10deg); opacity: 0; } 18% { transform: scale(1.2) rotate(2deg); opacity: 1; } 32%, 75% { transform: scale(1) rotate(-2deg); opacity: 1; } to { transform: scale(0.95) rotate(-2deg); opacity: 0; } }
 @keyframes kp-shuffle { from { transform: translateY(0); } to { transform: translateY(-1.5px); } }
 @keyframes kp-lean { 40% { transform: rotate(-10deg) translateY(-1px); } 55% { transform: rotate(8deg); } }
 @keyframes kp-kick { 45% { transform: rotate(38deg); } 55% { transform: rotate(-55deg); } 75% { transform: rotate(-30deg); } }

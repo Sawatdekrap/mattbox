@@ -101,7 +101,7 @@ flat, offset drop shadows, never blurred ones.
 - **Big screen sizes** scale with the window (`font-size: min(1.15vw, 1.85vh)`, then rem), so it
   reads from the sofa. Phones use px.
 - **Dice:** 24% corner radius. A selected die sinks slightly and takes the player's colour. The word
-  path is drawn under the dice and never covers a letter.
+  path is drawn over the dice's shadows but cut away from their faces, so it never covers a letter.
 - **Motion** is bouncy (`cubic-bezier(0.34, 1.56, 0.64, 1)`). The logo dice rock, dice rattle in the
   countdown and roll in at the start, and slump at time's up. Good words hop letter by letter, bad
   ones shake, and repeats nudge. Countdown numbers and overlays slam in. Podium blocks rise, and

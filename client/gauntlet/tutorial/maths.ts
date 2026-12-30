@@ -1,5 +1,6 @@
 /** Quick Maths' tutorial: one sum right, then the next one wrong, which has to be put right. */
 import type { MathsPlan } from '../../../src/game/gauntlet/maths';
+import { threshold } from '../../../src/game/gauntlet/minigames';
 import { runMaths } from '../games/maths';
 import { around, onElement } from './anchors';
 import { tap } from './gestures';
@@ -28,7 +29,8 @@ const board: Spot = {
 
 export function mathsTutorial(): TutorialScript {
   return {
-    run: ctx => runMaths(ctx, PLAN),
+    // The first bar is only two sums, so it borrows a later one, which it never reaches.
+    run: ctx => runMaths({ ...ctx, threshold: threshold('maths', 2) }, PLAN),
     steps: {
       type: {
         clock: [

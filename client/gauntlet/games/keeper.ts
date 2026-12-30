@@ -12,7 +12,7 @@ import {
 import type { KeeperPlan, KeeperShot, ShotOutcome, Slot } from '../../../src/game/gauntlet/keeper';
 import { formatScore, isHard } from '../../../src/game/gauntlet/minigames';
 import { buzz, el, replay, sound, svg, svgEl, svgShapes } from '../common';
-import { bigText, burst, flash, floatText, shake, shockwave } from '../fx';
+import { burst, flash, floatText, shake, shockwave } from '../fx';
 import { everyFrame } from './context';
 import type { GameContext, RunningGame } from './context';
 import './keeper.css';
@@ -202,7 +202,8 @@ export function runKeeper(
     el('span', '', 'Tap left or right to dive!')
   );
   const verdict = el('div', 'kp-verdict');
-  const wrap = el('div', 'kp', scene, zoneL, zoneR, hud, ready, verdict);
+  const call = el('div', 'kp-call');
+  const wrap = el('div', 'kp', scene, zoneL, zoneR, hud, call, ready, verdict);
   wrap.classList.toggle('hard', hard);
   ctx.stage.append(wrap);
 
@@ -494,6 +495,13 @@ export function runKeeper(
     }
   };
 
+  /** What just happened, in the top corner, clear of the strikers, the balls and the goal. */
+  const shout = (text: string, mood: 'good' | 'bad' | 'streak') => {
+    call.textContent = text;
+    call.className = `kp-call ${mood}`;
+    replay(call, 'show');
+  };
+
   const saved = (flight: Flight, run: number) => {
     const { shot } = flight;
     const point = ballAt(shot, shot.arriveAt);
@@ -508,14 +516,14 @@ export function runKeeper(
     const [sx, sy] = toScreen(x, y);
     shockwave(sx, sy, '#fff8ec', 160);
     burst(sx, sy, { count: 14, colors: ['#2ee6a6', '#ffd23f', '#fff8ec'], spread: 110, size: 9 });
-    floatText(sx, sy - 50, SAVE_WORDS[(run - 1) % SAVE_WORDS.length], 'good');
+    if (!isSaveStreak(run)) shout(SAVE_WORDS[(run - 1) % SAVE_WORDS.length], 'good');
     sound.thud();
     sound.noiseHit(0.08, { filter: 'lowpass', freq: 2600, volume: 0.5 });
     sound.tone(520 + Math.min(12, run) * 40, 0.12, { type: 'triangle', volume: 0.22 });
     sound.noiseHit(0.7, { filter: 'bandpass', freq: 1300, volume: 0.22, swell: true });
     buzz(30);
     if (isSaveStreak(run)) {
-      bigText(STREAK_WORDS[(run / 5 - 1) % STREAK_WORDS.length], 'good');
+      shout(STREAK_WORDS[(run / 5 - 1) % STREAK_WORDS.length], 'streak');
       sound.cheer();
       sound.streak(Math.min(6, 2 + run / 5));
       burst(sx, sy, { count: 30, spread: 240 });
@@ -543,7 +551,7 @@ export function runKeeper(
     at.prepend(bulge);
     pose(body, 'beaten');
     const [sx, sy] = toScreen(x + dx, y + dy);
-    bigText('GOAL!', 'bad');
+    shout('GOAL!', 'bad');
     flash('#ff4d5e', 0.35);
     shake('small');
     burst(sx, sy, { count: 10, colors: ['#ff4d5e', '#fff8ec'], spread: 90, size: 8 });

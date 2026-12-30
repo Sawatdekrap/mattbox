@@ -5,17 +5,23 @@ import { burst, centerOf, shake } from '../fx';
 import { capture, svgPoint } from './context';
 import type { GameContext, RunningGame } from './context';
 
-export function toPath(points: readonly Point[]): string {
+type Holes = readonly (readonly Point[])[];
+
+/** A polygon as an SVG path, with any holes cut out of it (by .sp-shape's fill-rule). */
+export function toPath(points: readonly Point[], holes: Holes = []): string {
   if (points.length < 3) return '';
   const corners = points.map(([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`);
-  return `M${corners.join(' L')} Z`;
+  return [`M${corners.join(' L')} Z`, ...holes.map(hole => toPath(hole))].join(' ');
 }
 /** The smaller piece the line through a and b cuts off the shape, as an SVG path. */
-export function cutPath(shape: readonly Point[], a: Point, b: Point): string {
-  const { left } = splitShare(shape, a, b);
+export function cutPath(shape: readonly Point[], a: Point, b: Point, holes: Holes = []): string {
+  const { left } = splitShare(shape, a, b, holes);
   // clipLeft keeps what's left of the line from its first point to its second.
   const [from, to] = left ? [a, b] : [b, a];
-  return toPath(clipLeft(shape, from, to));
+  return toPath(
+    clipLeft(shape, from, to),
+    holes.map(hole => clipLeft(hole, from, to))
+  );
 }
 
 /** Where the line through a and b crosses a 100 × 100 box and well past it, for drawing. */
@@ -41,7 +47,7 @@ export function runSplit(
   plan: SplitPlan = splitPlan(ctx.seed, ctx.level)
 ): RunningGame {
   const drawing = svg('<svg viewBox="-4 -4 108 108"></svg>', 'sp-board');
-  const shape = svgEl('path', { d: toPath(plan.shape), class: 'sp-shape' });
+  const shape = svgEl('path', { d: toPath(plan.shape, plan.holes), class: 'sp-shape' });
   const piece = svgEl('path', { class: 'sp-piece' });
   const line = svgEl('line', { class: 'sp-line' });
   const handles = [
@@ -68,7 +74,7 @@ export function runSplit(
       handle.setAttribute('cx', String(dots[index][0]));
       handle.setAttribute('cy', String(dots[index][1]));
     }
-    piece.setAttribute('d', cutPath(plan.shape, a, b));
+    piece.setAttribute('d', cutPath(plan.shape, a, b, plan.holes));
   };
 
   const score = () => splitScore(plan, dots[0], dots[1]);
@@ -83,7 +89,7 @@ export function runSplit(
       Math.round(point[1] * 10) / 10,
     ];
     ctx.report(off, true, undefined, { a: rounded(dots[0]), b: rounded(dots[1]) });
-    const share = splitShare(plan.shape, dots[0], dots[1]).share;
+    const share = splitShare(plan.shape, dots[0], dots[1], plan.holes).share;
     verdict.textContent = `You cut ${share.toFixed(1)}%: ${off.toFixed(1)}% off`;
     replay(verdict, 'slam');
     sound.snip();

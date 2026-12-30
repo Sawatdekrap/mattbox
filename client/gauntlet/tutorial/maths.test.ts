@@ -1,7 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { MATHS_LOCK_MS } from '../../../src/game/gauntlet/maths';
 import type { MathsPlan } from '../../../src/game/gauntlet/maths';
-import { threshold } from '../../../src/game/gauntlet/minigames';
 import type { GameContext } from '../games/context';
 import { mathsTutorial } from './maths';
 
@@ -30,7 +29,7 @@ it("gets the sums right, wrong, then right in Quick Maths' tutorial", () => {
   expect([one, two]).toEqual([first, second]);
   expect(wrong).not.toBe(second);
   // Reaching the bar would pop up "Safe!", which tutorials never mention.
-  expect(threshold('maths', 0)).toBeGreaterThan(2);
+  expect((runMaths.mock.lastCall![0] as GameContext).threshold).toBeGreaterThan(2);
   // The keypad ignores taps while it's locked.
   const { hand } = steps.wrong;
   expect(hand[2].down - hand[1].up).toBeGreaterThan(MATHS_LOCK_MS);

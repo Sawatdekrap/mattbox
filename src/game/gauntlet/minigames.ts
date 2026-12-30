@@ -128,7 +128,8 @@ export const MINIGAMES: Record<MinigameId, MinigameInfo> = {
   split: {
     title: 'Slice',
     instruction: 'Drag the two dots so the line cuts off the share of the shape shown.',
-    hardInstruction: 'Drag the two dots so the line cuts off the share shown. Odd shapes now!',
+    hardInstruction:
+      'Drag the two dots so the line cuts off the share shown. Odd shapes now, some with holes!',
     better: 'lower',
     worst: 50,
     best: 0,
@@ -323,8 +324,8 @@ export function threshold(id: MinigameId, level: number): number {
     case 'maths': {
       // Sums stay easy (within 20, and the 2, 5 and 10 times tables) with the odd tricky one when
       // hard, so it's mostly this bar that rises. An easy sum takes about a second to work out
-      // and type, so it tops out at 9.
-      return Math.round(Math.min(9, 3 + 0.4 * level));
+      // and type, so it tops out at 8.
+      return Math.round(Math.min(8, 2 + 0.4 * level));
     }
     case 'quickdraw': {
       return round2(Math.max(0.3, 0.65 * 0.93 ** level));
@@ -625,6 +626,8 @@ export type Point = readonly [number, number];
 export interface SplitPlan {
   /** A simple polygon in a 100 × 100 box. */
   shape: Point[];
+  /** Holes in the shape: simple polygons inside it that never touch it or each other. */
+  holes?: Point[][];
   /** The share of the shape to cut off, in percent, under 50. */
   target: number;
 }
@@ -646,19 +649,33 @@ type SliceKind =
   | 'hook'
   | 'bolt'
   | 'cup'
-  | 'spiky';
+  | 'spiky'
+  | 'cave'
+  | 'splat'
+  | 'snail'
+  | 'ring'
+  | 'cheese'
+  | 'key'
+  | 'gear';
 
 /** Concave shapes that are still easy to read at a glance. */
 const ODD_KINDS: readonly SliceKind[] = ['ell', 'tee', 'plus', 'arrow', 'star', 'heart', 'chomp'];
-/** Stranger ones, for the hard variant: thin arms, deep bites and spikes. */
+/** Stranger ones, for the hard variant: long arms, deep bites, caves and holes. */
 const STRANGE_KINDS: readonly SliceKind[] = [
-  ...ODD_KINDS,
+  'star',
   'moon',
   'comb',
   'hook',
   'bolt',
   'cup',
   'spiky',
+  'cave',
+  'splat',
+  'snail',
+  'ring',
+  'cheese',
+  'key',
+  'gear',
 ];
 
 const TAU = Math.PI * 2;
@@ -815,22 +832,118 @@ function sliceShape(kind: SliceKind, random: () => number): Point[] {
         return [Math.cos(angle) * r, Math.sin(angle) * r] as Point;
       });
     }
+    case 'cave': {
+      // A round rock with a wide cave inside, reached through a narrow mouth.
+      const mouth = 0.12 + random() * 0.1;
+      const depth = 0.5 + random() * 0.15;
+      const outer = Math.asin(mouth);
+      const inner = Math.asin(mouth / depth);
+      return [
+        ...arcPoints(0, 0, 1, outer, TAU - outer, 36),
+        ...arcPoints(0, 0, depth, TAU - inner, inner, 24),
+      ];
+    }
+    case 'splat': {
+      // Long rounded arms of different lengths, round a small middle.
+      const arms = 5 + Math.floor(random() * 3);
+      const lengths = Array.from({ length: arms }, () => 0.65 + random() * 0.35);
+      const steps = arms * 12;
+      return Array.from({ length: steps }, (_, index): Point => {
+        const along = index / 12;
+        const reach = ((1 + Math.cos(along * TAU)) / 2) ** 1.5;
+        const r = 0.32 + (lengths[Math.round(along) % arms] - 0.32) * reach;
+        const angle = (index / steps) * TAU;
+        return [Math.cos(angle) * r, Math.sin(angle) * r];
+      });
+    }
+    case 'snail': {
+      // A thick arm that curls in on itself: out along one side, back along the other.
+      const turns = 1.4 + random() * 0.25;
+      const side = (offset: number) =>
+        Array.from({ length: 49 }, (_, index): Point => {
+          const t = index / 48;
+          const r = 0.25 + 0.6 * t + offset;
+          const angle = t * turns * TAU;
+          return [Math.cos(angle) * r, Math.sin(angle) * r];
+        });
+      return [...side(0.12), ...side(-0.12).toReversed()];
+    }
+    case 'ring':
+    case 'cheese': {
+      return arcPoints(0, 0, 1, 0, TAU, 48).slice(1);
+    }
+    case 'key': {
+      // A round head, and a shaft with two teeth.
+      const neck = Math.asin(0.13 / 0.45);
+      return [
+        ...arcPoints(-0.55, 0, 0.45, neck, TAU - neck, 30),
+        [1, -0.13],
+        [1, 0.45],
+        [0.8, 0.45],
+        [0.8, 0.13],
+        [0.6, 0.13],
+        [0.6, 0.38],
+        [0.4, 0.38],
+        [0.4, 0.13],
+      ];
+    }
+    case 'gear': {
+      const teeth = 7 + Math.floor(random() * 3);
+      return Array.from({ length: teeth * 4 }, (_, index): Point => {
+        const r = index % 4 < 2 ? 1 : 0.72;
+        const angle = (index / (teeth * 4)) * TAU;
+        return [Math.cos(angle) * r, Math.sin(angle) * r];
+      });
+    }
   }
 }
 
-/** Stretches, mirrors and turns the points, then sizes and centres them in the 100 × 100 box. */
+/** The holes in a slice shape, in the same box as sliceShape(). Most kinds have none. */
+function sliceHoles(kind: SliceKind, random: () => number): Point[][] {
+  const hole = (cx: number, cy: number, r: number) => arcPoints(cx, cy, r, 0, TAU, 28).slice(1);
+  switch (kind) {
+    case 'ring': {
+      // Off to one side, so halving it takes some thought.
+      const r = 0.4 + random() * 0.2;
+      return [hole((0.8 - r) * random(), 0, r)];
+    }
+    case 'cheese': {
+      // One in each third of the circle, so they never touch.
+      return [0, 1, 2].map(index => {
+        const angle = ((index + (random() - 0.5) * 0.2) / 3) * TAU;
+        return hole(Math.cos(angle) * 0.53, Math.sin(angle) * 0.53, 0.17 + random() * 0.17);
+      });
+    }
+    case 'key': {
+      return [hole(-0.6, 0, 0.22)];
+    }
+    case 'gear': {
+      return [hole(0, 0, 0.25 + random() * 0.25)];
+    }
+    default: {
+      return [];
+    }
+  }
+}
+
+/**
+ * Stretches, mirrors and turns the shape and its holes, then sizes and centres them in the
+ * 100 × 100 box.
+ */
 function placeShape(
   points: readonly Point[],
+  holes: readonly Point[][],
   stretch: number,
   mirror: boolean,
   turn: number
-): Point[] {
+): { shape: Point[]; holes: Point[][] } {
   const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
-  const moved = points.map(([rawX, rawY]): Point => {
+  const move = ([rawX, rawY]: Point): Point => {
     const x = (mirror ? -rawX : rawX) * stretch;
     const y = rawY / stretch;
     return [x * cos - y * sin, x * sin + y * cos];
-  });
+  };
+  const moved = points.map(point => move(point));
   const xs = moved.map(([x]) => x);
   const ys = moved.map(([, y]) => y);
   const [left, right, top, bottom] = [
@@ -841,9 +954,14 @@ function placeShape(
   ];
   const scale = SHAPE_SIZE / Math.max(right - left, bottom - top);
   const [midX, midY] = [(left + right) / 2, (top + bottom) / 2];
-  return moved.map(
-    ([x, y]): Point => [round2(50 + (x - midX) * scale), round2(50 + (y - midY) * scale)]
-  );
+  const place = ([x, y]: Point): Point => [
+    round2(50 + (x - midX) * scale),
+    round2(50 + (y - midY) * scale),
+  ];
+  return {
+    shape: moved.map(point => place(point)),
+    holes: holes.map(hole => hole.map(point => place(move(point)))),
+  };
 }
 
 /**
@@ -865,9 +983,10 @@ function sliceTarget(random: () => number, level: number): number {
 /**
  * A shape and a share to cut off. Level 0 uses regular shapes (a triangle, square, hexagon or
  * circle). Easy levels after that mix in concave shapes (an L, T, plus, arrow, star, heart or
- * chomped circle), more of them each level. Hard levels use only concave ones, stranger still (a
- * crescent, comb, C, lightning bolt, U or spiky blob among them), squashed or stretched. Shares are
- * odd numbers that are hard to eyeball, such as 17% or 38%.
+ * chomped circle), more of them each level. Hard levels use stranger ones, squashed or
+ * stretched: long arms (a splat, spiky blob or star), deep bites and caves (a crescent, comb, C,
+ * snail or cave), or holes (a ring, cheese, key or gear). Shares are odd numbers that are hard to
+ * eyeball, such as 17% or 38%.
  */
 export function splitPlan(seed: number, level: number): SplitPlan {
   const random = seededRandom(seed);
@@ -884,9 +1003,10 @@ export function splitPlan(seed: number, level: number): SplitPlan {
   }
   const kind = pick(random, hard ? STRANGE_KINDS : ODD_KINDS);
   const raw = sliceShape(kind, random);
+  const rawHoles = sliceHoles(kind, random);
   const stretch = hard ? 0.75 + random() * 0.5 : 1;
   const mirror = random() < 0.5;
-  return { shape: placeShape(raw, stretch, mirror, turn), target };
+  return { ...placeShape(raw, rawHoles, stretch, mirror, turn), target };
 }
 
 function polar(angle: number, radius: number): Point {
@@ -927,22 +1047,26 @@ export function clipLeft(points: readonly Point[], a: Point, b: Point): Point[] 
 
 /**
  * How the line through a and b splits the shape: the smaller side's share in percent (0 when the
- * line misses), and whether that's the left side.
+ * line misses), and whether that's the left side. Holes don't count towards either side.
  */
 export function splitShare(
   shape: readonly Point[],
   a: Point,
-  b: Point
+  b: Point,
+  holes: readonly (readonly Point[])[] = []
 ): { share: number; left: boolean } {
-  const total = polygonArea(shape);
+  /** What's left of an outline's area once its holes' are taken away. */
+  const solid = (area: (points: readonly Point[]) => number) =>
+    holes.reduce((sum, hole) => sum - area(hole), area(shape));
+  const total = solid(polygonArea);
   if (total === 0 || (a[0] === b[0] && a[1] === b[1])) return { share: 0, left: true };
-  const left = (polygonArea(clipLeft(shape, a, b)) / total) * 100;
+  const left = (solid(points => polygonArea(clipLeft(points, a, b))) / total) * 100;
   return left <= 50 ? { share: left, left: true } : { share: 100 - left, left: false };
 }
 
 /** The split's score: how far the smaller side is from the target, in percentage points. */
 export function splitScore(plan: SplitPlan, a: Point, b: Point): number {
-  return round1(Math.abs(splitShare(plan.shape, a, b).share - plan.target));
+  return round1(Math.abs(splitShare(plan.shape, a, b, plan.holes).share - plan.target));
 }
 
 // ---------------------------------------------------------------- tiles

@@ -125,7 +125,7 @@ export function rawShape(
       const peaks = 3 + Math.floor(random() * 3);
       const points = Array.from(
         { length: peaks + 1 },
-        (_, index): Point => [-1 + (2 * index) / peaks, index % 2 ? -0.5 : 0.5]
+        (_, index): Point => [-1 + (2 * index) / peaks, index % 2 ? -0.75 : 0.75]
       );
       return { points, closed: false };
     }
@@ -149,31 +149,33 @@ export function rawShape(
       // An S: round the top half one way, then the bottom half the other.
       const top = arc(0, -0.5, 0.5, -20, -270, 24);
       const bottom = arc(0, 0.5, 0.5, -90, 160, 24).slice(1);
-      return { points: [...top, ...bottom], closed: false };
+      // Stretched sideways, so it fills more of the box.
+      const points = [...top, ...bottom].map(([x, y]): Point => [x * 1.4, y]);
+      return { points, closed: false };
     }
     case 'bolt': {
       const points: Point[] = [
-        [0.25, -1],
-        [-0.45, 0.12],
-        [0.02, 0.12],
-        [-0.25, 1],
-        [0.5, -0.22],
-        [0.04, -0.22],
-        [0.4, -1],
+        [0.05, -1],
+        [-0.75, 0.15],
+        [-0.1, 0.15],
+        [-0.45, 1],
+        [0.75, -0.25],
+        [0.1, -0.25],
+        [0.6, -1],
       ];
       return { points, closed: true };
     }
     case 'house': {
       const points: Point[] = [
-        [-0.7, 1],
-        [-0.7, -0.1],
+        [-0.9, 0.9],
+        [-0.9, -0.1],
         [0, -0.9],
-        [0.35, -0.5],
-        [0.35, -0.85],
-        [0.55, -0.85],
-        [0.55, -0.27],
-        [0.7, -0.1],
-        [0.7, 1],
+        [0.45, -0.5],
+        [0.45, -0.85],
+        [0.7, -0.85],
+        [0.7, -0.28],
+        [0.9, -0.1],
+        [0.9, 0.9],
       ];
       return { points, closed: true };
     }
@@ -218,18 +220,18 @@ function pickKind(random: () => number, level: number): TraceKind {
 }
 
 /**
- * Where the shape goes and how big it is. Level 0 is big and dead centre. Easy levels after that
- * shrink it a little and nudge it about. Hard levels show it smaller and well off-centre, and
- * smaller still as the level rises, but never so small it's fiddly to draw on a phone.
+ * Where the shape goes and how big it is. It always covers most of the box. Level 0 is dead centre.
+ * Easy levels after that shrink it a touch and nudge it about. Hard levels show it a little smaller
+ * again, pushed out towards an edge.
  */
 function placement(random: () => number, level: number): { size: number; cx: number; cy: number } {
   if (!isHard(level)) {
-    const size = 76 - Math.min(12, 3 * level) * random();
+    const size = 84 - Math.min(6, 1.5 * level) * random();
     const reach = Math.min(50 - EDGE - size / 2, 3 * level);
     return { size, cx: 50 + (random() * 2 - 1) * reach, cy: 50 + (random() * 2 - 1) * reach };
   }
-  const largest = Math.max(46, 60 - 2 * (level - HARD_FROM_LEVEL));
-  const size = largest - random() * 10;
+  const largest = Math.max(74, 78 - (level - HARD_FROM_LEVEL));
+  const size = largest - random() * 4;
   const reach = 50 - EDGE - size / 2;
   const angle = random() * TURN;
   const distance = reach * (0.6 + random() * 0.4);
@@ -246,7 +248,7 @@ function tiltFor(level: number): number {
  * square, triangle, heart or zigzag), upright and centred at first, then turned and nudged about.
  * From level 2 complex shapes (a star, spiral, S-curve, lightning bolt, house or blob) come in
  * more and more often. From HARD_FROM_LEVEL every shape is complex, turned any way, maybe
- * mirrored, and shown small and off-centre.
+ * mirrored, and shown a little smaller and off-centre.
  */
 export function tracePlan(seed: number, level: number): TracePlan {
   const random = seededRandom(seed);

@@ -401,9 +401,40 @@ export interface PathOptions {
   animate?: number;
 }
 
+let pathMasks = 0;
+
 /**
- * The path sits beneath the dice, so it shows as chunky links in the gaps and never covers a
- * letter.
+ * The parts of the dice the path has to stay off: the faces it joins, and the ones it squeezes
+ * between on a diagonal. The faces it joins leave out the shaded lip along the bottom, so the path
+ * runs right up to the face.
+ */
+function pathCutouts(board: HTMLElement, n: number, path: readonly number[]): string {
+  const joined = new Set(path);
+  const beside = new Set<number>();
+  path.slice(1).forEach((to, k) => {
+    const from = path[k];
+    for (const i of [Math.floor(from / n) * n + (to % n), Math.floor(to / n) * n + (from % n)])
+      if (!joined.has(i)) beside.add(i);
+  });
+  const cut = (i: number, top: number, bottom: number) => {
+    const { x, y, t } = dieCenter(board, n, i);
+    // A hair smaller than the die, so no gap shows between it and the path.
+    const inset = 0.5;
+    const w = t - inset * 2;
+    const h = t * (bottom - top) - inset * 2;
+    return `<rect x="${(x - t / 2 + inset).toFixed(1)}" y="${(y - t / 2 + t * top + inset).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${(t * 0.24).toFixed(1)}" />`;
+  };
+  // A pressed die has sunk by 0.05 of its size, and has a thinner lip than a raised one (.die.on).
+  const dice = board.querySelectorAll('.die');
+  const joinedCuts = [...joined].map(i =>
+    dice[i]?.classList.contains('on') ? cut(i, 0.05, 1) : cut(i, 0, 0.91)
+  );
+  return [...joinedCuts, ...[...beside].map(i => cut(i, 0, 1))].join('');
+}
+
+/**
+ * The path is drawn over the dice's shadows but cut away from their faces, so it shows as chunky
+ * links in the gaps and never covers a letter. Mark the dice `on` before calling this.
  */
 export function drawPath(
   board: HTMLElement,
@@ -422,7 +453,15 @@ export function drawPath(
   const t = pts[0].t;
   const coords = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
   const width = Math.max(4, t * (opts.width || 0.36));
-  svg.innerHTML = `<polyline points="${coords}" style="stroke:${color};stroke-width:${width}px" />`;
+  pathMasks += 1;
+  const id = `path-mask-${pathMasks}`;
+  const { gap, pad } = boardMetrics(n);
+  const size = (t * (n + (n - 1) * gap + 2 * pad)).toFixed(1);
+  const area = `x="0" y="0" width="${size}" height="${size}"`;
+  svg.innerHTML =
+    `<mask id="${id}" maskUnits="userSpaceOnUse" ${area}><rect ${area} fill="#fff" />` +
+    `<g fill="#000">${pathCutouts(board, n, path)}</g></mask>` +
+    `<g mask="url(#${id})"><polyline points="${coords}" style="stroke:${color};stroke-width:${width}px" /></g>`;
   if (opts.animate && !reducedMotion) {
     svg.querySelectorAll('polyline').forEach(pl => {
       const len = pl.getTotalLength();
