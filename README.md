@@ -267,7 +267,8 @@ the first rounds are easy and lives go faster and faster. The last player standi
   Chess Sweep, Dart Wheel, Red Light, Goalkeeper, Birdwatching and Pizza Maker, and a tick for each
   player who has locked in. Phones also send milestones (every 10 tiles, a freeze, a wrong whack or a
   bomb, a half-full or full jar, a spill, a goal let in, a bird snapped, a pizza
-  served or binned), which pop up on that player's card with a sound. Results land row by row with a dashed line for the bar, then lost hearts break and anyone
+  served or binned), which pop up on that player's card with a sound. Good ones stamp a medal on the card
+  for the rest of the round, and slips stamp a red cross. Results land row by row with a dashed line for the bar, then lost hearts break and anyone
   knocked out is stamped "Out!". Results also show how each player got there: everyone's cut on a
   small copy of Slice's shape, everyone's Zero In tap on an early-to-late line, and misses, wrong whacks
   or candies spilled. **Stop match** (top right, two clicks) goes back to the lobby. Enter starts a match.

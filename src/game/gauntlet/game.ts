@@ -15,6 +15,7 @@ import {
 import type { Detail, MinigameId } from './minigames';
 import { tutorialMs, tutorialSteps } from './tutorials';
 import type { PartyClient, PartyGame } from '../party';
+import { STATE_GAP_MS, StateBatch } from '../stateBatch';
 import { randomHex, randomInt } from '../random';
 import { unref } from '../timers';
 
@@ -209,6 +210,13 @@ export class GauntletGame implements PartyGame {
   /** Pending send of running places, in liveRank minigames. */
   private rankTimer?: ReturnType<typeof setTimeout>;
 
+  private readonly states = new StateBatch(
+    () => this.sendStates(),
+    () => this.stateGapMs
+  );
+  /** Tests turn batching off by overriding this. */
+  protected readonly stateGapMs: number = STATE_GAP_MS;
+
   constructor({ onPlayersChanged = () => {}, shuffle = shuffled }: GauntletOptions = {}) {
     this.onPlayersChanged = onPlayersChanged;
     this.shuffle = shuffle;
@@ -240,6 +248,7 @@ export class GauntletGame implements PartyGame {
   }
 
   stop(): void {
+    this.states.stop();
     this.cancelScheduled();
     clearInterval(this.pruner);
     clearTimeout(this.rankTimer);
@@ -337,7 +346,8 @@ export class GauntletGame implements PartyGame {
     state.playerId = player.id;
     player.connected = true;
     client.send({ t: 'you', pid: player.key, name: player.name });
-    this.broadcastState();
+    // They're waiting to see this.
+    if (!this.broadcastState()) this.sendState(client);
   }
 
   private playerByKey(key: string): Player | undefined {
@@ -710,7 +720,12 @@ export class GauntletGame implements PartyGame {
 
   // ---------------------------------------------------------------- state
 
-  private broadcastState(): void {
+  /** Tells everyone the state, at once or very soon (see StateBatch). Returns whether it was at once. */
+  private broadcastState(): boolean {
+    return this.states.update(`${this.phase} ${this.round?.n}`);
+  }
+
+  private sendStates(): void {
     for (const [client, state] of this.clients) if (state.ready) this.sendState(client);
   }
 

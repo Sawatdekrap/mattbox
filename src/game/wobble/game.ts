@@ -18,6 +18,7 @@ import type {
 } from './messages';
 import { AVATARS, points, SCORING_MODES } from './shared';
 import type { PartyClient, PartyGame } from '../party';
+import { STATE_GAP_MS, StateBatch } from '../stateBatch';
 import { randomHex } from '../random';
 import { unref } from '../timers';
 
@@ -185,6 +186,13 @@ export class WobbleGame implements PartyGame {
   private readonly pruner: ReturnType<typeof setTimeout>;
   private order = 0;
 
+  private readonly states = new StateBatch(
+    () => this.sendStates(),
+    () => this.stateGapMs
+  );
+  /** Tests turn batching off by overriding this. */
+  protected readonly stateGapMs: number = STATE_GAP_MS;
+
   constructor({ dictionary, onPlayersChanged = () => {}, onStop = () => {} }: WobbleOptions) {
     this.dictionary = dictionary;
     this.onPlayersChanged = onPlayersChanged;
@@ -215,6 +223,7 @@ export class WobbleGame implements PartyGame {
   }
 
   stop(): void {
+    this.states.stop();
     this.cancelScheduled();
     clearInterval(this.pruner);
     this.onStop();
@@ -330,7 +339,8 @@ export class WobbleGame implements PartyGame {
     player.connected = true;
     if (this.phase === 'countdown' || this.phase === 'playing') player.played = true;
     this.send(client, { t: 'you', pid: player.key, name: player.name, avatar: player.avatar });
-    this.broadcastState();
+    // They're waiting to see this.
+    if (!this.broadcastState()) this.sendState(client);
   }
 
   private playerByKey(key: string): Player | undefined {
@@ -739,7 +749,12 @@ export class WobbleGame implements PartyGame {
     this.send(client, message);
   }
 
-  private broadcastState(): void {
+  /** Tells everyone the state, at once or very soon (see StateBatch). Returns whether it was at once. */
+  private broadcastState(): boolean {
+    return this.states.update(this.phase);
+  }
+
+  private sendStates(): void {
     for (const [client, state] of this.clients) if (state.ready) this.sendState(client);
   }
 }

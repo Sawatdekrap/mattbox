@@ -8,6 +8,7 @@ import type { PartyRole } from '../protocol';
 
 /** Drives time by hand: scheduled steps run only when the test calls step(). */
 class TestGame extends WobbleGame {
+  protected override readonly stateGapMs = 0;
   private pending?: () => void;
 
   step(): void {

@@ -19,6 +19,7 @@ import type { Contender, Mode, Table } from './mode';
 import { Rush } from './rush';
 import { LOOKS, modeInfo, MODES, RUSH_SECONDS } from './shared';
 import type { PartyClient, PartyGame } from '../party';
+import { STATE_GAP_MS, StateBatch } from '../stateBatch';
 import { randomHex, randomInt } from '../random';
 import { unref } from '../timers';
 
@@ -98,6 +99,13 @@ export class SlapdashGame implements PartyGame {
   private readonly pruner: ReturnType<typeof setTimeout>;
   private order = 0;
 
+  private readonly states = new StateBatch(
+    () => this.sendStates(),
+    () => this.stateGapMs
+  );
+  /** Tests turn batching off by overriding this. */
+  protected readonly stateGapMs: number = STATE_GAP_MS;
+
   constructor({ onPlayersChanged = () => {} }: SlapdashOptions = {}) {
     this.onPlayersChanged = onPlayersChanged;
     this.pruner = setInterval(() => this.pruneLobby(), PRUNE_EVERY_MS);
@@ -127,6 +135,7 @@ export class SlapdashGame implements PartyGame {
   }
 
   stop(): void {
+    this.states.stop();
     this.cancelAll();
     clearInterval(this.pruner);
   }
@@ -277,7 +286,8 @@ export class SlapdashGame implements PartyGame {
     player.holding = false;
     this.send(client, { t: 'you', pid: player.key, name: player.name, look: player.look });
     this.tableChanged();
-    this.broadcastState();
+    // They're waiting to see this.
+    if (!this.broadcastState()) this.send(client, this.stateFor(state));
     if (this.phase === 'play') this.board.resend(player.id);
   }
 
@@ -541,7 +551,12 @@ export class SlapdashGame implements PartyGame {
 
   // ---------------------------------------------------------------- views
 
-  private broadcastState(): void {
+  /** Tells everyone the state, at once or very soon (see StateBatch). Returns whether it was at once. */
+  private broadcastState(): boolean {
+    return this.states.update(`${this.phase} ${this.mode?.view().stage}`);
+  }
+
+  private sendStates(): void {
     const shared = this.stateFor();
     for (const [client, state] of this.clients) {
       if (!state.ready) continue;

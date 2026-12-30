@@ -54,15 +54,15 @@ what is specific to Gauntlet. The player-facing rules table for every minigame i
 
 ## How a match flows
 
-| Phase                 | Big screen                                                                                            | Phone                                                                                            |
-| --------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Lobby                 | Logo, QR and code, players (click one to kick them), the minigame picker, Tutorials switch, Start match (or Enter)             | Join (name), then "You're in!". The VIP (first to join) can start the match                      |
-| Announce (first time) | The intro's screen, with "Tutorial coming up on your phone!" in place of the bar, and no countdown    | The same, with "Tutorial coming up!"                                                             |
-| Tutorial (first time) | "Look at your phone!", and who has voted to skip                                                      | A scripted demo of the real minigame, played by a drawn hand, and a quiet Skip button, top right |
-| Intro (4 s)           | "Round N", icon, title slams in, the instruction, "Hard mode" tag, "To survive: …", 3-2-1             | The same, then the phone starts the minigame on the shared clock                                 |
-| Play (~10 s)          | Roster cards with hearts, live counts or a tick when locked in, milestone pops. Never the game itself | The minigame; then "Locked in" while others finish                                               |
-| Results (6.5 s)       | Rows land best first, a dashed line for the bar, hearts break, "Out!" and "Back in!" stamps           | "Safe!", "Ouch!", "Saved!", "Out!", "Back in!" or "Still out", with score and place              |
-| Winner                | Crowned winner, "Last one standing after N rounds.", confetti                                         | "You win!" or who won; the VIP gets Play again / Back to lobby                                   |
+| Phase                 | Big screen                                                                                                                | Phone                                                                                            |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Lobby                 | Logo, QR and code, players (click one to kick them), the minigame picker, Tutorials switch, Start match (or Enter)        | Join (name), then "You're in!". The VIP (first to join) can start the match                      |
+| Announce (first time) | The intro's screen, with "Tutorial coming up on your phone!" in place of the bar, and no countdown                        | The same, with "Tutorial coming up!"                                                             |
+| Tutorial (first time) | "Look at your phone!", and who has voted to skip                                                                          | A scripted demo of the real minigame, played by a drawn hand, and a quiet Skip button, top right |
+| Intro (4 s)           | "Round N", icon, title slams in, the instruction, "Hard mode" tag, "To survive: …", 3-2-1                                 | The same, then the phone starts the minigame on the shared clock                                 |
+| Play (~10 s)          | Roster cards with hearts, live counts or a tick when locked in, milestone pops, medals and crosses. Never the game itself | The minigame; then "Locked in" while others finish                                               |
+| Results (6.5 s)       | Rows land best first, a dashed line for the bar, hearts break, "Out!" and "Back in!" stamps                               | "Safe!", "Ouch!", "Saved!", "Out!", "Back in!" or "Still out", with score and place              |
+| Winner                | Crowned winner, "Last one standing after N rounds.", confetti                                                             | "You win!" or who won; the VIP gets Play again / Back to lobby                                   |
 
 ## Match rules
 
@@ -217,7 +217,10 @@ colours, in `COLORS` in `game.ts`.
   effects:
   - Intro title: slam, shake, shockwave and burst.
   - Play: "GO!" and a flash.
-  - A big milestone: a burst and a yellow shockwave.
+  - A milestone: words pop up from the player's card. A good one stamps a medal on it, which stays,
+    with a count, until the round ends. A slip stamps a red cross on their badge for a moment.
+    These come thick and fast with 24 players, so they never use bursts or shockwaves, and
+    `animateSoon` (`host.ts`) starts them all together, once a frame.
   - A lost life: a red flash and a big shake.
 
   Use `fx.ts` and these classes rather than one-off animations.

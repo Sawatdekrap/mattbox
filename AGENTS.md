@@ -138,6 +138,9 @@ peer works between two tabs on one computer.
 - **Old and new pages meet.** After a deploy, a phone can have a different build from its big screen.
   They sort it out by reloading (`client/party/version.ts`), but only if they can still connect: keep
   `enter-party`, `party-entered` and `PEER_ID_PREFIX` working with older pages.
+- **A room taps all at once.** Games tell everyone their state through `StateBatch`
+  (`src/game/stateBatch.ts`), which sends changes that come close together as one. Give it a `moment`
+  that changes whenever screens must hear straight away, such as a new phase or turn.
 - **Log what connections do.** Anything new that can fail or drop a link says so through `netLog`
   (`client/party/netLog.ts`), which players copy from the "Connection log" button. Never log names, IP
   addresses or tokens. The button goes in `#s-join`, `#s-lobby` and `#h-lobby`, so every game's pages

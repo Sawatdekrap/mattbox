@@ -32,6 +32,7 @@ import {
   REACTIONS,
 } from './shared';
 import type { PartyClient, PartyGame } from '../party';
+import { STATE_GAP_MS, StateBatch } from '../stateBatch';
 import { randomHex, randomInt } from '../random';
 import { unref } from '../timers';
 import type { Dictionary } from '../wobble/dictionary';
@@ -207,6 +208,13 @@ export class FuseGame implements PartyGame {
   /** Letters dealt lately, most recent last, so a new match doesn't start with the same ones. */
   private readonly recent: string[] = [];
 
+  private readonly states = new StateBatch(
+    () => this.sendStates(),
+    () => this.stateGapMs
+  );
+  /** Tests turn batching off by overriding this. */
+  protected readonly stateGapMs: number = STATE_GAP_MS;
+
   constructor({ dictionary, onPlayersChanged = () => {}, onStop = () => {} }: FuseOptions) {
     this.dictionary = dictionary;
     this.bank = PromptBank.for(dictionary);
@@ -238,6 +246,7 @@ export class FuseGame implements PartyGame {
   }
 
   stop(): void {
+    this.states.stop();
     this.cancelScheduled();
     clearInterval(this.pruner);
     this.onStop();
@@ -362,7 +371,8 @@ export class FuseGame implements PartyGame {
     state.playerId = player.id;
     player.connected = true;
     this.send(client, { t: 'you', pid: player.key, name: player.name, avatar: player.avatar });
-    this.broadcastState();
+    // They're waiting to see this.
+    if (!this.broadcastState()) this.sendState(client);
   }
 
   private playerByKey(key: string): Player | undefined {
@@ -914,7 +924,12 @@ export class FuseGame implements PartyGame {
     this.send(client, message);
   }
 
-  private broadcastState(): void {
+  /** Tells everyone the state, at once or very soon (see StateBatch). Returns whether it was at once. */
+  private broadcastState(): boolean {
+    return this.states.update(`${this.phase} ${this.match?.turn} ${this.match?.boom?.step}`);
+  }
+
+  private sendStates(): void {
     // Built once per player, so this is the slow part with 24 phones; that's still well under a
     // millisecond per message.
     for (const [client, state] of this.clients) if (state.ready) this.sendState(client);

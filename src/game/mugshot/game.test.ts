@@ -8,6 +8,7 @@ import type { PartyRole } from '../protocol';
 
 /** Drives time by hand: the clock moves and scheduled steps run only when the test says so. */
 class TestGame extends MugshotGame {
+  protected override readonly stateGapMs = 0;
   clock = 1_000_000;
   private pending?: { at: number; fn: () => void };
 

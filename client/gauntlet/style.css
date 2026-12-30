@@ -555,6 +555,19 @@ body[data-phase='winner'] .update-btn { top: auto; bottom: 1rem; }
 .pc.finish { animation: bump 0.3s ease-out; }
 .pc.cheer { animation: cheer 0.5s var(--snap); }
 .pc.hit { animation: shake 0.4s linear; }
+/* Stamped on for milestones: a medal pinned to the card's corner, or a cross over the badge */
+.pc { position: relative; }
+.pc .medal { position: absolute; top: -0.75em; right: -0.4em; z-index: 1; display: flex; flex-direction: row-reverse; align-items: center; gap: 0.1em; line-height: 1; }
+.pc .medal svg { width: 1.9em; height: 1.9em; overflow: visible; }
+.pc .medal b { font-family: var(--display); font-weight: 400; font-size: 1.1em; color: var(--sun); -webkit-text-stroke: 0.22em var(--ink); paint-order: stroke fill; }
+.pc .medal .ribbon { fill: var(--hot); stroke: var(--ink); stroke-width: 1.2; stroke-linejoin: round; }
+.pc .medal .gold { fill: var(--sun); stroke: var(--ink); stroke-width: 1.4; }
+.pc .medal .star { fill: var(--paper); stroke: var(--ink); stroke-width: 0.8; stroke-linejoin: round; }
+.pc .cross { grid-area: av; place-self: center; z-index: 1; line-height: 0; }
+.pc .cross svg { width: 3em; height: 3em; overflow: visible; }
+.pc .cross path { fill: none; stroke: var(--bad); stroke-width: 4.5; stroke-linecap: round; }
+.pc .cross .edge { stroke: var(--ink); stroke-width: 7.5; }
+.pc .stamp { animation: stamp 0.45s var(--snap); }
 
 .play-head { display: flex; align-items: center; gap: 1.2em; width: 100%; max-width: 90em; }
 .play-icon { width: 5em; height: 5em; flex: none; }

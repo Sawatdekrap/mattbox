@@ -31,6 +31,7 @@ import {
 } from './shared';
 import type { PartyClient, PartyGame } from '../party';
 import { PARTY_KINDS } from '../protocol';
+import { STATE_GAP_MS, StateBatch } from '../stateBatch';
 import { randomHex } from '../random';
 import type { SketchMessage } from '../sketch/shared';
 import { piecesOf, Sketch } from '../sketch/sketch';
@@ -204,6 +205,13 @@ export class MugshotGame implements PartyGame {
   /** What happens when the current phase ends, for skipping to it. */
   private next: (() => void) | null = null;
 
+  private readonly states = new StateBatch(
+    () => this.sendStates(),
+    () => this.stateGapMs
+  );
+  /** Tests turn batching off by overriding this. */
+  protected readonly stateGapMs: number = STATE_GAP_MS;
+
   constructor({ onPlayersChanged = () => {} }: MugshotOptions = {}) {
     this.onPlayersChanged = onPlayersChanged;
     this.pruner = setInterval(() => this.pruneLobby(), PRUNE_EVERY_MS);
@@ -234,6 +242,7 @@ export class MugshotGame implements PartyGame {
   }
 
   stop(): void {
+    this.states.stop();
     this.cancelScheduled();
     clearInterval(this.pruner);
   }
@@ -357,7 +366,8 @@ export class MugshotGame implements PartyGame {
     state.playerId = player.id;
     player.connected = true;
     this.send(client, { t: 'you', pid: player.key, name: player.name, avatar: player.avatar });
-    this.broadcastState();
+    // They're waiting to see this, and it has to come before their sketch, if they have one.
+    if (!this.broadcastState()) this.sendState(client);
     this.sendSketches(client, player.id);
   }
 
@@ -850,7 +860,14 @@ export class MugshotGame implements PartyGame {
     }
   }
 
-  private broadcastState(): void {
+  /** Tells everyone the state, at once or very soon (see StateBatch). Returns whether it was at once. */
+  private broadcastState(): boolean {
+    return this.states.update(
+      `${this.phase} ${this.match?.round} ${this.match?.current} ${this.match?.step}`
+    );
+  }
+
+  private sendStates(): void {
     const base = this.stateBase();
     for (const [client, state] of this.clients) if (state.ready) this.sendState(client, base);
   }

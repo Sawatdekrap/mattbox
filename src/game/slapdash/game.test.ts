@@ -8,6 +8,7 @@ import { LOOKS } from './shared';
 
 /** Drives time by hand: scheduled steps run only as the test moves the clock past them. */
 class TestGame extends SlapdashGame {
+  protected override readonly stateGapMs = 0;
   clock = 1_000_000;
   private readonly pending = new Map<string, { at: number; fn: () => void }>();
 

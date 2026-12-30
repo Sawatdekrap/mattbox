@@ -8,6 +8,7 @@ import type { PartyRole } from '../protocol';
 
 /** Drives time by hand: scheduled steps run only when the test calls step(). */
 class TestGame extends GauntletGame {
+  protected override readonly stateGapMs = 0;
   pending?: () => void;
   pendingMs = 0;
 

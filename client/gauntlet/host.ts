@@ -58,6 +58,8 @@ let state: StateView | null = null;
 let code: string | null = partyCodeFromUrl();
 /** Live numbers from phones during play, by player id. */
 const live = new Map<string, { value: number | null; final: boolean }>();
+/** How many medals each player has won this round, by player id. */
+const medals = new Map<string, number>();
 
 const net = connect('host', {
   onMessage(message) {
@@ -181,7 +183,10 @@ function applyState(next: StateView): void {
       break;
     }
     case 'intro': {
-      if (changed) live.clear();
+      if (changed) {
+        live.clear();
+        medals.clear();
+      }
       showScreen('h-intro');
       renderIntro(next.round!, changed);
       break;
@@ -468,6 +473,7 @@ function renderRoster(box: HTMLElement, round: RoundView | null): void {
         status
       );
       card.dataset.id = player.id;
+      if (round) showMedals(card);
       // Players who are out still play, for a way back in.
       if (round) setStatus(card, round);
       else if (out) status.textContent = 'Out';
@@ -522,23 +528,83 @@ function onProgress(message: Record<string, unknown>): void {
   if (!card) return;
   setStatus(card, round);
   if (message.final === true && !before?.final) {
-    replay(card, 'finish');
+    animateSoon(card, 'finish');
     sound.blip(7);
-    const [x, y] = centerOf(card);
-    burst(x, y, { count: 10, colors: ['#2ee6a6', '#fff8ec'], spread: 90, size: 9 });
   } else if (value !== before?.value) {
-    replay(card.querySelector('.st')!, 'bump');
+    animateSoon(card.querySelector('.st')!, 'bump');
   }
 }
 
 // ---------------------------------------------------------------- milestones from phones
 
+const MEDAL = `<svg viewBox="0 0 24 24" aria-hidden="true">
+  <path class="ribbon" d="M6.5 1.5 H11 L13 9 H9 Z M17.5 1.5 H13 L11 9 H15 Z"/>
+  <circle class="gold" cx="12" cy="15.2" r="7.3"/>
+  <path class="star" d="M12 10.7 L13.4 13.6 L16.5 14 L14.2 16.2 L14.8 19.3 L12 17.8 L9.2 19.3 L9.8 16.2 L7.5 14 L10.6 13.6 Z"/>
+</svg>`;
+const CROSS = `<svg viewBox="0 0 24 24" aria-hidden="true">
+  <path class="edge" d="M5 5 L19 19 M19 5 L5 19"/><path d="M5 5 L19 19 M19 5 L5 19"/>
+</svg>`;
+const CROSS_MS = 900;
+
+/** Shows a player's medals on their card: one drawn, and how many if there are more. */
+function showMedals(card: HTMLElement): HTMLElement | null {
+  const count = medals.get(card.dataset.id ?? '') ?? 0;
+  if (!count) return null;
+  let medal = card.querySelector<HTMLElement>('.medal');
+  if (!medal) {
+    medal = el('span', 'medal', svg(MEDAL), el('b'));
+    card.append(medal);
+  }
+  medal.querySelector('b')!.textContent = count > 1 ? `×${count}` : '';
+  return medal;
+}
+
+/** Stamps a cross over a player's badge for a moment. */
+function stampCross(card: HTMLElement): void {
+  card.querySelector('.cross')?.remove();
+  const cross = el('span', 'cross stamp', svg(CROSS));
+  card.append(cross);
+  setTimeout(() => cross.remove(), CROSS_MS);
+}
+
+/** Animations a card or something on it can be playing. */
+const CARD_MOVES = ['finish', 'cheer', 'hit', 'bump', 'stamp'];
+const moves = new Map<Element, string>();
+const floats = new Map<HTMLElement, { text: string; tone: string }>();
+let movesFrame = 0;
+
+/**
+ * Plays an animation on a card, or something on it, from the start on the next frame. With 24 phones
+ * sending scores, starting each as it came made the browser lay the page out again every time.
+ */
+function animateSoon(target: Element, className: string): void {
+  // No frames come while the page is hidden, so they'd all play at once on coming back.
+  if (document.hidden) return;
+  moves.set(target, className);
+  movesFrame ||= requestAnimationFrame(playMoves);
+}
+
+function playMoves(): void {
+  movesFrame = 0;
+  for (const target of moves.keys()) target.classList.remove(...CARD_MOVES);
+  // Measuring lays the page out, once for all of them, which lets the animations start again.
+  void document.body.offsetWidth;
+  const places = [...floats]
+    .filter(([card]) => card.isConnected)
+    .map(([card, float]) => ({ ...float, at: centerOf(card), up: card.offsetHeight / 2 }));
+  for (const [target, className] of moves) target.classList.add(className);
+  for (const { text, tone, at, up } of places) floatText(at[0], at[1] - up, text, tone);
+  moves.clear();
+  floats.clear();
+}
+
 interface EventFx {
   text: (value: number | null) => string;
   tone: 'good' | 'bad' | 'cool';
   play: (value: number | null) => void;
-  /** Big moments get a bigger burst and a shockwave. */
-  big?: boolean;
+  /** What's stamped on the player's card: a medal, which stays for the round, or a cross. */
+  stamp?: 'medal' | 'cross';
 }
 
 const EVENT_FX: Record<EventKind, EventFx> = {
@@ -546,76 +612,76 @@ const EVENT_FX: Record<EventKind, EventFx> = {
     text: value => `${value ?? 10} tiles!`,
     tone: 'good',
     play: value => sound.streak(Math.min(6, 2 + Math.floor((value ?? 10) / 10))),
-    big: true,
+    stamp: 'medal',
   },
-  freeze: { text: () => 'Frozen!', tone: 'cool', play: () => sound.freeze() },
-  decoy: { text: () => 'Wrong whack!', tone: 'bad', play: () => sound.bad() },
-  bomb: { text: () => 'Boom! −2', tone: 'bad', play: () => sound.boom() },
+  freeze: { text: () => 'Frozen!', tone: 'cool', stamp: 'cross', play: () => sound.freeze() },
+  decoy: { text: () => 'Wrong whack!', tone: 'bad', stamp: 'cross', play: () => sound.bad() },
+  bomb: { text: () => 'Boom! −2', tone: 'bad', stamp: 'cross', play: () => sound.boom() },
   half: { text: () => 'Half full', tone: 'cool', play: () => sound.plink(5) },
-  full: { text: () => '100!', tone: 'good', play: () => sound.chord(), big: true },
-  spill: { text: () => 'Spill! +1s', tone: 'bad', play: () => sound.spill() },
-  exact: { text: () => 'Exact!', tone: 'good', play: () => sound.chord(), big: true },
+  full: { text: () => '100!', tone: 'good', play: () => sound.chord(), stamp: 'medal' },
+  spill: { text: () => 'Spill! +1s', tone: 'bad', stamp: 'cross', play: () => sound.spill() },
+  exact: { text: () => 'Exact!', tone: 'good', play: () => sound.chord(), stamp: 'medal' },
   combo: {
     text: value => `${value ?? 5} in a row!`,
     tone: 'good',
     play: value => sound.streak(Math.min(6, 2 + Math.floor((value ?? 5) / 5))),
-    big: true,
+    stamp: 'medal',
   },
-  flinch: { text: () => 'Flinched!', tone: 'bad', play: () => sound.bad() },
+  flinch: { text: () => 'Flinched!', tone: 'bad', stamp: 'cross', play: () => sound.bad() },
   bang: {
     text: value => (value === null ? 'Bang!' : `Bang! ${(value / 1000).toFixed(2)}s`),
     tone: 'cool',
     play: () => sound.crack(),
-    big: true,
+    stamp: 'medal',
   },
-  found: { text: () => 'Found it!', tone: 'good', play: () => sound.good() },
+  found: { text: () => 'Found it!', tone: 'good', stamp: 'medal', play: () => sound.good() },
   inflate: {
     text: value => `${value ?? 25} pumps!`,
     tone: 'good',
     play: value => sound.streak(Math.min(6, 2 + Math.floor((value ?? 25) / 25))),
-    big: true,
+    stamp: 'medal',
   },
-  stall: { text: () => 'Stalled!', tone: 'bad', play: () => sound.bad() },
+  stall: { text: () => 'Stalled!', tone: 'bad', stamp: 'cross', play: () => sound.bad() },
   packed: {
     text: value => `Crate ${value ?? ''} packed!`,
     tone: 'good',
     play: () => sound.chord(),
-    big: true,
+    stamp: 'medal',
   },
   board: {
     text: value => `Board ${value ?? ''} cleared!`,
     tone: 'good',
     play: () => sound.chord(),
-    big: true,
+    stamp: 'medal',
   },
-  clash: { text: () => 'Clang!', tone: 'bad', play: () => sound.clank() },
+  clash: { text: () => 'Clang!', tone: 'bad', stamp: 'cross', play: () => sound.clank() },
   wheel: {
     text: value => `Wheel ${value ?? ''} full!`,
     tone: 'good',
     play: () => sound.chord(),
-    big: true,
+    stamp: 'medal',
   },
-  caught: { text: () => 'Caught!', tone: 'bad', play: () => sound.boom() },
+  caught: { text: () => 'Caught!', tone: 'bad', stamp: 'cross', play: () => sound.boom() },
   saves: {
     text: value => `${value ?? 5} saves in a row!`,
     tone: 'good',
     play: value => sound.streak(Math.min(6, 2 + Math.floor((value ?? 5) / 5))),
-    big: true,
+    stamp: 'medal',
   },
-  goal: { text: () => 'Goal!', tone: 'bad', play: () => sound.thud() },
+  goal: { text: () => 'Goal!', tone: 'bad', stamp: 'cross', play: () => sound.thud() },
   snap: {
     text: value => `Bird ${value ?? ''} snapped!`,
     tone: 'good',
     play: () => sound.click(),
-    big: true,
+    stamp: 'medal',
   },
   served: {
     text: value => `Pizza ${value ?? ''} served!`,
     tone: 'good',
     play: () => sound.chord(),
-    big: true,
+    stamp: 'medal',
   },
-  binned: { text: () => 'Binned!', tone: 'bad', play: () => sound.bad() },
+  binned: { text: () => 'Binned!', tone: 'bad', stamp: 'cross', play: () => sound.bad() },
 };
 
 /** With a room full of phones, milestones can pile up: play at most one sound this often. */
@@ -630,15 +696,14 @@ function onEvent(message: Record<string, unknown>): void {
   );
   if (!fx || !card) return;
   const value = typeof message.value === 'number' ? message.value : null;
-  const [x, y] = centerOf(card);
-  floatText(x, y - card.offsetHeight / 2, fx.text(value), fx.tone);
-  if (fx.big) {
-    burst(x, y, { count: 26, spread: 160 });
-    shockwave(x, y, '#ffd23f', 240);
-  } else {
-    burst(x, y, { count: 10, spread: 80, size: 9 });
+  if (fx.stamp === 'medal') {
+    medals.set(card.dataset.id!, (medals.get(card.dataset.id!) ?? 0) + 1);
+    animateSoon(showMedals(card)!, 'stamp');
+  } else if (fx.stamp === 'cross') {
+    stampCross(card);
   }
-  replay(card, fx.tone === 'bad' ? 'hit' : 'cheer');
+  animateSoon(card, fx.stamp === 'cross' ? 'hit' : 'cheer');
+  if (!document.hidden) floats.set(card, { text: fx.text(value), tone: fx.tone });
   const time = performance.now();
   if (time - lastEventSound >= EVENT_SOUND_GAP_MS) {
     lastEventSound = time;
